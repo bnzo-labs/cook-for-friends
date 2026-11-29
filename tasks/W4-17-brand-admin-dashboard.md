@@ -1,7 +1,7 @@
 ---
 type: task
 id: W4-17
-status: in-progress
+status: complete
 wave: 4
 module: ui, storefront, admin-ext
 agent: frontend-architect

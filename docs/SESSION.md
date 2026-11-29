@@ -2,7 +2,35 @@
 
 Newest first. Each entry: what was done, what is blocked, next step.
 
-**Current wave:** 2 — Commerce core (plan approved 2026-10-19, revised for D9 multi-seat; batch 2a running) · **Gate:** Wave 0 approved 2026-10-11; Wave 1 complete 2026-10-18
+**Current wave:** 4 — Brand + UX polish · **Gate:** Wave 0 approved 2026-10-11; Wave 1 complete 2026-10-18; Waves 2–3 complete; Wave 4 in progress
+
+---
+
+## 2026-11-29 — W4-17 Brand application + owner dashboard (frontend-architect)
+
+**Done**
+- Replaced placeholder tokens (Fraunces/Inter/terracotta) with CFF brand: purple `#9d24b2`, amber `#f8aa40`, blue `#4dc1ea`, surfaces `#f8f1fc` (lilac), `#1a0d24` (ink)
+- Self-hosted Fredoka (display) + Nunito (body) variable fonts, latin + latin-ext subsets for French accents
+- Full CFF admin SCSS in `custom.scss`: purple active nav pill, lilac surfaces, rounded inputs, Fredoka headings
+- Logo.tsx + Icon.tsx: CFF lineal mark in Payload admin sidebar + tab icon
+- OwnerDashboard.tsx: `beforeDashboard` server component — KPI tiles (revenue week/month, sessions), upcoming sessions + fill bars + sold-out/low-fill flags, latest 5 orders, needs-attention section, 6 quick-action tiles
+- dashboard-data.ts: pure functions for fill stats, net revenue, sessions, orders, needs-attention
+- SiteHeader Logo: real CFF lineal PNG replacing placeholder
+- Added amber `cta` button variant; added color-primary-light/dark/secondary tokens
+- `admin.hidden: true` on seat-holds, processed-stripe-events, lesson-progress (admin UX only)
+- 13 new unit tests for dashboard math functions; tsc 0 errors, lint 0 errors, 80/80 test files pass
+- PR #53 open: https://github.com/bnzo-labs/cook-for-friends/pull/53
+
+**Blocked / needs Erick**
+- Verify "Bonjour, Carolina" hardcoded name in dashboard — confirm or change
+- After Vercel preview deploys: check admin theme + storefront at 1440 + 390 widths
+- Confirm amber `cta` button usage on SessionList booking CTA (left untouched — out of scope per task)
+
+**Next step**
+- Erick reviews PR screenshots (Vercel preview auto-deploys on push)
+- If CI green and Erick approves: merge W4-17
+
+
 
 ---
 
