@@ -205,6 +205,33 @@ describe.skipIf(!hasTestDb)("W3-05 cancelEnrollment / previewCancellation (integ
     }
   })
 
+  it("tiers round-trip through the global sorted desc (moved from read-api.test.ts)", async () => {
+    const { getCancellationPolicy } = await import("../../catalog")
+    const prior = await payload.findGlobal({ slug: "cancellation-policy", depth: 0, overrideAccess: true })
+    await payload.updateGlobal({
+      slug: "cancellation-policy",
+      data: {
+        tiers: [
+          { minHoursBefore: 24, outcome: "credit", percent: 50 },
+          { minHoursBefore: 72, outcome: "refund", percent: 100 },
+        ],
+      },
+      overrideAccess: true,
+    })
+    try {
+      expect((await getCancellationPolicy()).tiers).toEqual([
+        { minHoursBefore: 72, outcome: "refund", percent: 100 },
+        { minHoursBefore: 24, outcome: "credit", percent: 50 },
+      ])
+    } finally {
+      await payload.updateGlobal({
+        slug: "cancellation-policy",
+        data: { tiers: (prior.tiers ?? []).map(({ minHoursBefore, outcome, percent }) => ({ minHoursBefore, outcome, percent })) },
+        overrideAccess: true,
+      })
+    }
+  })
+
   it("double cancel → CONFLICT; unknown seat → NOT_FOUND; bad input → VALIDATION", async () => {
     const o = await order(2, 100)
     const seat = o.seats[1]!
