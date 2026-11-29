@@ -265,33 +265,12 @@ function QuickAction({
   return (
     <a
       href={href}
-      style={{
-        background: "#ffffff",
-        border: "1.5px solid #e8d8f2",
-        borderRadius: "16px",
-        padding: "20px 16px",
-        display: "flex",
-        flexDirection: "column",
-        alignItems: "center",
-        gap: "10px",
-        textDecoration: "none",
-        transition: "box-shadow 0.2s ease, transform 0.15s ease, border-color 0.15s ease",
-        cursor: "pointer",
-        textAlign: "center",
-        boxShadow: "0 2px 8px rgba(157,36,178,0.05)",
-      }}
-      onMouseEnter={(e) => {
-        const el = e.currentTarget
-        el.style.boxShadow = "0 8px 20px rgba(157,36,178,0.14)"
-        el.style.transform = "translateY(-2px)"
-        el.style.borderColor = color
-      }}
-      onMouseLeave={(e) => {
-        const el = e.currentTarget
-        el.style.boxShadow = "0 2px 8px rgba(157,36,178,0.05)"
-        el.style.transform = "translateY(0)"
-        el.style.borderColor = "#e8d8f2"
-      }}
+      className="cff-quick-action"
+      style={
+        {
+          "--qa-accent": color,
+        } as React.CSSProperties
+      }
     >
       <div
         style={{
@@ -418,11 +397,43 @@ export async function OwnerDashboard(props: DashboardProps) {
         margin: "0 auto",
       }}
     >
-      {/* ── shimmer keyframe (injected once) */}
+      {/* ── shimmer keyframe + hover styles (injected once, no event handlers needed) */}
       <style>{`
         @keyframes shimmer {
           0%   { background-position: -200% 0; }
           100% { background-position:  200% 0; }
+        }
+        .cff-quick-action {
+          background: #ffffff;
+          border: 1.5px solid #e8d8f2;
+          border-radius: 16px;
+          padding: 20px 16px;
+          display: flex;
+          flex-direction: column;
+          align-items: center;
+          gap: 10px;
+          text-decoration: none;
+          transition: box-shadow 0.2s ease, transform 0.15s ease, border-color 0.15s ease;
+          cursor: pointer;
+          text-align: center;
+          box-shadow: 0 2px 8px rgba(157,36,178,0.05);
+        }
+        .cff-quick-action:hover {
+          box-shadow: 0 8px 20px rgba(157,36,178,0.14);
+          transform: translateY(-2px);
+          border-color: var(--qa-accent, #9d24b2);
+        }
+        .cff-order-row {
+          display: flex;
+          flex-direction: column;
+          gap: 4px;
+          padding: 10px 8px;
+          border-radius: 10px;
+          text-decoration: none;
+          transition: background 0.12s ease;
+        }
+        .cff-order-row:hover {
+          background: #f8f1fc;
         }
       `}</style>
 
@@ -582,21 +593,7 @@ export async function OwnerDashboard(props: DashboardProps) {
                 <a
                   key={String(o.id)}
                   href={`/admin/collections/orders/${o.id}`}
-                  style={{
-                    display: "flex",
-                    flexDirection: "column",
-                    gap: "4px",
-                    padding: "10px 8px",
-                    borderRadius: "10px",
-                    textDecoration: "none",
-                    transition: "background 0.12s ease",
-                  }}
-                  onMouseEnter={(e) => {
-                    e.currentTarget.style.background = "#f8f1fc"
-                  }}
-                  onMouseLeave={(e) => {
-                    e.currentTarget.style.background = "transparent"
-                  }}
+                  className="cff-order-row"
                 >
                   <div style={{ display: "flex", justifyContent: "space-between" }}>
                     <span

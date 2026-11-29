@@ -40,19 +40,21 @@ test.describe("W4-17 owner dashboard", () => {
     await page.context().clearCookies()
 
     await page.goto("/admin")
-    // Wait for client-side navigation to settle (Payload admin may redirect client-side)
-    await page.waitForURL(/.*/, { timeout: 5000 }).catch(() => {
-      // Ignore timeout — just check whatever URL we landed on
+
+    // Payload admin may redirect client-side after serving the shell (200).
+    // Wait specifically for the /admin/login URL — up to 15 seconds.
+    await page.waitForURL(/\/admin\/login/, { timeout: 15000 }).catch(() => {
+      // If not redirected to login URL, fall through and check form visibility.
     })
 
-    // Payload admin should redirect unauthenticated visitors to the login page.
-    // If it renders the admin shell first (200) and redirects client-side,
-    // wait for the login form to appear.
-    const loginForm = page.locator("input#field-email, form[action*='login']")
-    const landedOnLogin = await loginForm.isVisible({ timeout: 8000 }).catch(() => false)
     const urlIsLogin = page.url().includes("/admin/login")
+    // Fallback: login form visible (password input is a reliable signal)
+    const hasLoginForm = await page
+      .locator("input#field-email, input[type='password']")
+      .first()
+      .isVisible({ timeout: 3000 })
+      .catch(() => false)
 
-    // Either the URL changed to login or the login form is visible
-    expect(landedOnLogin || urlIsLogin).toBe(true)
+    expect(urlIsLogin || hasLoginForm).toBe(true)
   })
 })
