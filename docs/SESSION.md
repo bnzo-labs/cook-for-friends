@@ -6,6 +6,45 @@ Newest first. Each entry: what was done, what is blocked, next step.
 
 ---
 
+## 2026-11-29 — W4-17 follow-up: blockers resolved + SHOULD items (frontend-architect)
+
+**Done (follow-up session)**
+- **BLOCKER 1 fixed**: `custom.scss` CDN `@import url("https://fonts.googleapis.com/...")` removed.
+  Replaced with 4 `@font-face` blocks (Fredoka latin + latin-ext, Nunito latin + latin-ext) using
+  relative paths to self-hosted woff2 in `src/styles/fonts-files/`. CSP `font-src 'self'` now satisfied.
+- **BLOCKER 2 fixed**: `OwnerDashboard` now accepts `{ user, i18n }` beforeDashboard props.
+  Greeting derived from `user?.name` first word; falls back to "Bonjour/Hello" when name absent.
+  All KPI/section strings toggled FR ↔ EN via `i18n?.language` (FR default).
+- **SHOULD 4 (E2E smoke)**: `e2e/w4-17-dashboard.test.ts` added. Staff login → dashboard renders
+  (greeting h1 visible, KPI grid, quick-action tiles). Unauthenticated → redirected to /admin/login.
+  Uses `fixtures.ts` CSP guard. Skips when `E2E_STAFF_EMAIL`/`E2E_STAFF_PASSWORD` absent.
+- **SHOULD 5 (session form help text)**: sessions `defaultColumns` + `endsAt`;
+  `admin.description` on `startsAt`/`endsAt` (Montreal timezone note FR+EN) and `capacity` (seat limit FR+EN).
+- **SHOULD 6 (role-based hidden)**: 6 collections changed from `hidden: true` → function returning
+  `true` when `user.role !== 'admin'`. Admins keep debug access. Collections: seat-holds,
+  processed-stripe-events, lesson-progress, auth-rate-limits, magic-link-tokens, reminder-deliveries.
+- **SHOULD 7 (sidebar groups)**: redistributed "Clients" and "Paramètres" groups to match spec
+  (Catalogue / Ventes / Apprentissage / Contenu / Réglages):
+  - pages + media: Catalogue → Contenu
+  - waitlist-entries + reminder-deliveries: Clients → Ventes
+  - entitlements: Clients → Apprentissage
+  - users + customers + magic-link-tokens: Paramètres/Clients → Réglages
+- tsc 0 errors, lint 0 errors, 13/13 unit tests pass. 2 commits pushed to `w4-17-brand-admin`.
+
+**Blocked / still open**
+- **Screenshots**: Playwright MCP bridge extension not installed; Vercel bypass secret not in
+  environment. Preview URL: https://cook-for-friends-git-w4-17-brand-admin-ericks-projects-960ce4f0.vercel.app
+  Screenshots must be captured manually or via CI once build completes.
+- W4-16 (PR #52) must land first; then `git merge origin/main` into this branch to resolve
+  `payload.config.ts` csrf conflict.
+
+**Next step**
+- Wait for CI on PR #53 (Lint/Typecheck/Test/Build in progress)
+- Erick captures screenshots from Vercel preview (admin dashboard + sidebar + storefront)
+- Once W4-16 merged: merge origin/main into w4-17-brand-admin, resolve conflict, re-push
+
+---
+
 ## 2026-11-29 — W4-17 Brand application + owner dashboard (frontend-architect)
 
 **Done**
@@ -22,13 +61,12 @@ Newest first. Each entry: what was done, what is blocked, next step.
 - PR #53 open: https://github.com/bnzo-labs/cook-for-friends/pull/53
 
 **Blocked / needs Erick**
-- Verify "Bonjour, Carolina" hardcoded name in dashboard — confirm or change
+- Verify "Bonjour, Carolina" hardcoded name in dashboard — ✅ FIXED in follow-up session above
 - After Vercel preview deploys: check admin theme + storefront at 1440 + 390 widths
 - Confirm amber `cta` button usage on SessionList booking CTA (left untouched — out of scope per task)
 
 **Next step**
-- Erick reviews PR screenshots (Vercel preview auto-deploys on push)
-- If CI green and Erick approves: merge W4-17
+- See follow-up entry above
 
 
 
