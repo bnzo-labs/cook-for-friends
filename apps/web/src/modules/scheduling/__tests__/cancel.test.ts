@@ -25,6 +25,13 @@ describe.skipIf(!hasTestDb)("W3-05 cancelEnrollment / previewCancellation (integ
     commerce = await import("../../commerce")
     scheduling = await import("../index")
     setStripeForTests(fake.client)
+    // CI Neon branches fork from `dev`, so the global may carry custom tiers or a
+    // disabled self-cancel from manual/admin use. Pin the D1 defaults for this suite.
+    await payload.updateGlobal({
+      slug: "cancellation-policy",
+      data: { tiers: [], customerCanSelfCancel: true },
+      overrideAccess: true,
+    })
   }, 60_000)
   afterEach(() => {
     setStripeForTests(fake.client)
