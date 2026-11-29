@@ -11,6 +11,7 @@ import { en } from "@payloadcms/translations/languages/en"
 import { locales, defaultLocale } from "./i18n/locales"
 import { env, clientEnv } from "./lib/env"
 import { jobsRunAccess } from "./lib/jobs-access"
+import { buildAllowedOrigins } from "./lib/allowed-origins"
 
 // Module collections — W1-02 populates these
 import { catalogCollections, catalogGlobals } from "./modules/catalog"
@@ -140,19 +141,19 @@ export default buildConfig({
   ],
 
   // -------------------------------------------------------------------------
-  // G-2 (W4-03c): restrict Payload cookie auth to same-origin requests.
+  // G-2 (W4-03c) + W4-16: restrict Payload cookie auth to known origins.
   // Without this, config.csrf=[] and Payload accepts cookie auth from ANY Origin.
   // SameSite=Lax provides a first layer, but on a Shopify-subdomain deployment
   // the store's scripts are same-site and could drive Payload REST with the
   // customer/staff cookie. NEXT_PUBLIC_SITE_URL is validated in env.ts.
   //
-  // Only enable CSRF enforcement on HTTPS deployments. When the site URL is
-  // plain HTTP (CI: http://localhost:3000, local dev), Payload's extractJWT
-  // rejects cookie auth from non-browser clients (no Origin / Sec-Fetch-Site)
-  // which breaks integration tests and E2E runs. SameSite=Lax still provides
-  // the cross-site layer in that environment.
+  // W4-16: allowlist now includes Vercel system env aliases and
+  // CSRF_ALLOWED_ORIGINS so that the founder alias
+  // (cook-for-friends.vercel.app) is accepted alongside the primary
+  // Vercel-auth-protected URL. buildAllowedOrigins() returns [] when
+  // NEXT_PUBLIC_SITE_URL is HTTP (CI/local), preserving the W4-12 behaviour.
   // -------------------------------------------------------------------------
-  csrf: clientEnv.NEXT_PUBLIC_SITE_URL?.startsWith("https://") ? [clientEnv.NEXT_PUBLIC_SITE_URL] : [],
+  csrf: buildAllowedOrigins(),
 
   // -------------------------------------------------------------------------
   // Secret

@@ -143,6 +143,7 @@ Set every variable below. Leave no key with a staging/test value. Verify each wi
 | `SENTRY_PROJECT` | Sentry project slug | no | Production (build only) | |
 | `SENTRY_AUTH_TOKEN` | Sentry → Settings → Auth Tokens → scope `project:releases` + `org:read` | YES | Production (build only) | Rotate yearly or on suspected leak. |
 | `CSP_MODE` | (absent, or `enforce`) | no | Production | Default is `enforce`; leave absent or set `enforce`. Never `report-only`. |
+| `CSRF_ALLOWED_ORIGINS` | Comma-separated https origins beyond `NEXT_PUBLIC_SITE_URL` — e.g. `https://www.<prod-domain>,https://cook-for-friends.vercel.app` (W4-16). Vercel system env vars are added automatically; only custom-domain aliases and www-redirects belong here. Leave blank if only one origin is ever used. | no | Production, Staging | Staging: add the public Vercel alias (`https://cook-for-friends.vercel.app`) so founder testing on that URL succeeds. Production: list apex + www + any vercel.app alias used for preview. All entries must start with `https://`; http entries are rejected at boot. |
 
 ### 3.2 Variables that MUST NOT be present in production
 
