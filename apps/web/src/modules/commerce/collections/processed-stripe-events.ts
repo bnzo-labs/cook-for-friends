@@ -14,6 +14,7 @@ export const ProcessedStripeEvents: CollectionConfig = {
     plural: { fr: "Événements Stripe traités", en: "Processed Stripe events" },
   },
   admin: {
+    hidden: ({ user }) => (user as { role?: string } | null)?.role !== "admin",
     useAsTitle: "eventId",
     defaultColumns: ["eventId", "type", "outcome", "processedAt"],
     group: salesGroup,

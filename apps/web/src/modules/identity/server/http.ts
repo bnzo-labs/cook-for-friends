@@ -1,6 +1,7 @@
 import { z } from "zod"
 
 import { locales } from "@/i18n/locales"
+import { buildAllowedOrigins } from "@/lib/allowed-origins"
 
 export const requestBodySchema = z.object({
   email: z.string().trim().email().max(254),
@@ -51,18 +52,16 @@ export function clientIp(headers: Headers): string {
  * CSRF guard for cookie-bearing POSTs (SameSite=Lax + Origin check). Browsers
  * always send Origin on cross-origin POST; non-browser clients (tests, curl)
  * send none and are allowed because they cannot ride a victim's cookies.
+ *
+ * W4-16: uses buildAllowedOrigins() so that Vercel aliases and
+ * CSRF_ALLOWED_ORIGINS are accepted alongside NEXT_PUBLIC_SITE_URL.
+ * The request's own origin (server URL) is always added as a fallback so
+ * same-origin browser requests pass even when no env vars are set.
  */
 export function isAllowedOrigin(request: Request): boolean {
   const origin = request.headers.get("origin")
   if (!origin) return true
-  const allowed = new Set([new URL(request.url).origin])
-  if (process.env.NEXT_PUBLIC_SITE_URL) {
-    try {
-      allowed.add(new URL(process.env.NEXT_PUBLIC_SITE_URL).origin)
-    } catch {
-      // Malformed site URL: only same-origin is allowed.
-    }
-  }
+  const allowed = new Set([new URL(request.url).origin, ...buildAllowedOrigins()])
   return allowed.has(origin)
 }
 

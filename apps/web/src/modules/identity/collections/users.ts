@@ -24,7 +24,7 @@ export const Users: CollectionConfig = {
   admin: {
     useAsTitle: "email",
     defaultColumns: ["email", "name", "role"],
-    group: { fr: "Paramètres", en: "Settings" },
+    group: { fr: "Réglages", en: "Settings" },
   },
   access: {
     // Only staff records may enter /admin (customers live in another collection).

@@ -16,9 +16,9 @@ export const ReminderDeliveries: CollectionConfig = {
     plural: { fr: "Rappels envoyés", en: "Reminder deliveries" },
   },
   admin: {
-    hidden: true,
+    hidden: ({ user }) => (user as { role?: string } | null)?.role !== "admin",
     useAsTitle: "id",
-    group: { fr: "Clients", en: "Customers" },
+    group: { fr: "Ventes", en: "Sales" },
   },
   access: {
     read: isStaffOrAdmin,

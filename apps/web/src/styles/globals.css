@@ -17,12 +17,18 @@
   --color-fg-muted: var(--color-fg-muted);
   --color-fg-subtle: var(--color-fg-subtle);
   --color-primary: var(--color-primary);
+  --color-primary-light: var(--color-primary-light);
+  --color-primary-dark: var(--color-primary-dark);
   --color-primary-fg: var(--color-primary-fg);
+  --color-secondary: var(--color-secondary);
+  --color-secondary-light: var(--color-secondary-light);
+  --color-secondary-fg: var(--color-secondary-fg);
   --color-focus: var(--color-focus);
   --color-success: var(--color-success);
   --color-warning: var(--color-warning);
   --color-danger: var(--color-danger);
   --color-info: var(--color-info);
+  --color-info-light: var(--color-info-light);
   --color-seats-ok: var(--color-seats-ok);
   --color-seats-ok-fg: var(--color-seats-ok-fg);
   --color-seats-low: var(--color-seats-low);

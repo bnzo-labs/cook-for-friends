@@ -16,7 +16,7 @@ export const Entitlements: CollectionConfig = {
   admin: {
     useAsTitle: "sourceRef",
     defaultColumns: ["customer", "course", "source", "validFrom", "validUntil", "revokedAt"],
-    group: { fr: "Clients", en: "Customers" },
+    group: { fr: "Apprentissage", en: "Learning" },
   },
   access: {
     read: ownsDocument("customer"),

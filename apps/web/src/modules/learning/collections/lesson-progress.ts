@@ -14,6 +14,7 @@ export const LessonProgress: CollectionConfig = {
     plural: { fr: "Progressions", en: "Lesson progress" },
   },
   admin: {
+    hidden: ({ user }) => (user as { role?: string } | null)?.role !== "admin",
     defaultColumns: ["customer", "lesson", "completed", "updatedAt"],
     group: learningGroup,
   },
