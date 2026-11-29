@@ -567,3 +567,31 @@ Planning only. No build agent starts before Erick approves this plan and the CCR
 4. `pnpm exec wrangler deploy`; `pnpm exec wrangler tail` at next `*/5` tick -> expect 200s.
 Details + rollback + rotation: `infra/cron-worker/README.md`.
 
+
+---
+
+## 2026-11-29 — W4-16 CSRF alias fix (backend-engineer, Sonnet)
+
+**Done**
+- P0 staging bug fixed: Payload `extractJWT` was dropping cookies from the
+  public Vercel alias (`cook-for-friends.vercel.app`) because W4-12 set `csrf`
+  to a single-origin list (primary Vercel-auth URL only).
+- New helper `apps/web/src/lib/allowed-origins.ts` (`buildAllowedOrigins()`):
+  deduped https-only list from `NEXT_PUBLIC_SITE_URL`, `CSRF_ALLOWED_ORIGINS`
+  (new optional server env), and Vercel system env vars. Returns `[]` for HTTP
+  URLs (CI/local — preserves W4-12 behaviour).
+- `payload.config.ts` `csrf` and `isAllowedOrigin()` in identity module both
+  use the helper (single source of truth).
+- `CSRF_ALLOWED_ORIGINS` Zod-validated in `env.ts` (rejects non-https at boot).
+- Unit tests: 20 cases covering normalization, dedup, http gate, all three
+  origin sources, alias repro scenario, and `isAllowedOrigin` happy/reject paths.
+- `.env.example` and `RUNBOOK_PROD.md` updated.
+- PR #52 (draft): https://github.com/bnzo-labs/cook-for-friends/pull/52
+
+**Needs from Erick**
+- Set in Vercel staging project (Settings → Environment Variables):
+  `CSRF_ALLOWED_ORIGINS = https://cook-for-friends.vercel.app`
+- Approve PR #52 and merge when CI is green.
+
+**Next step**
+- After merge + env var set: verify login on alias → save/publish succeeds.
