@@ -97,6 +97,35 @@ export const serverSchema = z.object({
     // W4-03a — CSP rollout switch (read directly in next.config.ts at build time)
     z.object({ CSP_MODE: z.enum(["enforce", "report-only"]).optional() }),
   )
+  .merge(
+    // W4-16 — additional CSRF / origin allowlist (comma-separated https origins).
+    // e.g. "https://cook-for-friends.vercel.app,https://www.example.com"
+    // Invalid or non-https entries are rejected at startup.
+    z.object({
+      CSRF_ALLOWED_ORIGINS: z
+        .string()
+        .optional()
+        .default("")
+        .refine(
+          (v) => {
+            if (!v) return true
+            return v
+              .split(",")
+              .map((s) => s.trim())
+              .filter(Boolean)
+              .every((raw) => {
+                try {
+                  const u = new URL(raw.startsWith("http") ? raw : `https://${raw}`)
+                  return u.protocol === "https:"
+                } catch {
+                  return false
+                }
+              })
+          },
+          { message: "CSRF_ALLOWED_ORIGINS must be comma-separated https origins (e.g. https://alias.vercel.app)" },
+        ),
+    }),
+  )
   .superRefine((data, ctx) => {
     // Validate video-provider-specific vars
     if (data.VIDEO_PROVIDER === "fake") {
