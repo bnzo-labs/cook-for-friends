@@ -16,6 +16,7 @@ export const SeatHolds: CollectionConfig = {
     plural: { fr: "Réservations de places", en: "Seat holds" },
   },
   admin: {
+    hidden: true,
     useAsTitle: "cartToken",
     defaultColumns: ["session", "quantity", "status", "expiresAt"],
     group: salesGroup,

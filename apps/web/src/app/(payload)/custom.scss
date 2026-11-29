@@ -1,0 +1,281 @@
+/**
+ * custom.scss — CFF admin theme (W4-17)
+ * Applies CFF brand (purple, lilac, Fredoka/Nunito) to Payload 3 admin UI.
+ * Sibling of the Hub admin Carolina already knows.
+ *
+ * Strategy: override Payload CSS custom properties + minimal structural overrides.
+ * No hacks against internals — only published --theme-* and --color-base-* vars.
+ */
+
+/* ── Fonts ─────────────────────────────────────────────────────────────── */
+@import url("https://fonts.googleapis.com/css2?family=Fredoka:wght@400;500;600&family=Nunito:wght@400;500;600;700&display=swap");
+
+/* ── CFF Brand Variables ───────────────────────────────────────────────── */
+:root {
+  /* Fonts */
+  --font-body: "Nunito", system-ui, sans-serif;
+  --payload-font-body: "Nunito", system-ui, sans-serif;
+
+  /* Core palette */
+  --cff-purple:        #9d24b2;
+  --cff-purple-light:  #f2d6f8;
+  --cff-purple-dark:   #7a1b8e;
+  --cff-amber:         #f8aa40;
+  --cff-amber-light:   #fef0d0;
+  --cff-blue:          #4dc1ea;
+  --cff-blue-light:    #d6f2fb;
+  --cff-cream:         #fdfdfd;
+  --cff-surface:       #ffffff;
+  --cff-surface-2:     #f8f1fc;
+  --cff-ink:           #1a0d24;
+  --cff-muted:         #7a6585;
+  --cff-border:        #e8d8f2;
+
+  /* ── Payload theme overrides (light) ─────────────────────── */
+  /* Backgrounds */
+  --theme-bg:            var(--cff-cream);
+  --theme-elevation-0:   var(--cff-surface);
+  --theme-elevation-1:   var(--cff-surface);
+  --theme-elevation-2:   var(--cff-surface-2);
+  --theme-elevation-3:   var(--cff-surface-2);
+
+  /* Text */
+  --theme-text:          var(--cff-ink);
+  --theme-input-placeholder: var(--cff-muted);
+
+  /* Brand / accent */
+  --theme-success-150:   #d4edda;
+  --theme-success-500:   #28a745;
+  --theme-error-150:     #fce8e8;
+  --theme-error-500:     #dc3545;
+  --theme-warning-150:   #fff3cd;
+  --theme-warning-500:   #ffc107;
+
+  /* Borders */
+  --theme-border-color:  var(--cff-border);
+  --theme-border-width:  1.5px;
+
+  /* Focus ring */
+  --theme-focus-ring:    0 0 0 3px var(--cff-purple-light);
+}
+
+/* ── Global type ───────────────────────────────────────────────────────── */
+#payload-config ~ * body,
+.payload-admin,
+[data-theme="light"] {
+  font-family: "Nunito", system-ui, sans-serif !important;
+}
+
+/* Target the entire admin shell */
+body {
+  font-family: "Nunito", system-ui, sans-serif;
+  background: var(--cff-cream);
+  color: var(--cff-ink);
+}
+
+/* Headings → Fredoka */
+h1, h2, h3, h4, h5, h6,
+.nav__label,
+.collection-list__header h1,
+.doc-header__title,
+.render-title {
+  font-family: "Fredoka", system-ui, sans-serif;
+  font-weight: 600;
+}
+
+/* ── Sidebar ───────────────────────────────────────────────────────────── */
+/* Main nav background */
+.nav {
+  background: var(--cff-surface-2) !important;
+  border-right: 1.5px solid var(--cff-border) !important;
+}
+
+/* Nav group labels */
+.nav__group-label,
+.nav__group h6,
+.nav-group-label {
+  color: var(--cff-muted);
+  font-family: "Nunito", sans-serif;
+  font-size: 11px;
+  font-weight: 700;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+}
+
+/* Nav links */
+.nav__link,
+nav a {
+  color: var(--cff-ink);
+  border-radius: 10px;
+  font-weight: 500;
+  transition: background 0.15s ease, color 0.15s ease;
+}
+.nav__link:hover,
+nav a:hover {
+  background: var(--cff-purple-light) !important;
+  color: var(--cff-purple-dark) !important;
+}
+
+/* Active nav link — purple pill */
+.nav__link--active,
+.nav__link[aria-current="page"],
+nav a[aria-current="page"] {
+  background: var(--cff-purple) !important;
+  color: #fff !important;
+  font-weight: 600;
+}
+
+/* ── Top bar / header ──────────────────────────────────────────────────── */
+.app-header,
+header[class*="app-header"] {
+  background: var(--cff-surface) !important;
+  border-bottom: 1.5px solid var(--cff-border) !important;
+  box-shadow: 0 1px 4px rgba(157, 36, 178, 0.06);
+}
+
+/* ── Buttons ───────────────────────────────────────────────────────────── */
+/* Primary save button */
+.btn--style-primary,
+button[class*="btn--style-primary"],
+.form-submit .btn {
+  background: var(--cff-purple) !important;
+  border-color: var(--cff-purple) !important;
+  color: #fff !important;
+  border-radius: 10px;
+  font-family: "Nunito", sans-serif;
+  font-weight: 600;
+  box-shadow: 0 2px 6px rgba(157, 36, 178, 0.28);
+  transition: background 0.15s ease, box-shadow 0.15s ease, transform 0.1s ease;
+}
+.btn--style-primary:hover,
+button[class*="btn--style-primary"]:hover {
+  background: var(--cff-purple-dark) !important;
+  border-color: var(--cff-purple-dark) !important;
+  box-shadow: 0 4px 12px rgba(157, 36, 178, 0.38) !important;
+  transform: translateY(-1px);
+}
+.btn--style-primary:active {
+  transform: translateY(0);
+}
+
+/* Secondary / outline button */
+.btn--style-secondary,
+button[class*="btn--style-secondary"] {
+  border-radius: 10px;
+  font-family: "Nunito", sans-serif;
+  font-weight: 600;
+  border: 1.5px solid var(--cff-border) !important;
+  color: var(--cff-muted) !important;
+  background: var(--cff-surface) !important;
+  transition: border-color 0.15s ease, color 0.15s ease;
+}
+.btn--style-secondary:hover {
+  border-color: var(--cff-purple) !important;
+  color: var(--cff-purple) !important;
+}
+
+/* ── Form inputs ───────────────────────────────────────────────────────── */
+.field-type input,
+.field-type select,
+.field-type textarea,
+input[type="text"],
+input[type="email"],
+input[type="password"],
+input[type="number"],
+select,
+textarea {
+  border: 1.5px solid var(--cff-border) !important;
+  border-radius: 10px !important;
+  background: var(--cff-surface) !important;
+  color: var(--cff-ink) !important;
+  font-family: "Nunito", sans-serif !important;
+  font-size: 14px !important;
+  padding: 9px 13px !important;
+  transition: border-color 0.15s ease, box-shadow 0.15s ease;
+}
+.field-type input:focus,
+.field-type select:focus,
+.field-type textarea:focus,
+input:focus,
+select:focus,
+textarea:focus {
+  border-color: var(--cff-purple) !important;
+  box-shadow: 0 0 0 3px var(--cff-purple-light) !important;
+  outline: none !important;
+}
+
+/* Field labels */
+.field-label,
+label[class*="field-label"] {
+  font-family: "Nunito", sans-serif;
+  font-size: 11px;
+  font-weight: 700;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--cff-muted);
+}
+
+/* ── Cards / list items ────────────────────────────────────────────────── */
+.collection-list__item,
+.list-cell,
+table tr {
+  transition: background 0.12s ease;
+}
+.collection-list__item:hover,
+table tr:hover {
+  background: var(--cff-surface-2) !important;
+}
+
+/* Table header */
+thead tr,
+.table-wrap thead {
+  background: var(--cff-surface-2) !important;
+}
+
+/* ── Status pills ──────────────────────────────────────────────────────── */
+.pill {
+  border-radius: 9999px !important;
+  font-family: "Nunito", sans-serif !important;
+  font-weight: 600 !important;
+  font-size: 11px !important;
+}
+.pill--style-light-gray {
+  background: var(--cff-surface-2) !important;
+  color: var(--cff-muted) !important;
+}
+.pill--style-orange {
+  background: var(--cff-amber-light) !important;
+  color: #7a4800 !important;
+}
+.pill--style-blue {
+  background: var(--cff-blue-light) !important;
+  color: #0a6080 !important;
+}
+.pill--style-green {
+  background: #d4edda !important;
+  color: #155724 !important;
+}
+
+/* ── Dashboard (default Payload tiles) ────────────────────────────────── */
+.dashboard__card-list .card {
+  background: var(--cff-surface) !important;
+  border: 1.5px solid var(--cff-border) !important;
+  border-radius: 16px !important;
+  box-shadow: 0 4px 12px rgba(157, 36, 178, 0.06) !important;
+  transition: box-shadow 0.2s ease, transform 0.2s ease;
+}
+.dashboard__card-list .card:hover {
+  box-shadow: 0 10px 24px rgba(157, 36, 178, 0.11) !important;
+  transform: translateY(-2px);
+}
+
+/* ── Scrollbar ─────────────────────────────────────────────────────────── */
+::-webkit-scrollbar { width: 6px; height: 6px; }
+::-webkit-scrollbar-track { background: transparent; }
+::-webkit-scrollbar-thumb {
+  background: var(--cff-border);
+  border-radius: 3px;
+}
+::-webkit-scrollbar-thumb:hover {
+  background: var(--cff-purple-light);
+}

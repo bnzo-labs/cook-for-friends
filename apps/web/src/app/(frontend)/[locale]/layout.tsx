@@ -37,7 +37,7 @@ export default async function LocaleLayout({
   const t = await getTranslations({ locale, namespace: "layout" })
 
   return (
-    <html lang={locale} className={cn(fontDisplay.variable, fontBody.variable)}>
+    <html lang={locale} className={cn(fontDisplay.variable, fontBody.variable, "font-body")}>
       <body className="flex min-h-dvh flex-col">
         <NextIntlClientProvider locale={locale} messages={messages}>
           <a

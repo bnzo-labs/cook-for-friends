@@ -36,6 +36,16 @@ export default buildConfig({
     meta: {
       titleSuffix: "— Cook for Friends Admin",
     },
+    // CFF brand: custom Logo + Icon (W4-17)
+    components: {
+      graphics: {
+        Logo: "@/admin/Logo#Logo",
+        Icon: "@/admin/Icon#Icon",
+      },
+      beforeDashboard: ["@/admin/views/OwnerDashboard#OwnerDashboard"],
+    },
+    // Note: sidebar grouping is configured per-collection via admin.group
+    // (e.g. catalogGroup, salesGroup). No top-level groups array in Payload 3.
   },
 
   // -------------------------------------------------------------------------

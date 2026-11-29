@@ -1,3 +1,4 @@
+import Image from "next/image"
 import { Link } from "@/i18n/navigation"
 import { cn } from "@/lib/utils"
 
@@ -9,24 +10,32 @@ interface LogoProps {
   className?: string
 }
 
-/** PLACEHOLDER logo: a mark + wordmark. Replace once the brand lands (D4). */
+/** CFF logo — lineal mark + Fredoka wordmark (W4-17 brand). */
 export function Logo({ label, name, className }: LogoProps) {
   return (
     <Link
       href="/"
       aria-label={label}
       className={cn(
-        "group inline-flex items-center gap-2.5 whitespace-nowrap rounded-sm font-display text-lg sm:text-xl font-semibold tracking-tight text-fg",
+        "group inline-flex items-center gap-2.5 whitespace-nowrap rounded-sm",
         className,
       )}
     >
+      <Image
+        src="/brand/logo-cff-lineal.png"
+        alt=""
+        aria-hidden="true"
+        width={36}
+        height={36}
+        className="size-8 sm:size-9 object-contain transition-transform duration-(--duration-normal) ease-out group-hover:scale-110"
+        priority
+      />
       <span
         aria-hidden="true"
-        className="grid size-7 sm:size-8 place-items-center rounded-full bg-primary text-sm text-primary-fg transition-transform duration-(--duration-normal) ease-out group-hover:-rotate-12"
+        className="font-display text-lg sm:text-xl font-semibold tracking-tight text-fg"
       >
-        C
+        {name}
       </span>
-      <span aria-hidden="true">{name}</span>
     </Link>
   )
 }
