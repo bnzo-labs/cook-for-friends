@@ -92,7 +92,13 @@ export default buildConfig({
   // Localization (content)
   // -------------------------------------------------------------------------
   localization: {
-    locales: locales.map((code) => ({ code, label: code === "fr" ? "Français" : "English" })),
+    locales: locales.map((code) => ({
+      code,
+      // Payload 3.x reads label[currentLanguage] — must be a Record, not a plain string.
+      label: code === "fr"
+        ? { fr: "Français", en: "French" }
+        : { fr: "Anglais", en: "English" },
+    })),
     defaultLocale,
     fallback: true,
   },

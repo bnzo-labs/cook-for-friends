@@ -78,6 +78,32 @@ jobs:
       - name: Lint
         run: pnpm lint
 
+      # Guard: importMap.js must be committed and up-to-date.
+      # Regenerate it (env validation is skipped) and fail if the file changed.
+      # This ensures custom Payload components (Logo, Icon, OwnerDashboard) are
+      # always present in the prod build — the root cause of W4-17 staging failure.
+      - name: Check importMap is up-to-date
+        working-directory: apps/web
+        env:
+          DATABASE_URL: "postgresql://dummy:dummy@localhost:5432/dummy"
+          DATABASE_URL_DIRECT: "postgresql://dummy:dummy@localhost:5432/dummy"
+          PAYLOAD_SECRET: "dummy-secret-at-least-32-chars-long!!"
+          STRIPE_SECRET_KEY: "sk_test_dummy"
+          RESEND_API_KEY: "re_dummy"
+          EMAIL_FROM: "ci@example.com"
+          R2_ACCOUNT_ID: "dummy"
+          R2_ACCESS_KEY_ID: "dummy"
+          R2_SECRET_ACCESS_KEY: "dummy"
+          R2_BUCKET: "dummy"
+          R2_PUBLIC_URL: "https://dummy.example.com"
+          CRON_SECRET: "dummy-cron-secret-at-least-32-chars!!"
+        run: |
+          pnpm payload generate:importmap
+          git diff --exit-code src/app/\(payload\)/admin/importMap.js || {
+            echo "::error::importMap.js is stale. Run 'pnpm payload generate:importmap' and commit the result."
+            exit 1
+          }
+
       - name: Typecheck
         run: pnpm typecheck
 

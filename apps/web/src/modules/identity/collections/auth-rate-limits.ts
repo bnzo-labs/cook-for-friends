@@ -9,7 +9,7 @@ import { denyAll, isAdmin } from "../access"
  */
 export const AuthRateLimits: CollectionConfig = {
   slug: "auth-rate-limits",
-  admin: { hidden: ({ user }) => (user as { role?: string } | null)?.role !== "admin", useAsTitle: "keyHash" },
+  admin: { hidden: true, useAsTitle: "keyHash" },
   access: {
     read: isAdmin,
     create: denyAll,
