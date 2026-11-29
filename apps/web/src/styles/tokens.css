@@ -1,7 +1,7 @@
 /* apps/web/src/styles/tokens.css — CFF BRAND (W4-17) */
 /*
  * Layer 1 — Brand primitives: raw CFF palette values.
- *   Source of truth: hub-globals.css from Carolina's Hub admin.
+ *   Source of truth: hub-globals.css from the owner's Hub admin.
  *   Only this layer needs updating if the brand palette changes.
  *
  * Layer 2 — Semantic tokens: what components use.

@@ -13,7 +13,7 @@ depends-on: [W4-12]
 
 ## Mission
 Apply Cook for Friends brand (purple/amber/blue, Fredoka + Nunito) to storefront and Payload admin.
-Rebuild admin home as an owner dashboard (Carolina-first UX). Admin must feel like a sibling of the Hub she already uses.
+Rebuild admin home as an owner dashboard (owner-first UX). Admin must feel like a sibling of the Hub she already uses.
 
 ## Context loading (in order)
 1. `CLAUDE.md`

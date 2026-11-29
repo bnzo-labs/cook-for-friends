@@ -1,11 +1,11 @@
 /* eslint-disable @next/next/no-html-link-for-pages */
 /**
  * OwnerDashboard — Payload admin beforeDashboard component (server component).
- * Shows Carolina the KPIs she needs every day without digging into collections.
+ * Shows the owner the KPIs they need every day without digging into collections.
  * Uses plain <a> tags for /admin/* links — these are Payload routes, not Next.js pages.
  *
  * Data: Payload local API, no HTTP round-trip.
- * Access: staff + admin only (checked via req.user.role).
+ * Access: admin panel only admits the users (staff) collection; customers cannot reach it.
  */
 import React from "react"
 import { getPayload } from "@/lib/payload"

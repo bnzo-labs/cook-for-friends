@@ -1,7 +1,7 @@
 /**
  * custom.scss — CFF admin theme (W4-17)
  * Applies CFF brand (purple, lilac, Fredoka/Nunito) to Payload 3 admin UI.
- * Sibling of the Hub admin Carolina already knows.
+ * Sibling of the owner's existing Hub admin.
  *
  * Strategy: override Payload CSS custom properties + minimal structural overrides.
  * No hacks against internals — only published --theme-* and --color-base-* vars.

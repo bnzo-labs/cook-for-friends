@@ -77,7 +77,7 @@ Newest first. Each entry: what was done, what is blocked, next step.
 - PR #53 open: https://github.com/bnzo-labs/cook-for-friends/pull/53
 
 **Blocked / needs Erick**
-- Verify "Bonjour, Carolina" hardcoded name in dashboard — ✅ FIXED in follow-up session above
+- Verify hardcoded greeting name in dashboard — ✅ FIXED in follow-up session above
 - After Vercel preview deploys: check admin theme + storefront at 1440 + 390 widths
 - Confirm amber `cta` button usage on SessionList booking CTA (left untouched — out of scope per task)
 
