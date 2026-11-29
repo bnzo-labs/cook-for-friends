@@ -13,9 +13,9 @@ export const MagicLinkTokens: CollectionConfig = {
     plural: { fr: "Jetons de connexion", en: "Magic-link tokens" },
   },
   admin: {
-    hidden: true,
+    hidden: ({ user }) => (user as { role?: string } | null)?.role !== "admin",
     useAsTitle: "tokenHash",
-    group: { fr: "Paramètres", en: "Settings" },
+    group: { fr: "Réglages", en: "Settings" },
   },
   access: {
     read: isStaffOrAdmin,

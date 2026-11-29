@@ -80,7 +80,7 @@ export const Sessions: CollectionConfig = {
   },
   admin: {
     useAsTitle: "startsAt",
-    defaultColumns: ["course", "startsAt", "capacity", "status"],
+    defaultColumns: ["course", "startsAt", "endsAt", "capacity", "status"],
     group: catalogGroup,
   },
   access: {
@@ -107,14 +107,26 @@ export const Sessions: CollectionConfig = {
       type: "date",
       required: true,
       label: { fr: "Début", en: "Starts at" },
-      admin: { date: { pickerAppearance: "dayAndTime" } },
+      admin: {
+        date: { pickerAppearance: "dayAndTime" },
+        description: {
+          fr: "Heure locale Montréal (UTC−5 hiver / UTC−4 été). Saisir l'heure du cours telle qu'elle apparaîtra aux participants.",
+          en: "Montreal local time (UTC−5 winter / UTC−4 summer). Enter the class time as it will appear to participants.",
+        },
+      },
     },
     {
       name: "endsAt",
       type: "date",
       required: true,
       label: { fr: "Fin", en: "Ends at" },
-      admin: { date: { pickerAppearance: "dayAndTime" } },
+      admin: {
+        date: { pickerAppearance: "dayAndTime" },
+        description: {
+          fr: "Heure de fin, même fuseau horaire que le début.",
+          en: "End time, same timezone as start.",
+        },
+      },
       validate: (value, opts) =>
         validateEndsAfterStart(value, opts as { siblingData: { startsAt?: unknown } }),
     },
@@ -147,6 +159,12 @@ export const Sessions: CollectionConfig = {
       min: 1,
       label: { fr: "Capacité", en: "Capacity" },
       validate: (v: unknown) => validateInteger(1)(v),
+      admin: {
+        description: {
+          fr: "Nombre maximal de places disponibles. Les inscriptions sont bloquées une fois cette limite atteinte.",
+          en: "Maximum number of available seats. Registrations are blocked once this limit is reached.",
+        },
+      },
     },
     {
       name: "status",

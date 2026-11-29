@@ -18,7 +18,7 @@ export const Pages: CollectionConfig = {
   admin: {
     useAsTitle: "title",
     defaultColumns: ["title", "slug", "_status"],
-    group: catalogGroup,
+    group: { fr: "Contenu", en: "Content" },
   },
   versions: { drafts: true },
   access: {

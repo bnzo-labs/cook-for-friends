@@ -28,7 +28,7 @@ export const Customers: CollectionConfig = {
   admin: {
     useAsTitle: "email",
     defaultColumns: ["email", "firstName", "lastName", "preferredLocale"],
-    group: { fr: "Clients", en: "Customers" },
+    group: { fr: "Réglages", en: "Settings" },
   },
   access: {
     admin: () => false,

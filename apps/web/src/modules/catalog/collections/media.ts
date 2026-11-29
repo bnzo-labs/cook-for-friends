@@ -18,7 +18,7 @@ export const Media: CollectionConfig = {
   },
   admin: {
     useAsTitle: "filename",
-    group: catalogGroup,
+    group: { fr: "Contenu", en: "Content" },
   },
   access: {
     read: mediaReadAccess,
