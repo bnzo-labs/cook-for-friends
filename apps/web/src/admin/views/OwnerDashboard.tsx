@@ -358,8 +358,30 @@ function EmptyState({ message }: { message: string }) {
   )
 }
 
+/* ── Payload beforeDashboard props ───────────────────────────────────── */
+interface DashboardProps {
+  user?: {
+    name?: string | null
+    email?: string | null
+    role?: string | null
+  }
+  i18n?: {
+    language?: string | null
+  }
+}
+
 /* ── Main component ──────────────────────────────────────────────────── */
-export async function OwnerDashboard() {
+export async function OwnerDashboard(props: DashboardProps) {
+  const lang = props.i18n?.language ?? "fr"
+  const firstName = props.user?.name?.split(" ")[0] ?? null
+
+  /** Translate: return FR or EN string based on admin locale. */
+  const t = (fr: string, en: string) => (lang === "en" ? en : fr)
+
+  const greeting = firstName
+    ? `${t("Bonjour", "Hello")}, ${firstName}`
+    : t("Bonjour", "Hello")
+
   let sessions: UpcomingSession[] = []
   let revenue: RevenueStats = { weekTotal: 0, monthTotal: 0, weekOrders: 0, monthOrders: 0 }
   let orders: OrderRow[] = []
@@ -375,10 +397,11 @@ export async function OwnerDashboard() {
       fetchNeedsAttention(payload),
     ])
   } catch (e) {
-    error = e instanceof Error ? e.message : "Erreur de chargement"
+    error = e instanceof Error ? e.message : t("Erreur de chargement", "Loading error")
   }
 
-  const today = new Intl.DateTimeFormat("fr-CA", {
+  const dateLocale = lang === "en" ? "en-CA" : "fr-CA"
+  const today = new Intl.DateTimeFormat(dateLocale, {
     timeZone: "America/Toronto",
     weekday: "long",
     year: "numeric",
@@ -415,7 +438,7 @@ export async function OwnerDashboard() {
             lineHeight: 1.2,
           }}
         >
-          Bonjour, Carolina
+          {greeting}
         </h1>
         <p
           style={{
@@ -443,7 +466,7 @@ export async function OwnerDashboard() {
             fontSize: "14px",
           }}
         >
-          Erreur lors du chargement : {error}
+          {t("Erreur lors du chargement", "Loading error")} : {error}
         </div>
       )}
 
@@ -457,21 +480,21 @@ export async function OwnerDashboard() {
         }}
       >
         <KPICard
-          title="Revenus cette semaine"
+          title={t("Revenus cette semaine", "Revenue this week")}
           value={formatMoney(revenue.weekTotal)}
-          sub={`${revenue.weekOrders} commande${revenue.weekOrders !== 1 ? "s" : ""}`}
+          sub={`${revenue.weekOrders} ${t(`commande${revenue.weekOrders !== 1 ? "s" : ""}`, `order${revenue.weekOrders !== 1 ? "s" : ""}`)}`}
           accent="#9d24b2"
         />
         <KPICard
-          title="Revenus ce mois"
+          title={t("Revenus ce mois", "Revenue this month")}
           value={formatMoney(revenue.monthTotal)}
-          sub={`${revenue.monthOrders} commande${revenue.monthOrders !== 1 ? "s" : ""}`}
+          sub={`${revenue.monthOrders} ${t(`commande${revenue.monthOrders !== 1 ? "s" : ""}`, `order${revenue.monthOrders !== 1 ? "s" : ""}`)}`}
           accent="#f8aa40"
         />
         <KPICard
-          title="Séances à venir (7j)"
+          title={t("Séances à venir (7j)", "Upcoming sessions (7d)")}
           value={String(sessions.length)}
-          sub={`${sessions.filter((s) => s.isSoldOut).length} complète${sessions.filter((s) => s.isSoldOut).length !== 1 ? "s" : ""}`}
+          sub={`${sessions.filter((s) => s.isSoldOut).length} ${t(`complète${sessions.filter((s) => s.isSoldOut).length !== 1 ? "s" : ""}`, `sold out`)}`}
           accent="#4dc1ea"
         />
       </div>
