@@ -9,7 +9,7 @@ import { afterEach, beforeEach, describe, expect, it } from "vitest"
 // We import the function under test after each env-setup block so that
 // process.env mutations are visible (the module reads process.env at call time).
 import { buildAllowedOrigins } from "../allowed-origins"
-import { isAllowedOrigin } from "@/modules/identity/server/http"
+import { isAllowedOrigin } from "@/modules/identity"
 
 // ---------------------------------------------------------------------------
 // Helpers
