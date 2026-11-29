@@ -19,6 +19,8 @@ export const buttonVariants = cva(
       variant: {
         primary:
           "bg-primary text-primary-fg shadow-card hover:bg-primary/90 hover:shadow-raised",
+        /** Amber CTA — "Réservez maintenant" style from the storefront brand. */
+        cta: "bg-secondary text-secondary-fg font-semibold shadow-sm hover:bg-secondary/85 hover:shadow-card",
         secondary:
           "border border-fg/25 bg-transparent text-fg hover:border-fg hover:bg-surface-muted",
         ghost: "bg-transparent text-fg hover:bg-surface-muted",

@@ -17,7 +17,7 @@ export const WaitlistEntries: CollectionConfig = {
   admin: {
     useAsTitle: "email",
     defaultColumns: ["session", "email", "status", "createdAt"],
-    group: { fr: "Clients", en: "Customers" },
+    group: { fr: "Ventes", en: "Sales" },
   },
   access: {
     read: isStaffOrAdmin,
