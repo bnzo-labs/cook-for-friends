@@ -25,6 +25,13 @@ describe.skipIf(!hasTestDb)("W3-05 cancelEnrollment / previewCancellation (integ
     commerce = await import("../../commerce")
     scheduling = await import("../index")
     setStripeForTests(fake.client)
+    // CI Neon branches fork from `dev`, so the global may carry custom tiers or a
+    // disabled self-cancel from manual/admin use. Pin the D1 defaults for this suite.
+    await payload.updateGlobal({
+      slug: "cancellation-policy",
+      data: { tiers: [], customerCanSelfCancel: true },
+      overrideAccess: true,
+    })
   }, 60_000)
   afterEach(() => {
     setStripeForTests(fake.client)
@@ -189,6 +196,34 @@ describe.skipIf(!hasTestDb)("W3-05 cancelEnrollment / previewCancellation (integ
       const o = await order(2, 5)
       const p = await scheduling.previewCancellation({ enrollmentId: o.seats[1]!.id, actorCustomerId: o.buyerId })
       expect(p).toMatchObject({ ok: true, data: { allowed: true, outcome: "refund", percent: 50, amount: 2500 } })
+    } finally {
+      await payload.updateGlobal({
+        slug: "cancellation-policy",
+        data: { tiers: (prior.tiers ?? []).map(({ minHoursBefore, outcome, percent }) => ({ minHoursBefore, outcome, percent })) },
+        overrideAccess: true,
+      })
+    }
+  })
+
+  it("tiers round-trip through the global (moved from read-api.test.ts)", async () => {
+    const { getCancellationPolicy } = await import("../../catalog")
+    const prior = await payload.findGlobal({ slug: "cancellation-policy", depth: 0, overrideAccess: true })
+    await payload.updateGlobal({
+      slug: "cancellation-policy",
+      data: {
+        tiers: [
+          { minHoursBefore: 72, outcome: "refund", percent: 100 },
+          { minHoursBefore: 24, outcome: "credit", percent: 50 },
+        ],
+      },
+      overrideAccess: true,
+    })
+    try {
+      // Global validation requires desc order on write; check it reads back intact.
+      expect((await getCancellationPolicy()).tiers).toEqual([
+        { minHoursBefore: 72, outcome: "refund", percent: 100 },
+        { minHoursBefore: 24, outcome: "credit", percent: 50 },
+      ])
     } finally {
       await payload.updateGlobal({
         slug: "cancellation-policy",
