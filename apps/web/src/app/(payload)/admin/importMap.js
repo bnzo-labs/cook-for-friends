@@ -27,6 +27,9 @@ import { LessonVideoField as LessonVideoField_91e6a70634796dd7d366b06a5963ac6b }
 import { MoneyCell as MoneyCell_ee21e9d4bfefb906b596d1bda93f9e04 } from '../../../modules/commerce/admin/MoneyCell'
 import { MoneyDisplay as MoneyDisplay_804173d52f7e5db7524d590bee4f8c84 } from '../../../modules/commerce/admin/MoneyDisplay'
 import { CancelSeatField as CancelSeatField_f877aaaa4d66f92bc4510562a20073a7 } from '../../../admin/CancelSeat'
+import { Icon as Icon_9c7f21efe338c769559b882b536c0ff7 } from '@/admin/Icon'
+import { Logo as Logo_e7bd77da3186b43b37d9ef658548455c } from '@/admin/Logo'
+import { OwnerDashboard as OwnerDashboard_1cbf7497b29bd2253c11ac80e60568e1 } from '@/admin/views/OwnerDashboard'
 import { CollectionCards as CollectionCards_f9c02e79a4aed9a3924487c0cd4cafb1 } from '@payloadcms/next/rsc'
 import { S3ClientUploadHandler as S3ClientUploadHandler_f97aa6c64367fa259c5bc0567239ef24 } from '@payloadcms/storage-s3/client'
 
@@ -61,6 +64,9 @@ export const importMap = {
   "/modules/commerce/admin/MoneyCell#MoneyCell": MoneyCell_ee21e9d4bfefb906b596d1bda93f9e04,
   "/modules/commerce/admin/MoneyDisplay#MoneyDisplay": MoneyDisplay_804173d52f7e5db7524d590bee4f8c84,
   "/admin/CancelSeat#CancelSeatField": CancelSeatField_f877aaaa4d66f92bc4510562a20073a7,
+  "@/admin/Icon#Icon": Icon_9c7f21efe338c769559b882b536c0ff7,
+  "@/admin/Logo#Logo": Logo_e7bd77da3186b43b37d9ef658548455c,
+  "@/admin/views/OwnerDashboard#OwnerDashboard": OwnerDashboard_1cbf7497b29bd2253c11ac80e60568e1,
   "@payloadcms/next/rsc#CollectionCards": CollectionCards_f9c02e79a4aed9a3924487c0cd4cafb1,
   "@payloadcms/storage-s3/client#S3ClientUploadHandler": S3ClientUploadHandler_f97aa6c64367fa259c5bc0567239ef24
 }

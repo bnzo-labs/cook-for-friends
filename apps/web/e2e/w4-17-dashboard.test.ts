@@ -24,12 +24,13 @@ test.describe("W4-17 owner dashboard", () => {
     await page.waitForURL(/\/admin(\/)?$/, { timeout: 20000 })
 
     // Verify the OwnerDashboard beforeDashboard slot rendered its quick-action tiles.
-    // These links are always present regardless of data (no DB query needed to render them).
+    // These links appear both in OwnerDashboard and in the Payload sidebar, so there
+    // may be 2 matches per href — use .first() to avoid strict-mode violation.
     // Allow 20s for RSC streaming to complete in CI environments.
-    const newCourseLink = page.locator("a[href='/admin/collections/courses/create']")
+    const newCourseLink = page.locator("a[href='/admin/collections/courses/create']").first()
     await expect(newCourseLink).toBeVisible({ timeout: 20000 })
 
-    const newSessionLink = page.locator("a[href='/admin/collections/sessions/create']")
+    const newSessionLink = page.locator("a[href='/admin/collections/sessions/create']").first()
     await expect(newSessionLink).toBeVisible({ timeout: 10000 })
   })
 
