@@ -5,6 +5,9 @@ import path from "path"
 // Integration files share one Postgres DB and run in parallel. These files write
 // globals (cancellation-policy, site-settings) that other files read, so they run
 // in a later group, one file at a time, after all other files finish (W4-19).
+// include/exclude live only on the projects: `extends: true` concatenates arrays.
+const ALL_TESTS = ["src/**/*.test.ts", "src/**/*.test.tsx", "test/**/*.test.ts"]
+const BASE_EXCLUDE = ["e2e/**", "node_modules/**"]
 const GLOBAL_WRITERS = [
   "src/modules/scheduling/__tests__/cancel.test.ts",
   "src/modules/catalog/__tests__/read-api.test.ts",
@@ -17,17 +20,21 @@ export default defineConfig({
   test: {
     environment: "node",
     globals: true,
-    include: ["src/**/*.test.ts", "src/**/*.test.tsx", "test/**/*.test.ts"],
-    exclude: ["e2e/**", "node_modules/**"],
     setupFiles: ["./test/setup.ts"],
     projects: [
       {
         extends: true,
-        test: { name: "parallel", exclude: ["e2e/**", "node_modules/**", ...GLOBAL_WRITERS], sequence: { groupOrder: 0 } },
+        test: { name: "parallel", include: ALL_TESTS, exclude: [...BASE_EXCLUDE, ...GLOBAL_WRITERS], sequence: { groupOrder: 0 } },
       },
       {
         extends: true,
-        test: { name: "global-writers", include: GLOBAL_WRITERS, fileParallelism: false, sequence: { groupOrder: 1 } },
+        test: {
+          name: "global-writers",
+          include: GLOBAL_WRITERS,
+          exclude: BASE_EXCLUDE,
+          fileParallelism: false,
+          sequence: { groupOrder: 1 },
+        },
       },
     ],
     // next-intl imports "next/navigation" extensionless; bundle it so vite resolves it.
