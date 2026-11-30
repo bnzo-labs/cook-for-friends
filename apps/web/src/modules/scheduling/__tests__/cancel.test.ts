@@ -205,20 +205,21 @@ describe.skipIf(!hasTestDb)("W3-05 cancelEnrollment / previewCancellation (integ
     }
   })
 
-  it("tiers round-trip through the global sorted desc (moved from read-api.test.ts)", async () => {
+  it("tiers round-trip through the global (moved from read-api.test.ts)", async () => {
     const { getCancellationPolicy } = await import("../../catalog")
     const prior = await payload.findGlobal({ slug: "cancellation-policy", depth: 0, overrideAccess: true })
     await payload.updateGlobal({
       slug: "cancellation-policy",
       data: {
         tiers: [
-          { minHoursBefore: 24, outcome: "credit", percent: 50 },
           { minHoursBefore: 72, outcome: "refund", percent: 100 },
+          { minHoursBefore: 24, outcome: "credit", percent: 50 },
         ],
       },
       overrideAccess: true,
     })
     try {
+      // Global validation requires desc order on write; check it reads back intact.
       expect((await getCancellationPolicy()).tiers).toEqual([
         { minHoursBefore: 72, outcome: "refund", percent: 100 },
         { minHoursBefore: 24, outcome: "credit", percent: 50 },
