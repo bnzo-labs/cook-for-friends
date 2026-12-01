@@ -1,10 +1,13 @@
 /**
- * custom.scss — CFF admin theme (W4-20 full polish pass)
- * Sibling of the owner's Hub admin. Light, warm, branded.
+ * custom.scss — CFF admin theme (W4-20 polish, v2)
  *
- * Strategy: Payload CSS custom properties first, then targeted structural
- * overrides only when variables cannot reach the element.
- * No dark-theme overrides (light only; theme toggle hidden).
+ * Strategy:
+ *  1. Payload CSS custom-property overrides in :root — propagate through all
+ *     components that read them without touching any class name.
+ *  2. Targeted component rules using ONLY the exact BEM class names found in
+ *     @payloadcms/next/dist/prod/styles.css. No wildcard [class*="..."]
+ *     selectors. No descendant input/button/div blanket rules.
+ *  3. React-select hidden input explicitly reset so it stays invisible.
  */
 
 /* ── Fonts — self-hosted (CSP: font-src 'self') ─────────────────────── */
@@ -50,17 +53,18 @@
 }
 
 /* ═══════════════════════════════════════════════════════════════════════
-   CFF BRAND TOKENS
+   LAYER 1 — CSS CUSTOM PROPERTIES
+   These override Payload's own variables and propagate automatically to
+   every Payload component that consumes them.
    ═══════════════════════════════════════════════════════════════════════ */
 :root {
-  /* ── Core palette ─────────────────────────────────────────── */
+  /* ── CFF brand palette ─────────────────────────────────────────── */
   --cff-purple:        #9d24b2;
   --cff-purple-light:  #f2d6f8;
   --cff-purple-dark:   #7a1b8e;
   --cff-amber:         #f8aa40;
   --cff-amber-light:   #fef0d0;
   --cff-blue:          #4dc1ea;
-  --cff-blue-light:    #d6f2fb;
   --cff-cream:         #faf8fc;
   --cff-surface:       #ffffff;
   --cff-surface-2:     #f8f1fc;
@@ -70,304 +74,124 @@
   --cff-border:        #e8d8f2;
   --cff-border-strong: #d4bae8;
 
-  /* ── Payload theme overrides (light only) ─────────────────── */
+  /* ── Payload theme-variable overrides (light only) ────────────── */
+  /* Background and surfaces */
   --theme-bg:            var(--cff-cream);
   --theme-elevation-0:   var(--cff-surface);
-  --theme-elevation-1:   var(--cff-surface);
-  --theme-elevation-2:   var(--cff-surface-2);
-  --theme-elevation-3:   var(--cff-surface-3);
+  --theme-elevation-50:  var(--cff-surface);
+  --theme-elevation-100: var(--cff-surface-2);
+  --theme-elevation-150: #f4ecf9;
+  --theme-elevation-200: #ede0f4;
+  --theme-elevation-250: #e6d4f0;
+  --theme-elevation-300: #dfc8ec;
+  --theme-elevation-350: #d8bce8;
+  --theme-elevation-400: var(--cff-muted);
+  --theme-elevation-800: var(--cff-ink);
+  --theme-elevation-900: #0d0618;
+  --theme-elevation-950: #0d0618;
+  --theme-elevation-1000: var(--cff-ink);
 
+  /* Text and borders */
   --theme-text:          var(--cff-ink);
-  --theme-input-placeholder: var(--cff-muted);
   --theme-border-color:  var(--cff-border);
-  --theme-border-width:  1.5px;
 
-  --theme-success-150:   #d4edda;
-  --theme-success-500:   #28a745;
-  --theme-error-150:     #fce8e8;
-  --theme-error-500:     #dc3545;
-  --theme-warning-150:   #fff3cd;
-  --theme-warning-500:   #ffc107;
+  /* Fonts — Payload reads these in component CSS */
+  --font-body:  "Nunito", system-ui, sans-serif;
+  --font-serif: "Fredoka", system-ui, sans-serif;
+  --font-mono:  "JetBrains Mono", ui-monospace, monospace;
 
-  /* Focus ring */
-  --theme-focus-ring: 0 0 0 3px var(--cff-purple-light);
+  /* Radii — Payload uses these in cards, buttons, inputs */
+  --style-radius-s: 8px;
+  --style-radius-m: 12px;
+  --style-radius-l: 16px;
 }
 
 /* ═══════════════════════════════════════════════════════════════════════
-   GLOBAL TYPOGRAPHY
+   LAYER 2 — COMPONENT OVERRIDES (exact Payload BEM class names)
    ═══════════════════════════════════════════════════════════════════════ */
-body,
-.payload-admin,
-[data-theme],
-[data-theme="light"] {
-  font-family: "Nunito", system-ui, sans-serif !important;
-  background: var(--cff-cream) !important;
-  color: var(--cff-ink) !important;
-}
 
-/* Headings → Fredoka */
-h1, h2, h3, h4, h5, h6 {
-  font-family: "Fredoka", system-ui, sans-serif !important;
-  font-weight: 600 !important;
+/* ── Global body font ──────────────────────────────────────────────── */
+html, body {
+  font-family: "Nunito", system-ui, sans-serif;
+  background: var(--cff-cream);
   color: var(--cff-ink);
 }
 
-/* Collection / list page title */
-.collection-list__header h1,
-.doc-header__title,
-.render-title,
-[class*="render-title"],
-[class*="collection-list"] h1,
-[class*="doc-header"] h1 {
-  font-family: "Fredoka", system-ui, sans-serif !important;
-  font-weight: 600 !important;
-  letter-spacing: -0.02em;
-  color: var(--cff-ink) !important;
-}
-
-/* Body text — always Nunito */
-p, span, td, th, label, input, select, textarea, button, a {
-  font-family: "Nunito", system-ui, sans-serif;
-}
-
-/* ═══════════════════════════════════════════════════════════════════════
-   HIDE THEME TOGGLE (light only)
-   ═══════════════════════════════════════════════════════════════════════ */
-[class*="theme-selector"],
-[class*="ThemeSelector"],
-button[aria-label*="theme"],
-button[aria-label*="Theme"],
-button[title*="theme"],
-button[title*="Theme"] {
-  display: none !important;
-}
-
-/* ═══════════════════════════════════════════════════════════════════════
-   TOP HEADER / NAV BAR
-   ═══════════════════════════════════════════════════════════════════════ */
-.app-header,
-header[class*="app-header"],
-[class*="app-header"] {
+/* ── Top app bar ───────────────────────────────────────────────────── */
+/* Target only .app-header element itself — not child elements. */
+.app-header {
   background: var(--cff-surface) !important;
   border-bottom: 1.5px solid var(--cff-border) !important;
   box-shadow: 0 1px 6px rgba(157, 36, 178, 0.06) !important;
-  min-height: 56px;
 }
 
-/* Logo area in header — make it larger */
-[class*="app-header__logo"],
-.app-header .logo,
-.app-header a[href="/admin"] {
-  padding: 8px 16px !important;
-}
-
-/* Breadcrumb bar */
-[class*="document-header"],
-[class*="doc-header"] {
-  background: var(--cff-surface) !important;
-  border-bottom: 1.5px solid var(--cff-border) !important;
-  padding: 0 24px !important;
-}
-
-/* Breadcrumb links */
-[class*="breadcrumb"] a,
-[class*="Breadcrumb"] a {
-  color: var(--cff-purple) !important;
-  font-weight: 600 !important;
-  font-size: 14px !important;
-}
-[class*="breadcrumb"] span,
-[class*="Breadcrumb"] span {
-  color: var(--cff-muted) !important;
-  font-size: 14px !important;
-}
-
-/* ═══════════════════════════════════════════════════════════════════════
-   SIDEBAR / NAV
-   ═══════════════════════════════════════════════════════════════════════ */
-.nav,
-nav[class*="nav"],
-[class*="nav__wrap"] {
+/* ── Sidebar nav ───────────────────────────────────────────────────── */
+.nav {
   background: var(--cff-surface) !important;
   border-right: 1.5px solid var(--cff-border) !important;
-  padding: 0 !important;
 }
 
-/* Nav inner padding */
-[class*="nav__scroll"],
-[class*="nav-scroll"],
-.nav > div {
-  padding: 12px 0 !important;
+.nav__scroll {
+  padding: 12px 8px !important;
 }
 
-/* Nav group wrappers — space between groups */
-[class*="nav__group"],
-.nav__group {
-  padding: 4px 12px !important;
-  margin-bottom: 2px;
+/* Nav group — spacing between groups */
+.nav-group {
+  margin-bottom: 4px;
 }
 
-/* Group headings */
-[class*="nav__group-label"],
-[class*="nav-group-label"],
-.nav__group-label,
-.nav__group h6,
-[class*="NavGroup"] > span,
-[class*="nav-group"] > span {
-  color: var(--cff-muted) !important;
+/* Group label button */
+.nav-group__toggle {
   font-family: "Nunito", sans-serif !important;
   font-size: 10px !important;
   font-weight: 800 !important;
   letter-spacing: 0.1em !important;
   text-transform: uppercase !important;
+  color: var(--cff-muted) !important;
   padding: 8px 12px 4px !important;
-  display: block;
 }
 
-/* Nav links */
-.nav__link,
-[class*="nav__link"],
-nav a[href*="/admin"],
-[class*="NavLink"] > a {
-  display: flex !important;
-  align-items: center !important;
-  gap: 10px !important;
+/* Nav link — idle */
+.nav__link {
+  font-family: "Nunito", sans-serif !important;
+  font-size: 14px !important;
+  font-weight: 500 !important;
   color: var(--cff-ink) !important;
   border-radius: 10px !important;
-  font-weight: 500 !important;
-  font-size: 14px !important;
   padding: 9px 12px !important;
   margin: 1px 0 !important;
   transition: background 0.15s ease, color 0.15s ease !important;
   text-decoration: none !important;
 }
 
-/* Nav hover */
-.nav__link:hover,
-[class*="nav__link"]:hover,
-[class*="NavLink"] > a:hover {
+/* Nav link — hover (non-active) */
+.nav__link:hover {
   background: var(--cff-purple-light) !important;
   color: var(--cff-purple-dark) !important;
+  text-decoration: none !important;
 }
 
-/* Active nav item — purple pill */
-.nav__link--active,
-[class*="nav__link--active"],
-[class*="active"] .nav__link,
-nav a[aria-current="page"],
-[class*="NavLink"] > a[aria-current="page"],
-[class*="nav__link"][aria-current="page"] {
+/* Nav link — active purple pill */
+/* Payload adds the .active class (simple class, not BEM modifier) */
+.nav__link.active {
   background: var(--cff-purple) !important;
   color: #fff !important;
   font-weight: 700 !important;
 }
-.nav__link--active:hover,
-[class*="nav__link--active"]:hover {
+.nav__link.active:hover {
   background: var(--cff-purple-dark) !important;
   color: #fff !important;
 }
 
-/* Nav icons */
-.nav__link svg,
-[class*="nav__link"] svg,
-[class*="NavLink"] svg {
-  width: 18px !important;
-  height: 18px !important;
-  opacity: 0.75;
-  flex-shrink: 0;
-}
-.nav__link--active svg,
-[class*="nav__link--active"] svg,
-nav a[aria-current="page"] svg {
-  opacity: 1;
+/* Hide the left-edge indicator bar; using full background pill instead */
+.nav__link-indicator {
+  display: none !important;
 }
 
-/* ═══════════════════════════════════════════════════════════════════════
-   DASHBOARD COLLECTION CARDS
-   These are the grey/stock Payload tiles the founder flagged.
-   Replace with Hub-style light branded cards.
-   ═══════════════════════════════════════════════════════════════════════ */
-
-/* Card grid wrapper */
-.dashboard__card-list,
-[class*="dashboard__card-list"],
-[class*="card-list"] {
-  gap: 12px !important;
-}
-
-/* Individual card */
-.dashboard__card-list .card,
-[class*="dashboard__card-list"] [class*="card"],
-[class*="card-list"] [class*="card"],
-[class*="DashboardCard"],
-[class*="Card--collection"] {
-  background: var(--cff-surface) !important;
-  border: 1.5px solid var(--cff-border) !important;
-  border-radius: 14px !important;
-  box-shadow: 0 2px 8px rgba(157, 36, 178, 0.05) !important;
-  transition: box-shadow 0.2s ease, transform 0.15s ease, border-color 0.15s ease !important;
-  overflow: hidden;
-  position: relative;
-}
-
-/* Top accent bar on each card via ::before */
-.dashboard__card-list .card::before,
-[class*="dashboard__card-list"] [class*="card"]::before,
-[class*="card-list"] [class*="card"]::before {
-  content: "";
-  display: block;
-  height: 3px;
-  background: linear-gradient(90deg, var(--cff-purple), var(--cff-blue));
-  position: absolute;
-  top: 0;
-  left: 0;
-  right: 0;
-  opacity: 0.5;
-  transition: opacity 0.2s ease;
-}
-
-.dashboard__card-list .card:hover::before,
-[class*="dashboard__card-list"] [class*="card"]:hover::before {
-  opacity: 1;
-}
-
-.dashboard__card-list .card:hover,
-[class*="dashboard__card-list"] [class*="card"]:hover,
-[class*="card-list"] [class*="card"]:hover {
-  box-shadow: 0 8px 24px rgba(157, 36, 178, 0.11) !important;
-  transform: translateY(-2px) !important;
-  border-color: var(--cff-border-strong) !important;
-}
-
-/* Card title text */
-.dashboard__card-list .card__title,
-[class*="card__title"],
-[class*="CardTitle"] {
-  font-family: "Nunito", sans-serif !important;
-  font-weight: 700 !important;
-  font-size: 14px !important;
-  color: var(--cff-ink) !important;
-}
-
-/* Card + create button */
-.dashboard__card-list [class*="btn--create"],
-[class*="card"] [class*="btn--create"],
-[class*="card__actions"] a {
-  color: var(--cff-purple) !important;
-  opacity: 0.7;
-  transition: opacity 0.15s ease !important;
-}
-.dashboard__card-list [class*="btn--create"]:hover,
-[class*="card"] [class*="btn--create"]:hover {
-  opacity: 1 !important;
-  color: var(--cff-purple) !important;
-}
-
-/* Dashboard group headings (Catalogue, Content, etc.) */
-[class*="dashboard"] h2,
-[class*="dashboard"] h3,
-[class*="Dashboard"] h2,
-[class*="Dashboard"] h3 {
+/* ── Dashboard collection-card sections ────────────────────────────── */
+/* Group headings rendered as h2 inside .dashboard */
+.dashboard > h2,
+.dashboard > div > h2 {
   font-family: "Fredoka", system-ui, sans-serif !important;
   font-size: 20px !important;
   font-weight: 600 !important;
@@ -377,198 +201,57 @@ nav a[aria-current="page"] svg {
   margin-top: 32px !important;
 }
 
-/* ═══════════════════════════════════════════════════════════════════════
-   BUTTONS
-   ═══════════════════════════════════════════════════════════════════════ */
-/* Primary */
-.btn--style-primary,
-button[class*="btn--style-primary"],
-.form-submit .btn,
-[class*="btn--style-primary"],
-[class*="Button--primary"] {
-  background: var(--cff-purple) !important;
-  border-color: var(--cff-purple) !important;
-  color: #fff !important;
-  border-radius: 10px !important;
-  font-family: "Nunito", sans-serif !important;
-  font-weight: 700 !important;
-  font-size: 14px !important;
-  box-shadow: 0 2px 6px rgba(157, 36, 178, 0.28) !important;
-  transition: background 0.15s ease, box-shadow 0.15s ease, transform 0.1s ease !important;
-}
-.btn--style-primary:hover,
-button[class*="btn--style-primary"]:hover,
-[class*="btn--style-primary"]:hover {
-  background: var(--cff-purple-dark) !important;
-  border-color: var(--cff-purple-dark) !important;
-  box-shadow: 0 4px 14px rgba(157, 36, 178, 0.38) !important;
-  transform: translateY(-1px) !important;
-}
-.btn--style-primary:active,
-[class*="btn--style-primary"]:active {
-  transform: translateY(0) !important;
-  box-shadow: 0 1px 4px rgba(157, 36, 178, 0.28) !important;
+/* Card grid gap */
+.collections__card-list {
+  gap: 12px !important;
 }
 
-/* Secondary / outline */
-.btn--style-secondary,
-button[class*="btn--style-secondary"],
-[class*="btn--style-secondary"] {
-  border-radius: 10px !important;
-  font-family: "Nunito", sans-serif !important;
-  font-weight: 600 !important;
-  font-size: 14px !important;
-  border: 1.5px solid var(--cff-border) !important;
-  color: var(--cff-muted) !important;
+/* Individual card — ONLY the .card element, never .card__* children */
+.collections__card-list .card {
   background: var(--cff-surface) !important;
-  transition: border-color 0.15s ease, color 0.15s ease !important;
-}
-.btn--style-secondary:hover,
-[class*="btn--style-secondary"]:hover {
-  border-color: var(--cff-purple) !important;
-  color: var(--cff-purple) !important;
-}
-
-/* Pill / icon buttons */
-.btn--style-pill,
-[class*="btn--style-pill"] {
-  border-radius: 9999px !important;
-  font-family: "Nunito", sans-serif !important;
-  font-weight: 600 !important;
-}
-
-/* "Create new" button at list page top */
-[class*="create-new"],
-[class*="CreateNew"],
-a[href*="create"] .btn,
-[class*="list-controls"] a.btn {
-  background: var(--cff-purple) !important;
-  color: #fff !important;
-  border-radius: 10px !important;
-  font-family: "Nunito", sans-serif !important;
-  font-weight: 700 !important;
-  box-shadow: 0 2px 6px rgba(157, 36, 178, 0.28) !important;
-}
-
-/* ═══════════════════════════════════════════════════════════════════════
-   FORM INPUTS / FIELDS
-   ═══════════════════════════════════════════════════════════════════════ */
-.field-type input,
-.field-type select,
-.field-type textarea,
-input[type="text"],
-input[type="email"],
-input[type="password"],
-input[type="number"],
-input[type="search"],
-select,
-textarea {
   border: 1.5px solid var(--cff-border) !important;
-  border-radius: 10px !important;
-  background: var(--cff-surface) !important;
+  border-radius: 14px !important;
+  box-shadow: 0 2px 8px rgba(157, 36, 178, 0.05) !important;
+  overflow: hidden;
+  position: relative;
+  transition: box-shadow 0.2s ease, transform 0.15s ease, border-color 0.15s ease !important;
+}
+
+/* Top accent bar — ::before pseudo-element on .card itself.
+   Child elements (.card__title, .card__actions, .card__click) are NOT
+   affected because ::before is not inherited or cascaded to children. */
+.collections__card-list .card::before {
+  content: "";
+  display: block;
+  height: 3px;
+  background: linear-gradient(90deg, var(--cff-purple), var(--cff-blue));
+  position: absolute;
+  top: 0;
+  left: 0;
+  right: 0;
+  opacity: 0.45;
+  transition: opacity 0.2s ease;
+  pointer-events: none;
+}
+.collections__card-list .card:hover::before {
+  opacity: 1;
+}
+.collections__card-list .card:hover {
+  box-shadow: 0 8px 24px rgba(157, 36, 178, 0.11) !important;
+  transform: translateY(-2px) !important;
+  border-color: var(--cff-border-strong) !important;
+}
+
+/* ── Collection list page ──────────────────────────────────────────── */
+/* Page title */
+.collection-list__header h1 {
+  font-family: "Fredoka", system-ui, sans-serif !important;
+  font-weight: 600 !important;
+  letter-spacing: -0.02em;
   color: var(--cff-ink) !important;
-  font-family: "Nunito", sans-serif !important;
-  font-size: 14px !important;
-  padding: 9px 13px !important;
-  transition: border-color 0.15s ease, box-shadow 0.15s ease !important;
-  outline: none !important;
-}
-.field-type input:focus,
-.field-type select:focus,
-.field-type textarea:focus,
-input:focus,
-select:focus,
-textarea:focus {
-  border-color: var(--cff-purple) !important;
-  box-shadow: 0 0 0 3px var(--cff-purple-light) !important;
-}
-.field-type input::placeholder,
-input::placeholder,
-textarea::placeholder {
-  color: var(--cff-muted) !important;
-  opacity: 0.7;
 }
 
-/* Field labels */
-.field-label,
-label[class*="field-label"],
-[class*="label__label"],
-[class*="FieldLabel"] {
-  font-family: "Nunito", sans-serif !important;
-  font-size: 11px !important;
-  font-weight: 800 !important;
-  letter-spacing: 0.08em !important;
-  text-transform: uppercase !important;
-  color: var(--cff-muted) !important;
-  margin-bottom: 6px !important;
-}
-
-/* Field description / help text */
-[class*="field-description"],
-[class*="FieldDescription"],
-[class*="field__description"] {
-  font-size: 12px !important;
-  color: var(--cff-muted) !important;
-  font-family: "Nunito", sans-serif !important;
-  margin-top: 4px !important;
-}
-
-/* Field error */
-[class*="field-error"],
-[class*="FieldError"] {
-  color: var(--theme-error-500) !important;
-  font-size: 12px !important;
-  font-family: "Nunito", sans-serif !important;
-  margin-top: 4px !important;
-}
-
-/* Select / dropdown */
-[class*="react-select"] [class*="control"],
-[class*="select__control"] {
-  border: 1.5px solid var(--cff-border) !important;
-  border-radius: 10px !important;
-  background: var(--cff-surface) !important;
-  font-family: "Nunito", sans-serif !important;
-  font-size: 14px !important;
-  min-height: 40px !important;
-  box-shadow: none !important;
-}
-[class*="react-select"] [class*="control"]:focus-within,
-[class*="react-select"] [class*="control--is-focused"] {
-  border-color: var(--cff-purple) !important;
-  box-shadow: 0 0 0 3px var(--cff-purple-light) !important;
-}
-[class*="react-select"] [class*="option--is-focused"],
-[class*="react-select"] [class*="option"]:hover {
-  background: var(--cff-purple-light) !important;
-  color: var(--cff-purple-dark) !important;
-}
-[class*="react-select"] [class*="option--is-selected"] {
-  background: var(--cff-purple) !important;
-  color: #fff !important;
-}
-
-/* Date picker */
-[class*="date-time-picker"],
-[class*="DateTimePicker"] {
-  border: 1.5px solid var(--cff-border) !important;
-  border-radius: 10px !important;
-  font-family: "Nunito", sans-serif !important;
-}
-
-/* Rich-text / Lexical toolbar */
-[class*="toolbar"],
-[class*="Toolbar"] {
-  border-bottom: 1.5px solid var(--cff-border) !important;
-  background: var(--cff-surface-2) !important;
-  border-radius: 10px 10px 0 0;
-}
-
-/* ═══════════════════════════════════════════════════════════════════════
-   LIST VIEWS (table)
-   ═══════════════════════════════════════════════════════════════════════ */
-/* Table container */
-[class*="table"],
+/* Table wrapper */
 .table-wrap {
   border: 1.5px solid var(--cff-border) !important;
   border-radius: 14px !important;
@@ -577,18 +260,13 @@ label[class*="field-label"],
 }
 
 /* Table header row */
-thead tr,
-[class*="table"] thead tr,
 .table-wrap thead tr {
   background: var(--cff-surface-2) !important;
   border-bottom: 1.5px solid var(--cff-border) !important;
 }
 
-/* Column header cells */
-thead th,
-[class*="table"] thead th,
-[class*="SortColumn"],
-[class*="column-header"] {
+/* Column headers */
+.table-wrap thead th {
   font-family: "Nunito", sans-serif !important;
   font-size: 11px !important;
   font-weight: 800 !important;
@@ -599,426 +277,180 @@ thead th,
   white-space: nowrap;
 }
 
-/* Table body rows */
-tbody tr,
-[class*="table"] tbody tr,
-[class*="row"] {
+/* Body rows */
+.table-wrap tbody tr {
   border-bottom: 1px solid var(--cff-border) !important;
   transition: background 0.1s ease !important;
 }
-tbody tr:last-child,
-[class*="table"] tbody tr:last-child {
+.table-wrap tbody tr:last-child {
   border-bottom: none !important;
 }
-tbody tr:hover,
-[class*="table"] tbody tr:hover {
+.table-wrap tbody tr:hover {
   background: var(--cff-surface-2) !important;
 }
 
-/* Table cells */
-tbody td,
-[class*="table"] tbody td,
-[class*="cell"] {
+/* Body cells */
+.table-wrap tbody td {
   font-family: "Nunito", sans-serif !important;
   font-size: 14px !important;
   color: var(--cff-ink) !important;
   padding: 12px 16px !important;
 }
 
-/* Table row links */
-tbody tr a,
-[class*="table"] a {
+/* Row links — purple */
+.table-wrap tbody a {
   color: var(--cff-purple) !important;
   font-weight: 600 !important;
   text-decoration: none !important;
 }
-tbody tr a:hover,
-[class*="table"] a:hover {
+.table-wrap tbody a:hover {
   text-decoration: underline !important;
 }
 
-/* List header / search bar */
-[class*="list-header"],
-[class*="ListHeader"],
-[class*="list-controls"] {
-  padding: 20px 24px 16px !important;
-  background: var(--cff-surface) !important;
-  border-bottom: 1.5px solid var(--cff-border) !important;
-  display: flex !important;
-  align-items: center !important;
-  gap: 12px !important;
-  flex-wrap: wrap;
-}
-
-/* Search input in list */
-[class*="search-filter"],
-[class*="SearchFilter"],
-[class*="list-header"] input[type="search"],
-[class*="list-header"] input[type="text"] {
-  border: 1.5px solid var(--cff-border) !important;
-  border-radius: 10px !important;
-  padding: 9px 13px 9px 36px !important;
-  font-size: 14px !important;
-  background: var(--cff-surface-2) !important;
-}
-[class*="search-filter"]:focus,
-[class*="list-header"] input:focus {
-  background: var(--cff-surface) !important;
+/* ── Buttons ───────────────────────────────────────────────────────── */
+.btn--style-primary {
+  background: var(--cff-purple) !important;
   border-color: var(--cff-purple) !important;
-  box-shadow: 0 0 0 3px var(--cff-purple-light) !important;
+  color: #fff !important;
+  font-family: "Nunito", sans-serif !important;
+  font-weight: 700 !important;
+  font-size: 14px !important;
+  box-shadow: 0 2px 6px rgba(157, 36, 178, 0.28) !important;
+  transition: background 0.15s ease, box-shadow 0.15s ease, transform 0.1s ease !important;
+}
+.btn--style-primary:hover {
+  background: var(--cff-purple-dark) !important;
+  border-color: var(--cff-purple-dark) !important;
+  box-shadow: 0 4px 14px rgba(157, 36, 178, 0.38) !important;
+  transform: translateY(-1px) !important;
+}
+.btn--style-primary:active {
+  transform: translateY(0) !important;
+  box-shadow: 0 1px 4px rgba(157, 36, 178, 0.28) !important;
 }
 
-/* Pagination */
-[class*="pagination"],
-[class*="Pagination"] {
-  font-family: "Nunito", sans-serif !important;
-  font-size: 13px !important;
-  color: var(--cff-muted) !important;
-  padding: 12px 16px !important;
-  border-top: 1.5px solid var(--cff-border) !important;
-  display: flex !important;
-  align-items: center !important;
-  gap: 8px !important;
-}
-[class*="pagination"] button,
-[class*="Pagination"] button {
-  border-radius: 8px !important;
+.btn--style-secondary {
   font-family: "Nunito", sans-serif !important;
   font-weight: 600 !important;
-  font-size: 13px !important;
-  padding: 4px 10px !important;
-  transition: background 0.12s ease !important;
+  font-size: 14px !important;
+  transition: border-color 0.15s ease, color 0.15s ease !important;
 }
-[class*="pagination"] button:hover,
-[class*="Pagination"] button:hover {
-  background: var(--cff-purple-light) !important;
+.btn--style-secondary:hover {
+  border-color: var(--cff-purple) !important;
   color: var(--cff-purple) !important;
 }
-[class*="pagination"] button[aria-current="true"],
-[class*="pagination"] button.active {
-  background: var(--cff-purple) !important;
-  color: #fff !important;
-}
 
-/* Per-page selector */
-[class*="per-page"],
-[class*="PerPage"] {
-  font-family: "Nunito", sans-serif !important;
-  font-size: 13px !important;
-}
-
-/* Empty state */
-[class*="no-results"],
-[class*="NoResults"],
-[class*="empty-state"] {
-  font-family: "Nunito", sans-serif !important;
-  color: var(--cff-muted) !important;
-  font-size: 14px !important;
-  padding: 48px 24px !important;
-  text-align: center;
-}
-
-/* ═══════════════════════════════════════════════════════════════════════
-   EDIT VIEWS
-   ═══════════════════════════════════════════════════════════════════════ */
-/* Document wrapper */
-[class*="document-controls"],
-[class*="DocumentControls"],
-[class*="doc-controls"] {
-  background: var(--cff-surface) !important;
+/* ── Edit view — doc tabs ──────────────────────────────────────────── */
+.doc-tabs {
   border-bottom: 1.5px solid var(--cff-border) !important;
-  padding: 12px 24px !important;
-  display: flex !important;
-  align-items: center !important;
-  gap: 12px !important;
 }
 
-/* Save/Publish button in doc controls */
-[class*="document-controls"] [class*="btn--style-primary"],
-[class*="doc-controls"] button[type="submit"],
-[class*="save-draft"] {
-  background: var(--cff-purple) !important;
-  color: #fff !important;
-  border-radius: 10px !important;
-  font-family: "Nunito", sans-serif !important;
-  font-weight: 700 !important;
-  box-shadow: 0 2px 6px rgba(157, 36, 178, 0.28) !important;
-}
-[class*="document-controls"] [class*="btn--style-primary"]:hover {
-  background: var(--cff-purple-dark) !important;
-}
-
-/* Status pill (Draft / Published / etc.) */
-[class*="status"],
-[class*="Status"] {
-  font-family: "Nunito", sans-serif !important;
-  font-size: 11px !important;
-  font-weight: 700 !important;
-  border-radius: 9999px !important;
-  padding: 2px 10px !important;
-}
-
-/* Tab nav inside edit views */
-[class*="tabs"],
-[class*="tab-nav"],
-[class*="TabNav"] {
-  border-bottom: 1.5px solid var(--cff-border) !important;
-  gap: 0 !important;
-}
-[class*="tab"],
-[class*="Tab"] > button,
-[class*="tab-nav"] button {
+.doc-tab {
   font-family: "Nunito", sans-serif !important;
   font-weight: 600 !important;
   font-size: 14px !important;
   color: var(--cff-muted) !important;
-  padding: 10px 18px !important;
   border-bottom: 2px solid transparent !important;
   transition: color 0.15s ease, border-color 0.15s ease !important;
-  background: none !important;
 }
-[class*="tab"][aria-selected="true"],
-[class*="Tab"][aria-selected="true"] > button,
-[class*="tab--active"] {
+.doc-tab:hover {
+  color: var(--cff-purple) !important;
+}
+.doc-tab--active {
   color: var(--cff-purple) !important;
   border-bottom-color: var(--cff-purple) !important;
 }
-[class*="tab"]:hover,
-[class*="Tab"] > button:hover {
-  color: var(--cff-purple) !important;
-}
 
-/* Field groups / sections */
-[class*="field-group"],
-[class*="FieldGroup"],
-[class*="section-title"] {
-  font-family: "Fredoka", system-ui, sans-serif !important;
-  font-size: 15px !important;
-  font-weight: 600 !important;
-  color: var(--cff-ink) !important;
-  border-bottom: 1.5px solid var(--cff-border) !important;
-  padding-bottom: 8px !important;
-  margin-bottom: 20px !important;
-}
-
-/* Collapsible/accordion field */
-[class*="collapsible"],
-[class*="Collapsible"] {
-  border: 1.5px solid var(--cff-border) !important;
-  border-radius: 12px !important;
-  overflow: hidden !important;
-  margin-bottom: 12px !important;
-}
-[class*="collapsible__header"],
-[class*="CollapsibleHeader"] {
-  background: var(--cff-surface-2) !important;
-  padding: 12px 16px !important;
+/* ── Form field labels ─────────────────────────────────────────────── */
+.field-label {
   font-family: "Nunito", sans-serif !important;
-  font-weight: 700 !important;
-  font-size: 14px !important;
-  color: var(--cff-ink) !important;
-}
-[class*="collapsible__content"],
-[class*="CollapsibleContent"] {
-  padding: 16px !important;
-}
-
-/* Sidebar fields (right panel in edit view) */
-[class*="document__sidebar"],
-[class*="doc-sidebar"],
-[class*="DocumentSidebar"] {
-  background: var(--cff-surface-2) !important;
-  border-left: 1.5px solid var(--cff-border) !important;
-  padding: 20px 16px !important;
-}
-
-/* Upload field */
-[class*="upload"],
-[class*="Upload"] {
-  border: 2px dashed var(--cff-border) !important;
-  border-radius: 12px !important;
-  background: var(--cff-surface-2) !important;
-  transition: border-color 0.15s ease !important;
-}
-[class*="upload"]:hover,
-[class*="Upload"]:hover {
-  border-color: var(--cff-purple) !important;
-}
-
-/* ═══════════════════════════════════════════════════════════════════════
-   STATUS PILLS
-   ═══════════════════════════════════════════════════════════════════════ */
-.pill,
-[class*="pill"],
-[class*="Pill"] {
-  border-radius: 9999px !important;
-  font-family: "Nunito", sans-serif !important;
-  font-weight: 700 !important;
   font-size: 11px !important;
-  padding: 2px 10px !important;
-}
-[class*="pill--style-light-gray"],
-[class*="Pill--gray"] {
-  background: var(--cff-surface-3) !important;
+  font-weight: 800 !important;
+  letter-spacing: 0.08em !important;
+  text-transform: uppercase !important;
   color: var(--cff-muted) !important;
 }
-[class*="pill--style-orange"] {
-  background: var(--cff-amber-light) !important;
-  color: #7a4800 !important;
-}
-[class*="pill--style-blue"] {
-  background: var(--cff-blue-light) !important;
-  color: #0a6080 !important;
-}
-[class*="pill--style-green"],
-[class*="Pill--success"] {
-  background: #d4edda !important;
-  color: #155724 !important;
-}
-[class*="pill--style-red"],
-[class*="Pill--error"] {
-  background: #fce8e8 !important;
-  color: #721c24 !important;
-}
 
-/* ═══════════════════════════════════════════════════════════════════════
-   MODALS / DRAWERS / TOASTS
-   ═══════════════════════════════════════════════════════════════════════ */
-[class*="modal"],
-[class*="Modal"],
-[class*="drawer"],
-[class*="Drawer"] {
-  border-radius: 16px !important;
-  font-family: "Nunito", sans-serif !important;
-}
-[class*="modal__header"],
-[class*="ModalHeader"],
-[class*="drawer__header"] {
-  font-family: "Fredoka", system-ui, sans-serif !important;
-  font-size: 18px !important;
-  font-weight: 600 !important;
+/* ── Form inputs — scoped to Payload field containers ──────────────── */
+/* Only .field-type wraps user inputs; this avoids touching react-select
+   and other composed inputs that sit outside .field-type. */
+.field-type input[type="text"],
+.field-type input[type="email"],
+.field-type input[type="password"],
+.field-type input[type="number"],
+.field-type input[type="search"],
+.field-type input[type="url"],
+.field-type textarea {
+  border: 1.5px solid var(--cff-border) !important;
+  border-radius: 10px !important;
+  background: var(--cff-surface) !important;
   color: var(--cff-ink) !important;
-  border-bottom: 1.5px solid var(--cff-border) !important;
-  padding: 16px 20px !important;
-}
-[class*="modal__footer"],
-[class*="ModalFooter"],
-[class*="drawer__footer"] {
-  border-top: 1.5px solid var(--cff-border) !important;
-  padding: 16px 20px !important;
-  display: flex !important;
-  gap: 10px !important;
-  justify-content: flex-end !important;
-}
-
-/* Toast notifications */
-[class*="toast"],
-[class*="Toast"] {
-  border-radius: 12px !important;
   font-family: "Nunito", sans-serif !important;
   font-size: 14px !important;
-  font-weight: 600 !important;
-  box-shadow: 0 8px 24px rgba(157, 36, 178, 0.14) !important;
-  border: 1.5px solid var(--cff-border) !important;
+  transition: border-color 0.15s ease, box-shadow 0.15s ease !important;
 }
-[class*="toast--success"],
-[class*="Toast--success"] {
-  border-left: 4px solid var(--theme-success-500) !important;
-}
-[class*="toast--error"],
-[class*="Toast--error"] {
-  border-left: 4px solid var(--theme-error-500) !important;
-}
-
-/* ═══════════════════════════════════════════════════════════════════════
-   LOGIN PAGE
-   ═══════════════════════════════════════════════════════════════════════ */
-[class*="login"],
-[class*="Login"] {
-  background: var(--cff-cream) !important;
-  font-family: "Nunito", system-ui, sans-serif !important;
-}
-
-/* Login card */
-[class*="login__form"],
-[class*="LoginForm"],
-[class*="login"] form {
-  background: var(--cff-surface) !important;
-  border: 1.5px solid var(--cff-border) !important;
-  border-radius: 20px !important;
-  box-shadow: 0 8px 32px rgba(157, 36, 178, 0.10) !important;
-  padding: 40px 36px !important;
-  max-width: 420px !important;
-  margin: 0 auto;
-}
-
-/* Login heading */
-[class*="login"] h1,
-[class*="Login"] h1 {
-  font-family: "Fredoka", system-ui, sans-serif !important;
-  font-size: 28px !important;
-  font-weight: 600 !important;
-  color: var(--cff-purple) !important;
-  text-align: center !important;
-  margin-bottom: 8px !important;
-}
-
-/* Login logo area */
-[class*="login"] [class*="logo"],
-[class*="Login"] [class*="logo"],
-[class*="login"] [class*="Logo"] {
-  display: flex !important;
-  justify-content: center !important;
-  margin-bottom: 24px !important;
-}
-[class*="login"] [class*="logo"] img,
-[class*="Login"] [class*="logo"] img {
-  width: 56px !important;
-  height: 56px !important;
-}
-
-/* Forgot password link */
-[class*="login"] a,
-[class*="Login"] a {
-  color: var(--cff-purple) !important;
-  font-weight: 600 !important;
-}
-
-/* ═══════════════════════════════════════════════════════════════════════
-   LOCALE SWITCHER (content language)
-   ═══════════════════════════════════════════════════════════════════════ */
-[class*="locale-selector"],
-[class*="LocaleSelector"],
-[class*="locale-picker"],
-[class*="LocalePicker"] {
-  font-family: "Nunito", sans-serif !important;
-  font-size: 13px !important;
-  font-weight: 600 !important;
-  color: var(--cff-muted) !important;
-}
-[class*="locale-selector"] button,
-[class*="LocaleSelector"] button {
-  border: 1.5px solid var(--cff-border) !important;
-  border-radius: 8px !important;
-  padding: 4px 10px !important;
-  font-family: "Nunito", sans-serif !important;
-  font-weight: 600 !important;
-  font-size: 13px !important;
-  background: var(--cff-surface) !important;
-  color: var(--cff-muted) !important;
-  display: flex !important;
-  align-items: center !important;
-  gap: 6px !important;
-}
-[class*="locale-selector"] button:hover,
-[class*="LocaleSelector"] button:hover {
+.field-type input:focus,
+.field-type textarea:focus {
   border-color: var(--cff-purple) !important;
-  color: var(--cff-purple) !important;
+  box-shadow: 0 0 0 3px var(--cff-purple-light) !important;
+  outline: none !important;
 }
 
-/* ═══════════════════════════════════════════════════════════════════════
-   SCROLLBAR
-   ═══════════════════════════════════════════════════════════════════════ */
+/* ── React-select — reset hidden accessibility input ───────────────── */
+/* react-select renders a hidden text input inside the control for
+   keyboard search. Without this reset it inherits the border/radius/bg
+   rules above and renders as a visible white box. */
+.react-select-container input,
+.react-select input {
+  border: none !important;
+  border-radius: 0 !important;
+  background: transparent !important;
+  padding: 0 !important;
+  box-shadow: none !important;
+  outline: none !important;
+  min-height: unset !important;
+}
+
+/* React-select control wrapper */
+.react-select-container {
+  font-family: "Nunito", sans-serif !important;
+  font-size: 14px !important;
+}
+
+/* ── Login page ────────────────────────────────────────────────────── */
+.template-minimal {
+  background: var(--cff-cream) !important;
+}
+
+/* ── Locale switcher ───────────────────────────────────────────────── */
+/* Text label override is handled in payload.config.ts i18n translations */
+.localizer-button {
+  font-family: "Nunito", sans-serif !important;
+  font-size: 13px !important;
+  font-weight: 600 !important;
+}
+.localizer-button__label {
+  display: flex !important;
+  color: var(--cff-muted) !important;
+  font-size: 11px !important;
+  font-weight: 800 !important;
+  letter-spacing: 0.06em !important;
+  text-transform: uppercase !important;
+  margin-right: 4px;
+}
+
+/* ── Checkbox ──────────────────────────────────────────────────────── */
+input[type="checkbox"] {
+  accent-color: var(--cff-purple) !important;
+}
+
+/* ── Focus ring (accessibility) ────────────────────────────────────── */
+*:focus-visible {
+  outline: 2px solid var(--cff-purple) !important;
+  outline-offset: 2px !important;
+}
+
+/* ── Scrollbar ─────────────────────────────────────────────────────── */
 ::-webkit-scrollbar { width: 6px; height: 6px; }
 ::-webkit-scrollbar-track { background: transparent; }
 ::-webkit-scrollbar-thumb {
@@ -1029,70 +461,19 @@ tbody tr a:hover,
   background: var(--cff-purple-light);
 }
 
-/* ═══════════════════════════════════════════════════════════════════════
-   FOCUS RING (accessibility)
-   ═══════════════════════════════════════════════════════════════════════ */
-*:focus-visible {
-  outline: 2px solid var(--cff-purple) !important;
-  outline-offset: 2px !important;
-  box-shadow: none !important;
-}
-
-/* ═══════════════════════════════════════════════════════════════════════
-   MISC
-   ═══════════════════════════════════════════════════════════════════════ */
-/* Checkbox */
-input[type="checkbox"] {
-  accent-color: var(--cff-purple) !important;
-  width: 16px !important;
-  height: 16px !important;
-}
-
-/* Code blocks */
-code, pre {
-  font-family: "JetBrains Mono", "Cascadia Code", ui-monospace, monospace !important;
-  font-size: 13px !important;
-}
-
-/* Loading spinner / overlay */
-[class*="loading-overlay"],
-[class*="LoadingOverlay"] {
-  background: rgba(250, 248, 252, 0.8) !important;
-  backdrop-filter: blur(4px) !important;
-}
-
-/* CFF Logo container in sidebar — increase size */
-[class*="nav"] [class*="logo"],
-[class*="nav"] [class*="Logo"] {
-  padding: 16px 16px 12px !important;
-}
-[class*="nav"] [class*="logo"] img,
-[class*="nav"] [class*="Logo"] img {
-  width: 44px !important;
-  height: 44px !important;
-}
-
-/* Responsive: stack nav on small screens handled by Payload internally */
+/* ── Responsive ────────────────────────────────────────────────────── */
 @media (max-width: 768px) {
-  [class*="login"] form,
-  [class*="login__form"],
-  [class*="LoginForm"] {
-    padding: 28px 20px !important;
-    border-radius: 16px !important;
-  }
-  .dashboard__card-list .card:hover,
-  [class*="dashboard__card-list"] [class*="card"]:hover {
+  .collections__card-list .card:hover {
     transform: none !important;
   }
 }
 
-/* Reduced motion */
+/* ── Reduced motion ────────────────────────────────────────────────── */
 @media (prefers-reduced-motion: reduce) {
-  .dashboard__card-list .card,
+  .collections__card-list .card,
   .nav__link,
-  [class*="nav__link"],
-  [class*="btn"],
-  .cff-quick-action {
+  .btn--style-primary,
+  .btn--style-secondary {
     transition: none !important;
   }
 }

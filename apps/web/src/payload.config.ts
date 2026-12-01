@@ -88,6 +88,12 @@ export default buildConfig({
   i18n: {
     supportedLanguages: { es, en },
     fallbackLanguage: "es",
+    // Override the "Locale:" label shown next to the locale switcher button.
+    // The default Payload string is "Locale" — we want "Content language" / "Idioma del contenido".
+    translations: {
+      en: { general: { locale: "Content language" } },
+      es: { general: { locale: "Idioma del contenido" } },
+    },
   },
 
   // -------------------------------------------------------------------------
