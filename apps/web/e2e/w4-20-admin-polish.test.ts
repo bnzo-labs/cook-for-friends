@@ -86,20 +86,26 @@ test.describe("W4-20 admin polish screenshots", () => {
   })
 
   /**
-   * 1440 nav expanded — desktop sidebar is always visible at 1440.
-   * This shot zooms into the left nav area to verify: purple active pill,
-   * group labels, hover-ready items, and no stray indicator bars.
+   * 1440 nav expanded — click hamburger to open sidebar, then screenshot.
+   * Nav is collapsed by default even at desktop width in this Payload setup.
+   * Verifies: purple active pill, group labels, Nunito font, no stray bars.
    */
   test("1440 nav expanded", async ({ browser }) => {
     const { context, page } = await loginInContext(browser, DESKTOP, "es-ES")
     try {
-      await page.waitForTimeout(1000)
-      // Scroll the nav to top to ensure group headings are visible
+      await page.waitForTimeout(800)
+      // The nav toggle is the first button in .app-header regardless of its
+      // exact class name (.hamburger / .nav-toggler / etc.)
+      const toggle = page.locator(".app-header").getByRole("button").first()
+      await toggle.waitFor({ state: "visible", timeout: 5000 })
+      await toggle.click()
+      await page.waitForTimeout(600) // slide-in animation
+      // Scroll nav to top so group headings are visible
       await page.evaluate(() => {
         const nav = document.querySelector(".nav__scroll")
         if (nav) nav.scrollTop = 0
       })
-      await page.waitForTimeout(300)
+      await page.waitForTimeout(200)
       await page.screenshot({ path: "e2e/__screenshots__/w4-20-nav-expanded-1440.png", fullPage: false })
     } finally {
       await context.close()
@@ -181,14 +187,12 @@ test.describe("W4-20 admin polish screenshots", () => {
     const { context, page } = await loginInContext(browser, MOBILE, "es-ES")
     try {
       await page.waitForTimeout(1000)
-      // Payload renders the hamburger button with the .hamburger class
-      // (and also .app-header__mobile-nav-toggler). Target the exact class.
-      const hamburger = page.locator(".hamburger").first()
-      const visible = await hamburger.isVisible({ timeout: 3000 }).catch(() => false)
-      if (visible) {
-        await hamburger.click()
-        await page.waitForTimeout(400) // wait for slide-in animation
-      }
+      // The nav toggle is the first button in .app-header regardless of its
+      // exact class name (.hamburger / .nav-toggler / etc.)
+      const toggle = page.locator(".app-header").getByRole("button").first()
+      await toggle.waitFor({ state: "visible", timeout: 5000 })
+      await toggle.click()
+      await page.waitForTimeout(600) // wait for slide-in animation
       await page.screenshot({ path: "e2e/__screenshots__/w4-20-nav-open-390.png", fullPage: false })
     } finally {
       await context.close()
