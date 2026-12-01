@@ -9,13 +9,13 @@ import { denyAll, isStaffOrAdmin } from "../access"
 export const MagicLinkTokens: CollectionConfig = {
   slug: "magic-link-tokens",
   labels: {
-    singular: { fr: "Jeton de connexion", en: "Magic-link token" },
-    plural: { fr: "Jetons de connexion", en: "Magic-link tokens" },
+    singular: { fr: "Jeton de connexion", en: "Magic-link token", es: "Token de enlace mágico" },
+    plural: { fr: "Jetons de connexion", en: "Magic-link tokens", es: "Tokens de enlace mágico" },
   },
   admin: {
     hidden: true,
     useAsTitle: "tokenHash",
-    group: { fr: "Réglages", en: "Settings" },
+    group: { fr: "Réglages", en: "Settings", es: "Configuración" },
   },
   access: {
     read: isStaffOrAdmin,

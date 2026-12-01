@@ -44,7 +44,7 @@ describe.skipIf(!hasTestDb)("learning schema (integration)", () => {
       issuedAt: new Date().toISOString(),
       customerNameSnapshot: "Test Person",
       locale: "fr" as const,
-      courseTitleSnapshot: { fr: "Cours", en: "Course" },
+      courseTitleSnapshot: { fr: "Cours", en: "Course", es: "Curso" },
     }
     const first = await payload.create({
       collection: "certificates",

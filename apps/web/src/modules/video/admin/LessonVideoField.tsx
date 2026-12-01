@@ -2,24 +2,24 @@
 
 import { useCallback, useEffect, useRef, useState } from "react"
 
-type Lang = "fr" | "en"
+type Lang = "es" | "en"
 type Status = "none" | "preparing" | "ready" | "errored"
 
 const T = {
-  fr: {
-    title: "Vidéo",
-    status: { none: "Aucune vidéo", preparing: "En préparation", ready: "Prête", errored: "En erreur" },
-    duration: "Durée",
-    upload: "Téléverser",
-    replace: "Remplacer",
-    preview: "Prévisualiser",
-    saveFirst: "Enregistrez la leçon avant de téléverser une vidéo.",
-    uploading: "Téléversement",
-    processing: "Traitement en cours, la page se met à jour automatiquement.",
-    failed: "Échec de l’opération. Réessayez.",
-    previewOk: "Lien de lecture signé généré. Expire à",
-    open: "Ouvrir",
-    notConfigured: "Aucun fournisseur vidéo n’est configuré.",
+  es: {
+    title: "Video",
+    status: { none: "Sin video", preparing: "Preparando", ready: "Lista", errored: "Error" },
+    duration: "Duración",
+    upload: "Subir",
+    replace: "Reemplazar",
+    preview: "Vista previa",
+    saveFirst: "Guarda la lección antes de subir un video.",
+    uploading: "Subiendo",
+    processing: "Procesando, la página se actualiza automáticamente.",
+    failed: "La operación falló. Inténtalo de nuevo.",
+    previewOk: "Enlace de reproducción firmado generado. Expira a las",
+    open: "Abrir",
+    notConfigured: "No hay proveedor de video configurado.",
   },
   en: {
     title: "Video",
@@ -51,7 +51,7 @@ export function LessonVideoField() {
   // @payloadcms/ui is not a direct dependency (pnpm strict), so the lesson id and
   // language come from the admin URL / <html lang> and state from the REST API.
   const [lessonId, setLessonId] = useState<string | null>(null)
-  const [lang, setLang] = useState<Lang>("fr")
+  const [lang, setLang] = useState<Lang>("es")
   const [status, setStatus] = useState<Status>("none")
   const [duration, setDuration] = useState<number | undefined>()
   const [uploadId, setUploadId] = useState<string | undefined>()
@@ -66,7 +66,7 @@ export function LessonVideoField() {
     // Browser-only values; applied after mount (never during render, to keep SSR hydration identical).
     const m = /\/collections\/lessons\/(\d+)/.exec(window.location.pathname)
     const lessonFromUrl = m?.[1] ?? null
-    const langFromDoc: Lang = document.documentElement.lang.startsWith("en") ? "en" : "fr"
+    const langFromDoc: Lang = document.documentElement.lang.startsWith("en") ? "en" : "es"
     void Promise.resolve().then(() => {
       setLessonId(lessonFromUrl)
       setLang(langFromDoc)

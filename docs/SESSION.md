@@ -2,7 +2,36 @@
 
 Newest first. Each entry: what was done, what is blocked, next step.
 
-**Current wave:** 4 done except feedback fixes (W4-18 admin fixes in progress; prod deploy W4-06 gated) · 5 planned — Storefront redesign & brand · **Gate:** W4-06 production deploy = Erick approval, after Wave 5 + founder staging testing
+**Current wave:** 4 — W4-20 admin polish + EN/ES in review · prod deploy W4-06 gated · **Gate:** W4-06 production deploy = Erick approval, after Wave 5 + founder staging testing
+
+---
+
+## 2026-11-30 — W4-20 admin polish + EN/ES admin UI (frontend-architect)
+
+**Done**
+- **custom.scss full rewrite**: Hub-sibling visual style — purple active pill in nav, white sidebar
+  with group headings, branded collection cards (light surface, gradient top bar, hover lift),
+  list view table styling (header uppercase labels, row hover), edit view tabs + field sections,
+  save/publish button purple, login page branded card, locale selector styled, dark theme toggle
+  hidden, Fredoka/Nunito font references, scrollbar, reduced-motion support.
+- **Logo.tsx**: logo 48×48 (was 36×36), "Panel de gestión" subtitle added, `var(--cff-purple)`.
+- **OwnerDashboard.tsx**: full rewrite — `t(es, en)` for all strings, ES default, responsive CSS
+  classes (`.cff-main-grid` stacks at 768px), SVG icons replacing emojis (taste-skill compliance),
+  `es-419` / `en-CA` money + date formatting.
+- **Admin UI EN/ES**: `payload.config.ts` i18n set to `{es, en}`, `fallbackLanguage: "es"`.
+  All `~20+` collection label objects updated with `es` key. All 5 sidebar group label exports
+  updated with `es` key (catalogGroup, settingsGroup, salesGroup, learningGroup, contentGroup).
+  Content localization locales (fr, en) unchanged.
+- **CancelSeatControl**: `Lang = "es" | "en"`, full ES strings, `es-419` money format.
+- **SessionAttendees**: `Lang = "es" | "en"`, full ES column headers.
+- **AttendanceControl**: `Lang = "es" | "en"`, ES labels.
+- **LessonVideoField**: `Lang = "es" | "en"`, ES strings, fallback `"es"`.
+- **MoneyCell**: `es-419` default locale.
+- **E2E**: `e2e/w4-20-admin-polish.test.ts` — 11 screenshot tests at 1440+390 in ES+EN.
+- **CI**: `w4-20-screenshots` artifact step added.
+
+**Next**: Wait for CI green → download w4-20-screenshots → visual check → iterate if needed.
+**Gate**: W4-06 production deploy = Erick approval.
 
 ---
 

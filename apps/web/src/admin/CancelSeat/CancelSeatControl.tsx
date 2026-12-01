@@ -3,7 +3,7 @@
 import { useRouter } from "next/navigation"
 import { useState, useTransition } from "react"
 
-type Lang = "fr" | "en"
+type Lang = "es" | "en"
 type Outcome = "refund" | "credit" | "none"
 type Mode = "full" | "policy"
 
@@ -16,30 +16,30 @@ export type StaffPreview = {
 }
 
 const T = {
-  fr: {
-    open: "Annuler la place",
-    loading: "Calcul en cours…",
-    title: "Annuler la place de",
-    full: "Remboursement complet",
-    fullRefund: (a: string) => `Rembourse ${a} à l’acheteur, quelle que soit la date.`,
-    fullNothing: "Rien à rembourser : cette place a déjà été remboursée (par exemple depuis Stripe).",
-    policy: "Selon la politique d’annulation",
-    policyRefund: (a: string, p: number) => `Remboursement de ${a} (${p} %).`,
-    policyCredit: (a: string) => `Crédit de ${a} : un code personnel est envoyé par courriel à l’acheteur.`,
-    policyNone: "Aucun remboursement ni crédit.",
-    retry: (a: string) => `Cette place est déjà annulée avec un remboursement de ${a}. S’il n’apparaît pas dans la commande (échec Stripe), confirmer le relance, sans jamais rembourser deux fois.`,
-    notice: "L’acheteur (et l’invité, s’il y a lieu) reçoit un courriel. La place est libérée. Action irréversible.",
-    confirm: "Confirmer l’annulation",
-    cancel: "Fermer",
+  es: {
+    open: "Anular plaza",
+    loading: "Calculando…",
+    title: "Anular la plaza de",
+    full: "Reembolso completo",
+    fullRefund: (a: string) => `Reembolsa ${a} al comprador, sin importar la fecha.`,
+    fullNothing: "No queda nada por reembolsar: esta plaza ya fue reembolsada (p. ej. desde Stripe).",
+    policy: "Según la política de cancelación",
+    policyRefund: (a: string, p: number) => `Reembolso de ${a} (${p} %).`,
+    policyCredit: (a: string) => `Crédito de ${a}: se envía un código personal por correo al comprador.`,
+    policyNone: "Sin reembolso ni crédito.",
+    retry: (a: string) => `Esta plaza ya fue anulada con un reembolso de ${a}. Si no aparece en el pedido (fallo de Stripe), confirmar relanza el proceso sin duplicar.`,
+    notice: "El comprador (y el invitado, si lo hay) recibirá un correo. La plaza se libera. Esta acción es irreversible.",
+    confirm: "Confirmar anulación",
+    cancel: "Cerrar",
     done: (o: Outcome, a: string) =>
-      o === "refund" ? `Place annulée. Remboursement de ${a} demandé à Stripe.` : o === "credit" ? `Place annulée. Crédit de ${a} envoyé.` : "Place annulée, sans montant.",
-    notAllowed: "Cette place ne peut plus être annulée (déjà annulée ou remboursée).",
+      o === "refund" ? `Plaza anulada. Reembolso de ${a} solicitado a Stripe.` : o === "credit" ? `Plaza anulada. Crédito de ${a} enviado.` : "Plaza anulada, sin monto.",
+    notAllowed: "Esta plaza ya no puede anularse (ya anulada o reembolsada).",
     errors: {
-      UPSTREAM: "La place est annulée, mais Stripe n’a pas répondu. Réessayez dans quelques minutes : le remboursement sera relancé sans doublon.",
-      CONFLICT: "Cette place a changé entre-temps (déjà annulée ou remboursement en cours). Rechargez la page.",
-      RATE_LIMITED: "Trop d’annulations en peu de temps. Réessayez dans une heure.",
-      FORBIDDEN: "Action réservée au personnel.",
-      default: "L’annulation a échoué. Réessayez.",
+      UPSTREAM: "La plaza fue anulada, pero Stripe no respondió. Reintenta en unos minutos: el reembolso se relanzará sin duplicados.",
+      CONFLICT: "Esta plaza cambió mientras tanto (ya anulada o reembolso en curso). Recarga la página.",
+      RATE_LIMITED: "Demasiadas anulaciones en poco tiempo. Inténtalo en una hora.",
+      FORBIDDEN: "Solo para el personal.",
+      default: "La anulación falló. Inténtalo de nuevo.",
     },
   },
   en: {
@@ -71,9 +71,9 @@ const T = {
 } as const
 
 const money = (cents: number, lang: Lang) =>
-  new Intl.NumberFormat(lang === "en" ? "en-CA" : "fr-CA", { style: "currency", currency: "CAD" }).format(cents / 100)
+  new Intl.NumberFormat(lang === "en" ? "en-CA" : "es-419", { style: "currency", currency: "CAD" }).format(cents / 100)
 
-type ErrorKey = keyof (typeof T)["fr"]["errors"]
+type ErrorKey = keyof (typeof T)["es"]["errors"]
 
 async function readError(res: Response): Promise<ErrorKey> {
   try {

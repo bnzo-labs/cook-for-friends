@@ -41,8 +41,8 @@ const readAuthor: FieldAccess = ({ req, doc }) => {
 export const Comments: CollectionConfig = {
   slug: "comments",
   labels: {
-    singular: { fr: "Commentaire", en: "Comment" },
-    plural: { fr: "Commentaires", en: "Comments" },
+    singular: { fr: "Commentaire", en: "Comment", es: "Comentario" },
+    plural: { fr: "Commentaires", en: "Comments", es: "Comentarios" },
   },
   admin: {
     defaultColumns: ["status", "body", "lesson", "customer", "createdAt"],

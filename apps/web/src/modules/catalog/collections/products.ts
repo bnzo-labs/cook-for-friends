@@ -9,8 +9,8 @@ import { catalogGroup } from "../fields/labels"
 export const Products: CollectionConfig = {
   slug: "products",
   labels: {
-    singular: { fr: "Produit", en: "Product" },
-    plural: { fr: "Produits", en: "Products" },
+    singular: { fr: "Produit", en: "Product", es: "Producto" },
+    plural: { fr: "Produits", en: "Products", es: "Productos" },
   },
   admin: {
     useAsTitle: "title",

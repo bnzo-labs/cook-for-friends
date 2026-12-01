@@ -75,8 +75,8 @@ export const enqueueSessionCancel: CollectionAfterChangeHook = async ({ doc, ope
 export const Sessions: CollectionConfig = {
   slug: "sessions",
   labels: {
-    singular: { fr: "Séance", en: "Session" },
-    plural: { fr: "Séances", en: "Sessions" },
+    singular: { fr: "Séance", en: "Session", es: "Sesión" },
+    plural: { fr: "Séances", en: "Sessions", es: "Sesiones" },
   },
   admin: {
     useAsTitle: "startsAt",
@@ -98,7 +98,7 @@ export const Sessions: CollectionConfig = {
       type: "relationship",
       relationTo: "courses",
       required: true,
-      label: { fr: "Cours", en: "Course" },
+      label: { fr: "Cours", en: "Course", es: "Curso" },
       filterOptions: { format: { equals: "in_person" } },
       validate: ((value, { req }) => validateInPersonCourse(value as RelValue, { req })) as Validate,
     },

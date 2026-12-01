@@ -1,1 +1,1 @@
-export const learningGroup = { fr: "Apprentissage", en: "Learning" }
+export const learningGroup = { fr: "Apprentissage", en: "Learning", es: "Aprendizaje" }

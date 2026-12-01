@@ -18,13 +18,13 @@ export const Users: CollectionConfig = {
     },
   },
   labels: {
-    singular: { fr: "Membre du personnel", en: "Staff member" },
-    plural: { fr: "Personnel", en: "Staff" },
+    singular: { fr: "Membre du personnel", en: "Staff member", es: "Miembro del equipo" },
+    plural: { fr: "Personnel", en: "Staff", es: "Personal" },
   },
   admin: {
     useAsTitle: "email",
     defaultColumns: ["email", "name", "role"],
-    group: { fr: "Réglages", en: "Settings" },
+    group: { fr: "Réglages", en: "Settings", es: "Configuración" },
   },
   access: {
     // Only staff records may enter /admin (customers live in another collection).
@@ -53,7 +53,7 @@ export const Users: CollectionConfig = {
       label: { fr: "Rôle", en: "Role" },
       options: [
         { value: "admin", label: { fr: "Administrateur", en: "Admin" } },
-        { value: "staff", label: { fr: "Personnel", en: "Staff" } },
+        { value: "staff", label: { fr: "Personnel", en: "Staff", es: "Personal" } },
       ],
       saveToJWT: true,
       access: {

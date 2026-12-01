@@ -12,8 +12,8 @@ import { validateInteger } from "../money"
 export const SeatHolds: CollectionConfig = {
   slug: "seat-holds",
   labels: {
-    singular: { fr: "Réservation de place", en: "Seat hold" },
-    plural: { fr: "Réservations de places", en: "Seat holds" },
+    singular: { fr: "Réservation de place", en: "Seat hold", es: "Reserva de plaza" },
+    plural: { fr: "Réservations de places", en: "Seat holds", es: "Reservas de plaza" },
   },
   admin: {
     hidden: true,

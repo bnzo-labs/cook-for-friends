@@ -7,30 +7,30 @@ import { CancelSeatControl } from "../CancelSeat/CancelSeatControl"
 import { AttendanceControl } from "./AttendanceControl"
 import { attendanceOpen } from "./attendance-open"
 
-type Lang = "fr" | "en"
+type Lang = "es" | "en"
 
 const T = {
-  fr: {
-    title: "Participants",
-    capacity: "Capacité",
-    confirmed: "Confirmés",
-    holds: "Réservations en cours",
+  es: {
+    title: "Participantes",
+    capacity: "Capacidad",
+    confirmed: "Confirmados",
+    holds: "Reservas activas",
     available: "Disponibles",
-    export: "Exporter CSV",
-    name: "Nom",
-    email: "Courriel",
-    phone: "Téléphone",
-    dietary: "Notes alimentaires",
-    order: "Commande",
-    bookedBy: "Réservé par",
-    guest: "Invité",
-    none: "Aucun participant confirmé pour le moment.",
-    attendance: "Présence",
-    cancelSeat: "Annulation",
-    inactive: "Annulés / remboursés",
-    cancelled: "Annulée",
-    refunded: "Remboursée",
-    error: "Impossible de charger les participants.",
+    export: "Exportar CSV",
+    name: "Nombre",
+    email: "Correo",
+    phone: "Teléfono",
+    dietary: "Notas alimentarias",
+    order: "Pedido",
+    bookedBy: "Reservado por",
+    guest: "Invitado",
+    none: "Aún no hay participantes confirmados.",
+    attendance: "Asistencia",
+    cancelSeat: "Anulación",
+    inactive: "Anulados / reembolsados",
+    cancelled: "Anulada",
+    refunded: "Reembolsada",
+    error: "No se pudo cargar la lista de participantes.",
   },
   en: {
     title: "Participants",
@@ -136,7 +136,7 @@ function Table({
 /** Server component for the `sessions.participants` ui field. Existing sessions only. */
 export async function SessionAttendees({ id, i18n, req, payload }: UIFieldServerProps & { id?: number | string }) {
   if (id === undefined || id === null || !isStaff(req.user)) return null
-  const lang: Lang = i18n?.language === "en" ? "en" : "fr"
+  const lang: Lang = i18n?.language === "en" ? "en" : "es"
   const t = T[lang]
 
   let rows: AttendeeRow[]

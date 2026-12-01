@@ -10,8 +10,8 @@ import { learningGroup } from "../labels"
 export const LessonProgress: CollectionConfig = {
   slug: "lesson-progress",
   labels: {
-    singular: { fr: "Progression", en: "Lesson progress" },
-    plural: { fr: "Progressions", en: "Lesson progress" },
+    singular: { fr: "Progression", en: "Lesson progress", es: "Progreso de lección" },
+    plural: { fr: "Progressions", en: "Lesson progress", es: "Progreso de lecciones" },
   },
   admin: {
     hidden: true,

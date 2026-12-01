@@ -3,7 +3,7 @@ import type { Block } from "payload"
 export const TestimonialsBlock: Block = {
   slug: "testimonials",
   interfaceName: "TestimonialsBlock",
-  labels: { singular: { fr: "Témoignages", en: "Testimonials" }, plural: { fr: "Témoignages", en: "Testimonials" } },
+  labels: { singular: { fr: "Témoignages", en: "Testimonials", es: "Testimonios" }, plural: { fr: "Témoignages", en: "Testimonials", es: "Testimonios" } },
   fields: [
     { name: "heading", type: "text", localized: true },
     {
