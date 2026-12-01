@@ -419,7 +419,7 @@ export async function OwnerDashboard(props: DashboardProps) {
       fetchUpcomingSessions(payload),
       fetchRevenueStats(payload),
       fetchLatestOrders(payload),
-      fetchNeedsAttention(payload),
+      fetchNeedsAttention(payload, lang),
     ])
   } catch (e) {
     error = e instanceof Error ? e.message : t("Error al cargar", "Loading error")

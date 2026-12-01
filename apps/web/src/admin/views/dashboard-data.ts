@@ -243,6 +243,7 @@ export async function fetchLatestOrders(
 /** Fetch items that need attention: waitlist, stripe errors, cancelled+unrefunded. */
 export async function fetchNeedsAttention(
   payload: Pick<BasePayload, "find">,
+  lang: "es" | "en" = "es",
 ): Promise<NeedsAttentionItem[]> {
   const items: NeedsAttentionItem[] = []
 
@@ -255,10 +256,15 @@ export async function fetchNeedsAttention(
     overrideAccess: true,
   })
   if (waitlistRes.totalDocs > 0) {
+    const n = waitlistRes.totalDocs
+    const label =
+      lang === "en"
+        ? `${n} waitlist entr${n !== 1 ? "ies" : "y"} pending`
+        : `${n} inscripción${n !== 1 ? "es" : ""} en lista de espera`
     items.push({
       kind: "waitlist",
-      label: `${waitlistRes.totalDocs} inscription${waitlistRes.totalDocs > 1 ? "s" : ""} en liste d'attente`,
-      count: waitlistRes.totalDocs,
+      label,
+      count: n,
       link: "/admin/collections/waitlist-entries?where[status][equals]=waiting",
     })
   }
@@ -272,10 +278,15 @@ export async function fetchNeedsAttention(
     overrideAccess: true,
   })
   if (stripeErrRes.totalDocs > 0) {
+    const n = stripeErrRes.totalDocs
+    const label =
+      lang === "en"
+        ? `${n} course${n !== 1 ? "s" : ""} with Stripe sync error`
+        : `${n} curso${n !== 1 ? "s" : ""} con error de sincronización Stripe`
     items.push({
       kind: "stripe_error",
-      label: `${stripeErrRes.totalDocs} cours avec erreur de synchronisation Stripe`,
-      count: stripeErrRes.totalDocs,
+      label,
+      count: n,
       link: "/admin/collections/courses?where[stripeSyncStatus][equals]=error",
     })
   }
@@ -289,10 +300,15 @@ export async function fetchNeedsAttention(
     overrideAccess: true,
   })
   if (cancelledRes.totalDocs > 0) {
+    const n = cancelledRes.totalDocs
+    const label =
+      lang === "en"
+        ? `${n} cancelled order${n !== 1 ? "s" : ""} without refund`
+        : `${n} pedido${n !== 1 ? "s" : ""} cancelado${n !== 1 ? "s" : ""} sin reembolso`
     items.push({
       kind: "cancelled_unrefunded",
-      label: `${cancelledRes.totalDocs} commande${cancelledRes.totalDocs > 1 ? "s" : ""} annulée${cancelledRes.totalDocs > 1 ? "s" : ""} sans remboursement`,
-      count: cancelledRes.totalDocs,
+      label,
+      count: n,
       link: "/admin/collections/orders?where[status][equals]=cancelled",
     })
   }
