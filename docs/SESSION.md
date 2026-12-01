@@ -2,7 +2,7 @@
 
 Newest first. Each entry: what was done, what is blocked, next step.
 
-**Current wave:** 4 — W4-20 admin polish + EN/ES in review · prod deploy W4-06 gated · **Gate:** W4-06 production deploy = Erick approval, after Wave 5 + founder staging testing
+**Current wave:** 4 — W4-20 admin polish + EN/ES **COMPLETE** · prod deploy W4-06 gated · **Gate:** W4-06 production deploy = Erick approval, after Wave 5 + founder staging testing
 
 ---
 
@@ -30,7 +30,11 @@ Newest first. Each entry: what was done, what is blocked, next step.
 - **E2E**: `e2e/w4-20-admin-polish.test.ts` — 11 screenshot tests at 1440+390 in ES+EN.
 - **CI**: `w4-20-screenshots` artifact step added.
 
-**Next**: Wait for CI green → download w4-20-screenshots → visual check → iterate if needed.
+- **dashboard-data.ts**: `fetchNeedsAttention` French strings translated to ES/EN. Lang param
+  passed from OwnerDashboard. CI run 46566768009 all 4 jobs green. Screenshots verified —
+  attention box clean (no French), login/courses/sessions/edit all branded correctly, 390 no overflow.
+
+**Status**: COMPLETE — PR #56 CI green, all screenshots reviewed, no French remnants.
 **Gate**: W4-06 production deploy = Erick approval.
 
 ---

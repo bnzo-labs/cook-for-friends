@@ -1,6 +1,6 @@
 # W4-20 — Admin polish pass + EN/ES admin UI
 
-**Status:** in-review
+**Status:** complete
 **Wave:** 4
 **Agent:** frontend-architect
 **Branch:** w4-20-admin-polish
