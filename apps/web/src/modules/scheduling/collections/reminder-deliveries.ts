@@ -12,13 +12,13 @@ import { denyAll, isStaffOrAdmin } from "@/modules/identity"
 export const ReminderDeliveries: CollectionConfig = {
   slug: "reminder-deliveries",
   labels: {
-    singular: { fr: "Rappel envoyé", en: "Reminder delivery" },
-    plural: { fr: "Rappels envoyés", en: "Reminder deliveries" },
+    singular: { fr: "Rappel envoyé", en: "Reminder delivery", es: "Recordatorio enviado" },
+    plural: { fr: "Rappels envoyés", en: "Reminder deliveries", es: "Recordatorios enviados" },
   },
   admin: {
     hidden: true,
     useAsTitle: "id",
-    group: { fr: "Ventes", en: "Sales" },
+    group: { fr: "Ventes", en: "Sales", es: "Ventas" },
   },
   access: {
     read: isStaffOrAdmin,

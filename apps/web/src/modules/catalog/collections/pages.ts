@@ -12,13 +12,13 @@ import { seoField } from "../fields/seo"
 export const Pages: CollectionConfig = {
   slug: "pages",
   labels: {
-    singular: { fr: "Page", en: "Page" },
-    plural: { fr: "Pages", en: "Pages" },
+    singular: { fr: "Page", en: "Page", es: "Página" },
+    plural: { fr: "Pages", en: "Pages", es: "Páginas" },
   },
   admin: {
     useAsTitle: "title",
     defaultColumns: ["title", "slug", "_status"],
-    group: { fr: "Contenu", en: "Content" },
+    group: { fr: "Contenu", en: "Content", es: "Contenido" },
   },
   versions: { drafts: true },
   access: {

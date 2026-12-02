@@ -18,21 +18,35 @@ export function Logo() {
       <img
         src="/brand/logo-cff-lineal.png"
         alt="Cook for Friends"
-        width={36}
-        height={36}
+        width={48}
+        height={48}
         style={{ objectFit: "contain" }}
       />
       <span
         style={{
           fontFamily: '"Fredoka", system-ui, sans-serif',
           fontWeight: 600,
-          fontSize: "17px",
-          color: "#9d24b2",
+          fontSize: "19px",
+          color: "var(--cff-purple, #9d24b2)",
           letterSpacing: "-0.01em",
-          lineHeight: 1,
+          lineHeight: 1.1,
         }}
       >
         Cook for Friends
+        <span
+          style={{
+            display: "block",
+            fontFamily: '"Nunito", system-ui, sans-serif',
+            fontWeight: 700,
+            fontSize: "10px",
+            letterSpacing: "0.1em",
+            textTransform: "uppercase",
+            color: "var(--cff-muted, #7a6585)",
+            marginTop: "1px",
+          }}
+        >
+          Panel de gestión
+        </span>
       </span>
     </div>
   )

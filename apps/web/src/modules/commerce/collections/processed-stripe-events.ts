@@ -10,8 +10,8 @@ import { salesGroup } from "../labels"
 export const ProcessedStripeEvents: CollectionConfig = {
   slug: "processed-stripe-events",
   labels: {
-    singular: { fr: "Événement Stripe traité", en: "Processed Stripe event" },
-    plural: { fr: "Événements Stripe traités", en: "Processed Stripe events" },
+    singular: { fr: "Événement Stripe traité", en: "Processed Stripe event", es: "Evento Stripe procesado" },
+    plural: { fr: "Événements Stripe traités", en: "Processed Stripe events", es: "Eventos Stripe procesados" },
   },
   admin: {
     hidden: true,

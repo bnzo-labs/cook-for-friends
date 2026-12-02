@@ -5,7 +5,7 @@ import { postgresAdapter } from "@payloadcms/db-postgres"
 import { resendAdapter } from "@payloadcms/email-resend"
 import { s3Storage } from "@payloadcms/storage-s3"
 import { lexicalEditor } from "@payloadcms/richtext-lexical"
-import { fr } from "@payloadcms/translations/languages/fr"
+import { es } from "@payloadcms/translations/languages/es"
 import { en } from "@payloadcms/translations/languages/en"
 
 import { locales, defaultLocale } from "./i18n/locales"
@@ -83,9 +83,17 @@ export default buildConfig({
   // -------------------------------------------------------------------------
   // i18n — Admin UI languages
   // -------------------------------------------------------------------------
+  // Admin UI languages: Spanish (default for owner) + English.
+  // Content localization (fr/en storefront) is separate — see `localization` below.
   i18n: {
-    supportedLanguages: { fr, en },
-    fallbackLanguage: "fr",
+    supportedLanguages: { es, en },
+    fallbackLanguage: "es",
+    // Override the "Locale:" label shown next to the locale switcher button.
+    // The default Payload string is "Locale" — we want "Content language" / "Idioma del contenido".
+    translations: {
+      en: { general: { locale: "Content language" } },
+      es: { general: { locale: "Idioma del contenido" } },
+    },
   },
 
   // -------------------------------------------------------------------------
@@ -95,9 +103,11 @@ export default buildConfig({
     locales: locales.map((code) => ({
       code,
       // Payload 3.x reads label[currentLanguage] — must be a Record, not a plain string.
+      // Label shown in the admin locale switcher — keyed on admin UI language.
+      // "Idioma del contenido" is surfaced via the locale selector UI label.
       label: code === "fr"
-        ? { fr: "Français", en: "French" }
-        : { fr: "Anglais", en: "English" },
+        ? { fr: "Français", en: "French", es: "Francés" }
+        : { fr: "Anglais", en: "English", es: "Inglés" },
     })),
     defaultLocale,
     fallback: true,

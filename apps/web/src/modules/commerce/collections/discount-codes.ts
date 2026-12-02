@@ -50,8 +50,8 @@ export const valueFromDollars: CollectionBeforeValidateHook = ({ data, originalD
 export const DiscountCodes: CollectionConfig = {
   slug: "discount-codes",
   labels: {
-    singular: { fr: "Code promo", en: "Discount code" },
-    plural: { fr: "Codes promo", en: "Discount codes" },
+    singular: { fr: "Code promo", en: "Discount code", es: "Código de descuento" },
+    plural: { fr: "Codes promo", en: "Discount codes", es: "Códigos de descuento" },
   },
   admin: {
     useAsTitle: "code",

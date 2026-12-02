@@ -13,8 +13,8 @@ import { moneyField, validateInteger } from "../money"
 export const Orders: CollectionConfig = {
   slug: "orders",
   labels: {
-    singular: { fr: "Commande", en: "Order" },
-    plural: { fr: "Commandes", en: "Orders" },
+    singular: { fr: "Commande", en: "Order", es: "Pedido" },
+    plural: { fr: "Commandes", en: "Orders", es: "Pedidos" },
   },
   admin: {
     useAsTitle: "number",
@@ -68,8 +68,8 @@ export const Orders: CollectionConfig = {
       minRows: 1,
       label: { fr: "Articles", en: "Items" },
       fields: [
-        { name: "course", type: "relationship", relationTo: "courses", required: true, label: { fr: "Cours", en: "Course" } },
-        { name: "session", type: "relationship", relationTo: "sessions", label: { fr: "Séance", en: "Session" } },
+        { name: "course", type: "relationship", relationTo: "courses", required: true, label: { fr: "Cours", en: "Course", es: "Curso" } },
+        { name: "session", type: "relationship", relationTo: "sessions", label: { fr: "Séance", en: "Session", es: "Sesión" } },
         {
           name: "quantity",
           type: "number",

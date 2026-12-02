@@ -10,13 +10,13 @@ import { isAdmin, isAdminUser, isStaff, ownsDocument } from "@/modules/identity"
 export const Entitlements: CollectionConfig = {
   slug: "entitlements",
   labels: {
-    singular: { fr: "Droit d'accès", en: "Entitlement" },
-    plural: { fr: "Droits d'accès", en: "Entitlements" },
+    singular: { fr: "Droit d'accès", en: "Entitlement", es: "Acceso" },
+    plural: { fr: "Droits d'accès", en: "Entitlements", es: "Accesos" },
   },
   admin: {
     useAsTitle: "sourceRef",
     defaultColumns: ["customer", "course", "source", "validFrom", "validUntil", "revokedAt"],
-    group: { fr: "Apprentissage", en: "Learning" },
+    group: { fr: "Apprentissage", en: "Learning", es: "Aprendizaje" },
   },
   access: {
     read: ownsDocument("customer"),

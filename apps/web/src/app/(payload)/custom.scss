@@ -1,14 +1,16 @@
 /**
- * custom.scss — CFF admin theme (W4-17)
- * Applies CFF brand (purple, lilac, Fredoka/Nunito) to Payload 3 admin UI.
- * Sibling of the owner's existing Hub admin.
+ * custom.scss — CFF admin theme (W4-20 polish, v2)
  *
- * Strategy: override Payload CSS custom properties + minimal structural overrides.
- * No hacks against internals — only published --theme-* and --color-base-* vars.
+ * Strategy:
+ *  1. Payload CSS custom-property overrides in :root — propagate through all
+ *     components that read them without touching any class name.
+ *  2. Targeted component rules using ONLY the exact BEM class names found in
+ *     @payloadcms/next/dist/prod/styles.css. No wildcard [class*="..."]
+ *     selectors. No descendant input/button/div blanket rules.
+ *  3. React-select hidden input explicitly reset so it stays invisible.
  */
 
 /* ── Fonts — self-hosted (CSP: font-src 'self') ─────────────────────── */
-/* latin-ext subset — French accented characters and extended Latin */
 @font-face {
   font-family: "Fredoka";
   src: url("../../styles/fonts-files/fredoka-latin-ext-var.woff2") format("woff2");
@@ -19,8 +21,6 @@
     U+0304, U+0308, U+0329, U+1D00-1DBF, U+1E00-1E9F, U+1EF2-1EFF, U+2020,
     U+20A0-20AB, U+20AD-20C0, U+2113, U+2C60-2C7F, U+A720-A7FF;
 }
-
-/* latin subset */
 @font-face {
   font-family: "Fredoka";
   src: url("../../styles/fonts-files/fredoka-latin-var.woff2") format("woff2");
@@ -31,8 +31,6 @@
     U+02DC, U+0300-0301, U+0303-0304, U+0308-0309, U+0323, U+0329, U+2000-206F,
     U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD;
 }
-
-/* Nunito latin-ext subset */
 @font-face {
   font-family: "Nunito";
   src: url("../../styles/fonts-files/nunito-latin-ext-var.woff2") format("woff2");
@@ -43,8 +41,6 @@
     U+0304, U+0308, U+0329, U+1D00-1DBF, U+1E00-1E9F, U+1EF2-1EFF, U+2020,
     U+20A0-20AB, U+20AD-20C0, U+2113, U+2C60-2C7F, U+A720-A7FF;
 }
-
-/* Nunito latin subset */
 @font-face {
   font-family: "Nunito";
   src: url("../../styles/fonts-files/nunito-latin-var.woff2") format("woff2");
@@ -56,266 +52,405 @@
     U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD;
 }
 
-/* ── CFF Brand Variables ───────────────────────────────────────────────── */
+/* ═══════════════════════════════════════════════════════════════════════
+   LAYER 1 — CSS CUSTOM PROPERTIES
+   These override Payload's own variables and propagate automatically to
+   every Payload component that consumes them.
+   ═══════════════════════════════════════════════════════════════════════ */
 :root {
-  /* Fonts */
-  --font-body: "Nunito", system-ui, sans-serif;
-  --payload-font-body: "Nunito", system-ui, sans-serif;
-
-  /* Core palette */
+  /* ── CFF brand palette ─────────────────────────────────────────── */
   --cff-purple:        #9d24b2;
   --cff-purple-light:  #f2d6f8;
   --cff-purple-dark:   #7a1b8e;
   --cff-amber:         #f8aa40;
   --cff-amber-light:   #fef0d0;
   --cff-blue:          #4dc1ea;
-  --cff-blue-light:    #d6f2fb;
-  --cff-cream:         #fdfdfd;
+  --cff-cream:         #faf8fc;
   --cff-surface:       #ffffff;
   --cff-surface-2:     #f8f1fc;
+  --cff-surface-3:     #f2e8f7;
   --cff-ink:           #1a0d24;
   --cff-muted:         #7a6585;
   --cff-border:        #e8d8f2;
+  --cff-border-strong: #d4bae8;
 
-  /* ── Payload theme overrides (light) ─────────────────────── */
-  /* Backgrounds */
+  /* ── Payload theme-variable overrides (light only) ────────────── */
+  /* Background and surfaces */
   --theme-bg:            var(--cff-cream);
   --theme-elevation-0:   var(--cff-surface);
-  --theme-elevation-1:   var(--cff-surface);
-  --theme-elevation-2:   var(--cff-surface-2);
-  --theme-elevation-3:   var(--cff-surface-2);
+  --theme-elevation-50:  var(--cff-surface);
+  --theme-elevation-100: var(--cff-surface-2);
+  --theme-elevation-150: #f4ecf9;
+  --theme-elevation-200: #ede0f4;
+  --theme-elevation-250: #e6d4f0;
+  --theme-elevation-300: #dfc8ec;
+  --theme-elevation-350: #d8bce8;
+  --theme-elevation-400: var(--cff-muted);
+  --theme-elevation-800: var(--cff-ink);
+  --theme-elevation-900: #0d0618;
+  --theme-elevation-950: #0d0618;
+  --theme-elevation-1000: var(--cff-ink);
 
-  /* Text */
+  /* Text and borders */
   --theme-text:          var(--cff-ink);
-  --theme-input-placeholder: var(--cff-muted);
-
-  /* Brand / accent */
-  --theme-success-150:   #d4edda;
-  --theme-success-500:   #28a745;
-  --theme-error-150:     #fce8e8;
-  --theme-error-500:     #dc3545;
-  --theme-warning-150:   #fff3cd;
-  --theme-warning-500:   #ffc107;
-
-  /* Borders */
   --theme-border-color:  var(--cff-border);
-  --theme-border-width:  1.5px;
 
-  /* Focus ring */
-  --theme-focus-ring:    0 0 0 3px var(--cff-purple-light);
+  /* Fonts — Payload reads these in component CSS */
+  --font-body:  "Nunito", system-ui, sans-serif;
+  --font-serif: "Fredoka", system-ui, sans-serif;
+  --font-mono:  "JetBrains Mono", ui-monospace, monospace;
+
+  /* Radii — Payload uses these in cards, buttons, inputs */
+  --style-radius-s: 8px;
+  --style-radius-m: 12px;
+  --style-radius-l: 16px;
 }
 
-/* ── Global type ───────────────────────────────────────────────────────── */
-#payload-config ~ * body,
-.payload-admin,
-[data-theme="light"] {
-  font-family: "Nunito", system-ui, sans-serif !important;
-}
+/* ═══════════════════════════════════════════════════════════════════════
+   LAYER 2 — COMPONENT OVERRIDES (exact Payload BEM class names)
+   ═══════════════════════════════════════════════════════════════════════ */
 
-/* Target the entire admin shell */
-body {
+/* ── Global body font ──────────────────────────────────────────────── */
+html, body {
   font-family: "Nunito", system-ui, sans-serif;
   background: var(--cff-cream);
   color: var(--cff-ink);
 }
 
-/* Headings → Fredoka */
-h1, h2, h3, h4, h5, h6,
-.nav__label,
-.collection-list__header h1,
-.doc-header__title,
-.render-title {
-  font-family: "Fredoka", system-ui, sans-serif;
-  font-weight: 600;
+/* ── Top app bar ───────────────────────────────────────────────────── */
+/* Target only .app-header element itself — not child elements. */
+.app-header {
+  background: var(--cff-surface) !important;
+  border-bottom: 1.5px solid var(--cff-border) !important;
+  box-shadow: 0 1px 6px rgba(157, 36, 178, 0.06) !important;
 }
 
-/* ── Sidebar ───────────────────────────────────────────────────────────── */
-/* Main nav background */
+/* ── Sidebar nav ───────────────────────────────────────────────────── */
 .nav {
-  background: var(--cff-surface-2) !important;
+  background: var(--cff-surface) !important;
   border-right: 1.5px solid var(--cff-border) !important;
 }
 
-/* Nav group labels */
-.nav__group-label,
-.nav__group h6,
-.nav-group-label {
-  color: var(--cff-muted);
-  font-family: "Nunito", sans-serif;
-  font-size: 11px;
-  font-weight: 700;
-  letter-spacing: 0.08em;
-  text-transform: uppercase;
+.nav__scroll {
+  padding: 12px 8px !important;
 }
 
-/* Nav links */
-.nav__link,
-nav a {
-  color: var(--cff-ink);
-  border-radius: 10px;
-  font-weight: 500;
-  transition: background 0.15s ease, color 0.15s ease;
+/* Nav group — spacing between groups */
+.nav-group {
+  margin-bottom: 4px;
 }
-.nav__link:hover,
-nav a:hover {
+
+/* Group label button */
+.nav-group__toggle {
+  font-family: "Nunito", sans-serif !important;
+  font-size: 10px !important;
+  font-weight: 800 !important;
+  letter-spacing: 0.1em !important;
+  text-transform: uppercase !important;
+  color: var(--cff-muted) !important;
+  padding: 8px 12px 4px !important;
+}
+
+/* Nav link — idle */
+.nav__link {
+  font-family: "Nunito", sans-serif !important;
+  font-size: 14px !important;
+  font-weight: 500 !important;
+  color: var(--cff-ink) !important;
+  border-radius: 10px !important;
+  padding: 9px 12px !important;
+  margin: 1px 0 !important;
+  transition: background 0.15s ease, color 0.15s ease !important;
+  text-decoration: none !important;
+}
+
+/* Nav link — hover (non-active) */
+.nav__link:hover {
   background: var(--cff-purple-light) !important;
   color: var(--cff-purple-dark) !important;
+  text-decoration: none !important;
 }
 
-/* Active nav link — purple pill */
-.nav__link--active,
-.nav__link[aria-current="page"],
-nav a[aria-current="page"] {
+/* Nav link — active purple pill */
+/* Payload adds the .active class (simple class, not BEM modifier) */
+.nav__link.active {
   background: var(--cff-purple) !important;
   color: #fff !important;
-  font-weight: 600;
+  font-weight: 700 !important;
+}
+.nav__link.active:hover {
+  background: var(--cff-purple-dark) !important;
+  color: #fff !important;
 }
 
-/* ── Top bar / header ──────────────────────────────────────────────────── */
-.app-header,
-header[class*="app-header"] {
+/* Hide the left-edge indicator bar; using full background pill instead */
+.nav__link-indicator {
+  display: none !important;
+}
+
+/* ── Dashboard collection-card sections ────────────────────────────── */
+/* Group headings rendered as h2 inside .dashboard */
+.dashboard > h2,
+.dashboard > div > h2 {
+  font-family: "Fredoka", system-ui, sans-serif !important;
+  font-size: 20px !important;
+  font-weight: 600 !important;
+  color: var(--cff-ink) !important;
+  letter-spacing: -0.01em;
+  margin-bottom: 12px !important;
+  margin-top: 32px !important;
+}
+
+/* Card grid gap */
+.collections__card-list {
+  gap: 12px !important;
+}
+
+/* Individual card — ONLY the .card element, never .card__* children */
+.collections__card-list .card {
   background: var(--cff-surface) !important;
-  border-bottom: 1.5px solid var(--cff-border) !important;
-  box-shadow: 0 1px 4px rgba(157, 36, 178, 0.06);
+  border: 1.5px solid var(--cff-border) !important;
+  border-radius: 14px !important;
+  box-shadow: 0 2px 8px rgba(157, 36, 178, 0.05) !important;
+  overflow: hidden;
+  position: relative;
+  transition: box-shadow 0.2s ease, transform 0.15s ease, border-color 0.15s ease !important;
 }
 
-/* ── Buttons ───────────────────────────────────────────────────────────── */
-/* Primary save button */
-.btn--style-primary,
-button[class*="btn--style-primary"],
-.form-submit .btn {
+/* Top accent bar — ::before pseudo-element on .card itself.
+   Child elements (.card__title, .card__actions, .card__click) are NOT
+   affected because ::before is not inherited or cascaded to children. */
+.collections__card-list .card::before {
+  content: "";
+  display: block;
+  height: 3px;
+  background: linear-gradient(90deg, var(--cff-purple), var(--cff-blue));
+  position: absolute;
+  top: 0;
+  left: 0;
+  right: 0;
+  opacity: 0.45;
+  transition: opacity 0.2s ease;
+  pointer-events: none;
+}
+.collections__card-list .card:hover::before {
+  opacity: 1;
+}
+.collections__card-list .card:hover {
+  box-shadow: 0 8px 24px rgba(157, 36, 178, 0.11) !important;
+  transform: translateY(-2px) !important;
+  border-color: var(--cff-border-strong) !important;
+}
+
+/* ── Collection list page ──────────────────────────────────────────── */
+/* Page title */
+.collection-list__header h1 {
+  font-family: "Fredoka", system-ui, sans-serif !important;
+  font-weight: 600 !important;
+  letter-spacing: -0.02em;
+  color: var(--cff-ink) !important;
+}
+
+/* Table wrapper */
+.table-wrap {
+  border: 1.5px solid var(--cff-border) !important;
+  border-radius: 14px !important;
+  overflow: hidden !important;
+  box-shadow: 0 2px 8px rgba(157, 36, 178, 0.04) !important;
+}
+
+/* Table header row */
+.table-wrap thead tr {
+  background: var(--cff-surface-2) !important;
+  border-bottom: 1.5px solid var(--cff-border) !important;
+}
+
+/* Column headers */
+.table-wrap thead th {
+  font-family: "Nunito", sans-serif !important;
+  font-size: 11px !important;
+  font-weight: 800 !important;
+  letter-spacing: 0.08em !important;
+  text-transform: uppercase !important;
+  color: var(--cff-muted) !important;
+  padding: 10px 16px !important;
+  white-space: nowrap;
+}
+
+/* Body rows */
+.table-wrap tbody tr {
+  border-bottom: 1px solid var(--cff-border) !important;
+  transition: background 0.1s ease !important;
+}
+.table-wrap tbody tr:last-child {
+  border-bottom: none !important;
+}
+.table-wrap tbody tr:hover {
+  background: var(--cff-surface-2) !important;
+}
+
+/* Body cells */
+.table-wrap tbody td {
+  font-family: "Nunito", sans-serif !important;
+  font-size: 14px !important;
+  color: var(--cff-ink) !important;
+  padding: 12px 16px !important;
+}
+
+/* Row links — purple */
+.table-wrap tbody a {
+  color: var(--cff-purple) !important;
+  font-weight: 600 !important;
+  text-decoration: none !important;
+}
+.table-wrap tbody a:hover {
+  text-decoration: underline !important;
+}
+
+/* ── Buttons ───────────────────────────────────────────────────────── */
+.btn--style-primary {
   background: var(--cff-purple) !important;
   border-color: var(--cff-purple) !important;
   color: #fff !important;
-  border-radius: 10px;
-  font-family: "Nunito", sans-serif;
-  font-weight: 600;
-  box-shadow: 0 2px 6px rgba(157, 36, 178, 0.28);
-  transition: background 0.15s ease, box-shadow 0.15s ease, transform 0.1s ease;
+  font-family: "Nunito", sans-serif !important;
+  font-weight: 700 !important;
+  font-size: 14px !important;
+  box-shadow: 0 2px 6px rgba(157, 36, 178, 0.28) !important;
+  transition: background 0.15s ease, box-shadow 0.15s ease, transform 0.1s ease !important;
 }
-.btn--style-primary:hover,
-button[class*="btn--style-primary"]:hover {
+.btn--style-primary:hover {
   background: var(--cff-purple-dark) !important;
   border-color: var(--cff-purple-dark) !important;
-  box-shadow: 0 4px 12px rgba(157, 36, 178, 0.38) !important;
-  transform: translateY(-1px);
+  box-shadow: 0 4px 14px rgba(157, 36, 178, 0.38) !important;
+  transform: translateY(-1px) !important;
 }
 .btn--style-primary:active {
-  transform: translateY(0);
+  transform: translateY(0) !important;
+  box-shadow: 0 1px 4px rgba(157, 36, 178, 0.28) !important;
 }
 
-/* Secondary / outline button */
-.btn--style-secondary,
-button[class*="btn--style-secondary"] {
-  border-radius: 10px;
-  font-family: "Nunito", sans-serif;
-  font-weight: 600;
-  border: 1.5px solid var(--cff-border) !important;
-  color: var(--cff-muted) !important;
-  background: var(--cff-surface) !important;
-  transition: border-color 0.15s ease, color 0.15s ease;
+.btn--style-secondary {
+  font-family: "Nunito", sans-serif !important;
+  font-weight: 600 !important;
+  font-size: 14px !important;
+  transition: border-color 0.15s ease, color 0.15s ease !important;
 }
 .btn--style-secondary:hover {
   border-color: var(--cff-purple) !important;
   color: var(--cff-purple) !important;
 }
 
-/* ── Form inputs ───────────────────────────────────────────────────────── */
-.field-type input,
-.field-type select,
-.field-type textarea,
-input[type="text"],
-input[type="email"],
-input[type="password"],
-input[type="number"],
-select,
-textarea {
+/* ── Edit view — doc tabs ──────────────────────────────────────────── */
+.doc-tabs {
+  border-bottom: 1.5px solid var(--cff-border) !important;
+}
+
+.doc-tab {
+  font-family: "Nunito", sans-serif !important;
+  font-weight: 600 !important;
+  font-size: 14px !important;
+  color: var(--cff-muted) !important;
+  border-bottom: 2px solid transparent !important;
+  transition: color 0.15s ease, border-color 0.15s ease !important;
+}
+.doc-tab:hover {
+  color: var(--cff-purple) !important;
+}
+.doc-tab--active {
+  color: var(--cff-purple) !important;
+  border-bottom-color: var(--cff-purple) !important;
+}
+
+/* ── Form field labels ─────────────────────────────────────────────── */
+.field-label {
+  font-family: "Nunito", sans-serif !important;
+  font-size: 11px !important;
+  font-weight: 800 !important;
+  letter-spacing: 0.08em !important;
+  text-transform: uppercase !important;
+  color: var(--cff-muted) !important;
+}
+
+/* ── Form inputs — scoped to Payload field containers ──────────────── */
+/* Only .field-type wraps user inputs; this avoids touching react-select
+   and other composed inputs that sit outside .field-type. */
+.field-type input[type="text"],
+.field-type input[type="email"],
+.field-type input[type="password"],
+.field-type input[type="number"],
+.field-type input[type="search"],
+.field-type input[type="url"],
+.field-type textarea {
   border: 1.5px solid var(--cff-border) !important;
   border-radius: 10px !important;
   background: var(--cff-surface) !important;
   color: var(--cff-ink) !important;
   font-family: "Nunito", sans-serif !important;
   font-size: 14px !important;
-  padding: 9px 13px !important;
-  transition: border-color 0.15s ease, box-shadow 0.15s ease;
+  transition: border-color 0.15s ease, box-shadow 0.15s ease !important;
 }
 .field-type input:focus,
-.field-type select:focus,
-.field-type textarea:focus,
-input:focus,
-select:focus,
-textarea:focus {
+.field-type textarea:focus {
   border-color: var(--cff-purple) !important;
   box-shadow: 0 0 0 3px var(--cff-purple-light) !important;
   outline: none !important;
 }
 
-/* Field labels */
-.field-label,
-label[class*="field-label"] {
-  font-family: "Nunito", sans-serif;
-  font-size: 11px;
-  font-weight: 700;
-  letter-spacing: 0.08em;
-  text-transform: uppercase;
-  color: var(--cff-muted);
+/* ── React-select — reset hidden accessibility input ───────────────── */
+/* react-select renders a hidden text input inside the control for
+   keyboard search. Without this reset it inherits the border/radius/bg
+   rules above and renders as a visible white box. */
+.react-select-container input,
+.react-select input {
+  border: none !important;
+  border-radius: 0 !important;
+  background: transparent !important;
+  padding: 0 !important;
+  box-shadow: none !important;
+  outline: none !important;
+  min-height: unset !important;
 }
 
-/* ── Cards / list items ────────────────────────────────────────────────── */
-.collection-list__item,
-.list-cell,
-table tr {
-  transition: background 0.12s ease;
-}
-.collection-list__item:hover,
-table tr:hover {
-  background: var(--cff-surface-2) !important;
-}
-
-/* Table header */
-thead tr,
-.table-wrap thead {
-  background: var(--cff-surface-2) !important;
-}
-
-/* ── Status pills ──────────────────────────────────────────────────────── */
-.pill {
-  border-radius: 9999px !important;
+/* React-select control wrapper */
+.react-select-container {
   font-family: "Nunito", sans-serif !important;
+  font-size: 14px !important;
+}
+
+/* ── Login page ────────────────────────────────────────────────────── */
+.template-minimal {
+  background: var(--cff-cream) !important;
+}
+
+/* ── Locale switcher ───────────────────────────────────────────────── */
+/* Text label override is handled in payload.config.ts i18n translations */
+.localizer-button {
+  font-family: "Nunito", sans-serif !important;
+  font-size: 13px !important;
   font-weight: 600 !important;
-  font-size: 11px !important;
 }
-.pill--style-light-gray {
-  background: var(--cff-surface-2) !important;
+.localizer-button__label {
+  display: flex !important;
   color: var(--cff-muted) !important;
-}
-.pill--style-orange {
-  background: var(--cff-amber-light) !important;
-  color: #7a4800 !important;
-}
-.pill--style-blue {
-  background: var(--cff-blue-light) !important;
-  color: #0a6080 !important;
-}
-.pill--style-green {
-  background: #d4edda !important;
-  color: #155724 !important;
+  font-size: 11px !important;
+  font-weight: 800 !important;
+  letter-spacing: 0.06em !important;
+  text-transform: uppercase !important;
+  margin-right: 4px;
 }
 
-/* ── Dashboard (default Payload tiles) ────────────────────────────────── */
-.dashboard__card-list .card {
-  background: var(--cff-surface) !important;
-  border: 1.5px solid var(--cff-border) !important;
-  border-radius: 16px !important;
-  box-shadow: 0 4px 12px rgba(157, 36, 178, 0.06) !important;
-  transition: box-shadow 0.2s ease, transform 0.2s ease;
-}
-.dashboard__card-list .card:hover {
-  box-shadow: 0 10px 24px rgba(157, 36, 178, 0.11) !important;
-  transform: translateY(-2px);
+/* ── Checkbox ──────────────────────────────────────────────────────── */
+input[type="checkbox"] {
+  accent-color: var(--cff-purple) !important;
 }
 
-/* ── Scrollbar ─────────────────────────────────────────────────────────── */
+/* ── Focus ring (accessibility) ────────────────────────────────────── */
+*:focus-visible {
+  outline: 2px solid var(--cff-purple) !important;
+  outline-offset: 2px !important;
+}
+
+/* ── Scrollbar ─────────────────────────────────────────────────────── */
 ::-webkit-scrollbar { width: 6px; height: 6px; }
 ::-webkit-scrollbar-track { background: transparent; }
 ::-webkit-scrollbar-thumb {
@@ -324,4 +459,21 @@ thead tr,
 }
 ::-webkit-scrollbar-thumb:hover {
   background: var(--cff-purple-light);
+}
+
+/* ── Responsive ────────────────────────────────────────────────────── */
+@media (max-width: 768px) {
+  .collections__card-list .card:hover {
+    transform: none !important;
+  }
+}
+
+/* ── Reduced motion ────────────────────────────────────────────────── */
+@media (prefers-reduced-motion: reduce) {
+  .collections__card-list .card,
+  .nav__link,
+  .btn--style-primary,
+  .btn--style-secondary {
+    transition: none !important;
+  }
 }

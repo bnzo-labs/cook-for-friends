@@ -13,10 +13,11 @@ export async function CancelSeatField({ id, i18n, req, data }: UIFieldServerProp
   const status = (data as { status?: string } | undefined)?.status
   const outcome = (data as { cancellationOutcome?: string } | undefined)?.cancellationOutcome
   if (status !== "confirmed" && !(status === "cancelled" && outcome === "refund")) return null
-  const lang = i18n?.language === "en" ? "en" : "fr"
+  const lang = i18n?.language === "en" ? "en" : "es"
   const name = String((data as { attendeeName?: string } | undefined)?.attendeeName ?? "")
+  const ariaLabel = lang === "en" ? "Cancel seat" : "Anular plaza"
   return (
-    <section aria-label={lang === "en" ? "Cancel seat" : "Annuler la place"} style={{ margin: "16px 0" }} data-testid="enrollment-cancel-seat">
+    <section aria-label={ariaLabel} style={{ margin: "16px 0" }} data-testid="enrollment-cancel-seat">
       <CancelSeatControl enrollmentId={id} lang={lang} name={name} />
     </section>
   )

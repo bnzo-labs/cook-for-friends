@@ -22,13 +22,13 @@ export const Customers: CollectionConfig = {
     cookies: { sameSite: "Lax", secure: (process.env.NEXT_PUBLIC_SITE_URL ?? "").startsWith("https://") },
   },
   labels: {
-    singular: { fr: "Client", en: "Customer" },
-    plural: { fr: "Clients", en: "Customers" },
+    singular: { fr: "Client", en: "Customer", es: "Cliente" },
+    plural: { fr: "Clients", en: "Customers", es: "Clientes" },
   },
   admin: {
     useAsTitle: "email",
     defaultColumns: ["email", "firstName", "lastName", "preferredLocale"],
-    group: { fr: "Réglages", en: "Settings" },
+    group: { fr: "Réglages", en: "Settings", es: "Configuración" },
   },
   access: {
     admin: () => false,

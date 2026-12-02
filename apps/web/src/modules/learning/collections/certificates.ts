@@ -21,8 +21,8 @@ export function validateVerificationCode(value: unknown): true | string {
 export const Certificates: CollectionConfig = {
   slug: "certificates",
   labels: {
-    singular: { fr: "Certificat", en: "Certificate" },
-    plural: { fr: "Certificats", en: "Certificates" },
+    singular: { fr: "Certificat", en: "Certificate", es: "Certificado" },
+    plural: { fr: "Certificats", en: "Certificates", es: "Certificados" },
   },
   admin: {
     useAsTitle: "verificationCode",

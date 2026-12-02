@@ -5,7 +5,7 @@ import { useState, useTransition } from "react"
 type Attendance = "unknown" | "present" | "absent"
 
 const LABELS = {
-  fr: { label: "Présence", unknown: "À confirmer", present: "Présent", absent: "Absent", error: "Échec de l'enregistrement.", disabled: "Disponible le jour du cours" },
+  es: { label: "Asistencia", unknown: "Por confirmar", present: "Presente", absent: "Ausente", error: "No se pudo guardar.", disabled: "Disponible el día de la clase" },
   en: { label: "Attendance", unknown: "Unknown", present: "Present", absent: "Absent", error: "Could not save.", disabled: "Available on the day of the class" },
 } as const
 
@@ -22,7 +22,7 @@ export function AttendanceControl({
 }: {
   enrollmentId: number | string
   initial: Attendance
-  lang: "fr" | "en"
+  lang: "es" | "en"
   disabled: boolean
   name: string
 }) {

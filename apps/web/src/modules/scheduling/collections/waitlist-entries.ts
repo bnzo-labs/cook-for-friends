@@ -11,13 +11,13 @@ import { isAdmin, isStaffOrAdmin } from "@/modules/identity"
 export const WaitlistEntries: CollectionConfig = {
   slug: "waitlist-entries",
   labels: {
-    singular: { fr: "Inscription en liste d'attente", en: "Waitlist entry" },
-    plural: { fr: "Liste d'attente", en: "Waitlist" },
+    singular: { fr: "Inscription en liste d'attente", en: "Waitlist entry", es: "Inscripción en lista de espera" },
+    plural: { fr: "Liste d'attente", en: "Waitlist", es: "Lista de espera" },
   },
   admin: {
     useAsTitle: "email",
     defaultColumns: ["session", "email", "status", "createdAt"],
-    group: { fr: "Ventes", en: "Sales" },
+    group: { fr: "Ventes", en: "Sales", es: "Ventas" },
   },
   access: {
     read: isStaffOrAdmin,

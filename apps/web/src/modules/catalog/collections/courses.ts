@@ -44,8 +44,8 @@ export const priceFromDollars: CollectionBeforeValidateHook = ({ data, originalD
 export const Courses: CollectionConfig = {
   slug: "courses",
   labels: {
-    singular: { fr: "Cours", en: "Course" },
-    plural: { fr: "Cours", en: "Courses" },
+    singular: { fr: "Cours", en: "Course", es: "Curso" },
+    plural: { fr: "Cours", en: "Courses", es: "Cursos" },
   },
   admin: {
     useAsTitle: "title",
@@ -122,7 +122,7 @@ export const Courses: CollectionConfig = {
       },
     }),
     { name: "heroImage", type: "upload", relationTo: "media", label: { fr: "Image principale", en: "Hero image" } },
-    { name: "gallery", type: "upload", relationTo: "media", hasMany: true, label: { fr: "Galerie", en: "Gallery" } },
+    { name: "gallery", type: "upload", relationTo: "media", hasMany: true, label: { fr: "Galerie", en: "Gallery", es: "Galería" } },
     {
       name: "lessons",
       type: "relationship",
@@ -131,7 +131,7 @@ export const Courses: CollectionConfig = {
       label: { fr: "Leçons (ordonnées)", en: "Lessons (ordered)" },
       admin: { condition: (data) => data?.format === "online", isSortable: true },
     },
-    { name: "materials", type: "relationship", relationTo: "materials", hasMany: true, label: { fr: "Matériel", en: "Materials" } },
+    { name: "materials", type: "relationship", relationTo: "materials", hasMany: true, label: { fr: "Matériel", en: "Materials", es: "Materiales" } },
     {
       name: "status",
       type: "select",

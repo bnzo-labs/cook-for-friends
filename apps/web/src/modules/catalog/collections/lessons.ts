@@ -12,8 +12,8 @@ import { validateInteger } from "../fields/money"
 export const Lessons: CollectionConfig = {
   slug: "lessons",
   labels: {
-    singular: { fr: "Leçon", en: "Lesson" },
-    plural: { fr: "Leçons", en: "Lessons" },
+    singular: { fr: "Leçon", en: "Lesson", es: "Lección" },
+    plural: { fr: "Leçons", en: "Lessons", es: "Lecciones" },
   },
   admin: {
     useAsTitle: "title",
@@ -33,7 +33,7 @@ export const Lessons: CollectionConfig = {
       relationTo: "courses",
       required: true,
       index: true,
-      label: { fr: "Cours", en: "Course" },
+      label: { fr: "Cours", en: "Course", es: "Curso" },
       filterOptions: { format: { equals: "online" } },
     },
     { name: "title", type: "text", required: true, localized: true, label: { fr: "Titre", en: "Title" } },
@@ -86,7 +86,7 @@ export const Lessons: CollectionConfig = {
         },
       ],
     },
-    { name: "materials", type: "relationship", relationTo: "materials", hasMany: true, label: { fr: "Matériel", en: "Materials" } },
+    { name: "materials", type: "relationship", relationTo: "materials", hasMany: true, label: { fr: "Matériel", en: "Materials", es: "Materiales" } },
     {
       name: "isPreview",
       type: "checkbox",

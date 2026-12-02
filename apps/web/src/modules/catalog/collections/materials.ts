@@ -12,8 +12,8 @@ import { invalidateMaterialMediaIds } from "../server/material-media"
 export const Materials: CollectionConfig = {
   slug: "materials",
   labels: {
-    singular: { fr: "Matériel", en: "Material" },
-    plural: { fr: "Matériel", en: "Materials" },
+    singular: { fr: "Matériel", en: "Material", es: "Material" },
+    plural: { fr: "Matériel", en: "Materials", es: "Materiales" },
   },
   admin: {
     useAsTitle: "title",

@@ -42,7 +42,7 @@ const fields: Field[] = [
     required: true,
     index: true,
     access: adminUpdateOnly,
-    label: { fr: "Séance", en: "Session" },
+    label: { fr: "Séance", en: "Session", es: "Sesión" },
   },
   {
     name: "customer",
@@ -53,7 +53,7 @@ const fields: Field[] = [
     access: adminUpdateOnly,
     label: { fr: "Participant", en: "Attendee" },
   },
-  { name: "order", type: "relationship", relationTo: "orders", required: true, access: adminUpdateOnly, label: { fr: "Commande", en: "Order" } },
+  { name: "order", type: "relationship", relationTo: "orders", required: true, access: adminUpdateOnly, label: { fr: "Commande", en: "Order", es: "Pedido" } },
   {
     name: "attendeeIndex",
     type: "number",
@@ -149,8 +149,8 @@ export const readOwnOrBoughtSeats: Access = ({ req }) => {
 export const Enrollments: CollectionConfig = {
   slug: "enrollments",
   labels: {
-    singular: { fr: "Inscription", en: "Enrollment" },
-    plural: { fr: "Inscriptions", en: "Enrollments" },
+    singular: { fr: "Inscription", en: "Enrollment", es: "Inscripción" },
+    plural: { fr: "Inscriptions", en: "Enrollments", es: "Inscripciones" },
   },
   admin: {
     defaultColumns: ["session", "customer", "attendeeName", "seatAmount", "status", "attendance"],
