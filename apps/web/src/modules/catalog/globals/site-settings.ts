@@ -23,7 +23,7 @@ export function validateMaxSeats(value: unknown): true | string {
 /** `site-settings` — CONTRACT §3.1. Late-bound decisions D3, D9, D10. */
 export const SiteSettings: GlobalConfig = {
   slug: "site-settings",
-  label: { fr: "Réglages du site", en: "Site settings" },
+  label: { fr: "Réglages du site", en: "Site settings", es: "Configuración del sitio" },
   admin: { group: settingsGroup },
   access: {
     read: allowAll,

@@ -125,6 +125,13 @@ html, body {
   box-shadow: 0 1px 6px rgba(157, 36, 178, 0.06) !important;
 }
 
+/* ── Breadcrumb logo ───────────────────────────────────────────────── */
+/* Payload default is 18×18. Override to legible size. */
+.step-nav__home {
+  width: 28px !important;
+  height: 28px !important;
+}
+
 /* ── Sidebar nav ───────────────────────────────────────────────────── */
 .nav {
   background: var(--cff-surface) !important;
@@ -132,7 +139,9 @@ html, body {
 }
 
 .nav__scroll {
-  padding: 12px 8px !important;
+  /* Extra top padding clears the mobile-close button that overlays
+     the first nav group at expanded widths. */
+  padding: 48px 8px 12px !important;
 }
 
 /* Nav group — spacing between groups */
@@ -189,7 +198,9 @@ html, body {
 }
 
 /* ── Dashboard collection-card sections ────────────────────────────── */
-/* Group headings rendered as h2 inside .dashboard */
+/* Payload renders group headings as .collections__label (h2).
+   Also target the h2 fallback selector for safety. */
+.collections__label,
 .dashboard > h2,
 .dashboard > div > h2 {
   font-family: "Fredoka", system-ui, sans-serif !important;
@@ -373,8 +384,10 @@ html, body {
 
 /* ── Form inputs — scoped to Payload field containers ──────────────── */
 /* Only .field-type wraps user inputs; this avoids touching react-select
-   and other composed inputs that sit outside .field-type. */
-.field-type input[type="text"],
+   and other composed inputs that sit outside .field-type.
+   :not([aria-autocomplete]) excludes the react-select search input
+   (which has aria-autocomplete="list") so it never picks up border/bg. */
+.field-type input[type="text"]:not([aria-autocomplete]),
 .field-type input[type="email"],
 .field-type input[type="password"],
 .field-type input[type="number"],
@@ -394,21 +407,6 @@ html, body {
   border-color: var(--cff-purple) !important;
   box-shadow: 0 0 0 3px var(--cff-purple-light) !important;
   outline: none !important;
-}
-
-/* ── React-select — reset hidden accessibility input ───────────────── */
-/* react-select renders a hidden text input inside the control for
-   keyboard search. Without this reset it inherits the border/radius/bg
-   rules above and renders as a visible white box. */
-.react-select-container input,
-.react-select input {
-  border: none !important;
-  border-radius: 0 !important;
-  background: transparent !important;
-  padding: 0 !important;
-  box-shadow: none !important;
-  outline: none !important;
-  min-height: unset !important;
 }
 
 /* React-select control wrapper */

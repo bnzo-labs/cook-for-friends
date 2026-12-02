@@ -426,13 +426,19 @@ export async function OwnerDashboard(props: DashboardProps) {
   }
 
   const dateLocale = lang === "en" ? "en-CA" : "es-419"
-  const today = new Intl.DateTimeFormat(dateLocale, {
+  const rawDate = new Intl.DateTimeFormat(dateLocale, {
     timeZone: "America/Toronto",
     weekday: "long",
     year: "numeric",
     month: "long",
     day: "numeric",
   }).format(new Date())
+  // es-419 title-cases every word ("Martes, 1 De Diciembre De 2026").
+  // Normalize to sentence case: capitalize only the first character.
+  const today =
+    dateLocale === "es-419"
+      ? rawDate.charAt(0).toUpperCase() + rawDate.slice(1).toLowerCase()
+      : rawDate
 
   const orderLabel = (n: number) =>
     lang === "en"
