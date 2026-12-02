@@ -555,7 +555,6 @@ export async function OwnerDashboard(props: DashboardProps) {
             color: "#7a6585",
             fontSize: "14px",
             marginTop: "4px",
-            textTransform: "capitalize",
           }}
         >
           {today}
