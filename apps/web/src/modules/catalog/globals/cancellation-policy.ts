@@ -22,7 +22,7 @@ export function validateTiers(value: unknown): true | string {
 /** `cancellation-policy` — CONTRACT §3.1. Decision D1 stays configurable. */
 export const CancellationPolicy: GlobalConfig = {
   slug: "cancellation-policy",
-  label: { fr: "Politique d'annulation", en: "Cancellation policy" },
+  label: { fr: "Politique d'annulation", en: "Cancellation policy", es: "Política de cancelación" },
   admin: { group: settingsGroup },
   access: {
     read: allowAll,
