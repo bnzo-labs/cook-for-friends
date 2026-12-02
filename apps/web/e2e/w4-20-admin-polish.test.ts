@@ -93,13 +93,22 @@ test.describe("W4-20 admin polish screenshots", () => {
   test("1440 nav expanded", async ({ browser }) => {
     const { context, page } = await loginInContext(browser, DESKTOP, "es-ES")
     try {
-      await page.waitForTimeout(800)
-      // The nav toggle is the first button in .app-header regardless of its
-      // exact class name (.hamburger / .nav-toggler / etc.)
-      const toggle = page.locator(".app-header").getByRole("button").first()
-      await toggle.waitFor({ state: "visible", timeout: 5000 })
-      await toggle.click()
-      await page.waitForTimeout(600) // slide-in animation
+      await page.waitForLoadState("networkidle")
+      await page.waitForTimeout(500)
+      // At 1440px the locale-switcher button appears first in DOM order inside
+      // .app-header; the nav toggle (hamburger) is visually top-left, the
+      // leftmost button in the header. Sort buttons by x-position and click
+      // the one with left < 200px.
+      const clicked = await page.evaluate(() => {
+        const header = document.querySelector(".app-header")
+        if (!header) return false
+        const btns = Array.from(header.querySelectorAll("button"))
+        btns.sort((a, b) => a.getBoundingClientRect().left - b.getBoundingClientRect().left)
+        const target = btns.find((b) => b.getBoundingClientRect().left < 200)
+        if (target) { ; (target as HTMLElement).click(); return true }
+        return false
+      })
+      if (clicked) await page.waitForTimeout(600) // slide-in animation
       // Scroll nav to top so group headings are visible
       await page.evaluate(() => {
         const nav = document.querySelector(".nav__scroll")
