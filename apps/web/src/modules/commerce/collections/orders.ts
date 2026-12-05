@@ -20,6 +20,10 @@ export const Orders: CollectionConfig = {
     useAsTitle: "number",
     defaultColumns: ["number", "email", "status", "total", "paidAt"],
     group: salesGroup,
+    components: {
+      beforeList: ["/admin/ListHeader#ListHeader"],
+      afterList: ["/admin/EmptyState#EmptyState"],
+    },
   },
   access: {
     read: ownsDocument("customer"),
@@ -53,14 +57,15 @@ export const Orders: CollectionConfig = {
       required: true,
       defaultValue: "pending",
       index: true,
-      label: { fr: "Statut", en: "Status" },
+      label: { fr: "Statut", en: "Status", es: "Estado" },
       options: [
-        { value: "pending", label: { fr: "En attente", en: "Pending" } },
-        { value: "paid", label: { fr: "Payée", en: "Paid" } },
-        { value: "refunded", label: { fr: "Remboursée", en: "Refunded" } },
-        { value: "partially_refunded", label: { fr: "Partiellement remboursée", en: "Partially refunded" } },
-        { value: "cancelled", label: { fr: "Annulée", en: "Cancelled" } },
+        { value: "pending",            label: { fr: "En attente",                en: "Pending",            es: "Pendiente"       } },
+        { value: "paid",               label: { fr: "Payée",                     en: "Paid",               es: "Pagado"          } },
+        { value: "refunded",           label: { fr: "Remboursée",                en: "Refunded",           es: "Reembolsado"     } },
+        { value: "partially_refunded", label: { fr: "Partiellement remboursée",  en: "Partially refunded", es: "Remb. parcial"   } },
+        { value: "cancelled",          label: { fr: "Annulée",                   en: "Cancelled",          es: "Cancelado"       } },
       ],
+      admin: { components: { Cell: "/admin/cells/StatusPillCell#StatusPillCell" } },
     },
     {
       name: "items",

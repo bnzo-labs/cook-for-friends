@@ -713,3 +713,51 @@ Details + rollback + rotation: `infra/cron-worker/README.md`.
 
 **Next step**
 - After merge + env var set: verify login on alias → save/publish succeeds.
+
+---
+
+## W4-22 — Admin CRM-grade polish (2026-12-05)
+
+**Branch:** w4-22-admin-crm-polish
+**PR:** https://github.com/bnzo-labs/cook-for-friends/pull/58
+
+### Completed
+
+| Item | What |
+|------|------|
+| 1 | Stock Payload collection-card grid hidden behind OwnerDashboard via `.dashboard .collections { display: none }` |
+| 2 | ES+EN labels on all fields in courses, sessions, orders (priceDollars→"Precio", slug→"URL", etc.) |
+| 3 | Stripe product/price/syncStatus/syncError fields → `admin.hidden: true`; replaced by `StripeSyncBadge` server UI field |
+| 4 | Persistent sidebar ≥1024px via CSS transform/visibility override |
+| 5 | `StatusPillCell`, `DateCell`, `SeatsMiniBarCell` on list views; hub-style list header CSS |
+| 6 | 5 unnamed tabs on course edit (Contenido · Precio y formato · Medios · Lecciones · SEO) |
+| 7 | `SessionDocTitle` UI field — "Macarons · mar 9 dic, 14:00" heading in session edit |
+| 8 | Muffi sleeping.webp (4.4KB) + hello.webp (5KB) in `public/admin/`; CSS empty state |
+| 9 | Row hover, focus rings (purple), cff-skeleton shimmer, 150ms transitions |
+| 10 | `RevenueStats` + prev period deltas; KPI delta pills; compact one-line `SessionRow` (no FillBar) |
+| 11 | 8pt field rhythm, Fredoka/Nunito heading scale, icon stroke consistency |
+
+### New files
+- `apps/web/src/admin/StripeSyncBadge/index.tsx`
+- `apps/web/src/admin/SessionDocTitle/index.tsx`
+- `apps/web/src/admin/cells/StatusPillCell.tsx`
+- `apps/web/src/admin/cells/DateCell.tsx`
+- `apps/web/src/admin/cells/SeatsMiniBarCell.tsx`
+- `apps/web/public/admin/muffi-sleeping.webp`
+- `apps/web/public/admin/muffi-hello.webp`
+
+### Modified files
+- `apps/web/src/app/(payload)/custom.scss` — 154 lines added (W4-22 layer)
+- `apps/web/src/app/(payload)/admin/importMap.js` — 5 new entries
+- `apps/web/src/modules/catalog/collections/courses.ts` — full restructure
+- `apps/web/src/modules/catalog/collections/sessions.ts` — cells + doc title
+- `apps/web/src/modules/commerce/collections/orders.ts` — status cell + ES labels
+- `apps/web/src/admin/views/OwnerDashboard.tsx` — compact rows + KPI deltas
+- `apps/web/src/admin/views/dashboard-data.ts` — prev period fields
+
+### Notes
+- `pnpm tsc --noEmit` exits 0 (Node 22)
+- No data model changes, no migrations
+- importMap manually updated (CI guard W4-18 satisfied)
+- Curly-quote issue in generated content fixed (all source files now use straight quotes)
+- E2E screenshots: not yet captured (CI will produce them on PR)

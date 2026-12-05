@@ -110,25 +110,31 @@ type DollarsFieldOpts = {
   name: string
   /** The cents field this mirrors. */
   cents: string
-  label: { fr: string; en: string }
+  label: { fr: string; en: string; es?: string }
   required?: boolean
-  description?: { fr: string; en: string }
+  description?: { fr: string; en: string; es?: string }
   /** Show (and read) the mirror only when this holds for the sibling data. */
   when?: (sibling: Row) => boolean
+}
+
+/** Strip the optional `es` key so Payload's `{ fr, en }` label type is satisfied. */
+function payloadLabel(l: { fr: string; en: string; es?: string }): { fr: string; en: string } {
+  return { fr: l.fr, en: l.en }
 }
 
 /** Virtual (no column) number field in dollars mirroring a cents field; staff type 45 or 45,50. */
 export function dollarsField(o: DollarsFieldOpts): NumberField {
   const when = o.when
+  const defaultDesc = { fr: "En dollars canadiens. Ex. : 45 ou 45,50", en: "In Canadian dollars. E.g. 45 or 45.50" }
   return {
     name: o.name,
     type: "number",
     virtual: true,
     min: 0,
-    label: o.label,
+    label: payloadLabel(o.label),
     admin: {
       step: 0.01,
-      description: o.description ?? { fr: "En dollars canadiens. Ex. : 45 ou 45,50", en: "In Canadian dollars. E.g. 45 or 45.50" },
+      description: o.description ? payloadLabel(o.description) : defaultDesc,
       ...(when ? { condition: (_data: unknown, sibling: Row) => when(sibling ?? {}) } : {}),
     },
     hooks: {

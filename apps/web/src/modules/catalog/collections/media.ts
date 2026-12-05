@@ -34,7 +34,7 @@ export const Media: CollectionConfig = {
       name: "alt",
       type: "text",
       localized: true,
-      label: { fr: "Texte alternatif", en: "Alt text" },
+      label: { fr: "Texte alternatif", en: "Alt text", es: "Texto alternativo" },
     },
   ],
 }

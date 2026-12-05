@@ -72,6 +72,13 @@ export const enqueueSessionCancel: CollectionAfterChangeHook = async ({ doc, ope
  * `sessions` — in-person course dates. CONTRACT §3.1. Stored UTC; displayed
  * America/Toronto by the storefront. Index `(course, startsAt)`.
  */
+/**
+ * `sessions` — in-person course dates. CONTRACT §3.1. Stored UTC; displayed
+ * America/Toronto by the storefront. Index `(course, startsAt)`.
+ *
+ * W4-22: human doc title component, cleaner labels (ES+EN), status pill cell,
+ *        date cells, location fields in collapsible row.
+ */
 export const Sessions: CollectionConfig = {
   slug: "sessions",
   labels: {
@@ -80,8 +87,12 @@ export const Sessions: CollectionConfig = {
   },
   admin: {
     useAsTitle: "startsAt",
-    defaultColumns: ["course", "startsAt", "endsAt", "capacity", "status"],
+    defaultColumns: ["course", "startsAt", "capacity", "status"],
     group: catalogGroup,
+    components: {
+      beforeList: ["/admin/ListHeader#ListHeader"],
+      afterList: ["/admin/EmptyState#EmptyState"],
+    },
   },
   access: {
     // Public: only sessions whose course is published.
@@ -93,6 +104,14 @@ export const Sessions: CollectionConfig = {
   indexes: [{ fields: ["course", "startsAt"] }],
   hooks: { afterChange: [enqueueSessionCancel] },
   fields: [
+    /* ── Human doc title (UI-only, no DB column) ───────────────────── */
+    {
+      name: "sessionDocTitle",
+      type: "ui",
+      admin: { components: { Field: "/admin/SessionDocTitle#SessionDocTitle" } },
+    },
+
+    /* ── Core fields ──────────────────────────────────────────────── */
     {
       name: "course",
       type: "relationship",
@@ -106,64 +125,50 @@ export const Sessions: CollectionConfig = {
       name: "startsAt",
       type: "date",
       required: true,
-      label: { fr: "Début", en: "Starts at" },
+      label: { fr: "Début", en: "Inicio", es: "Inicio" },
       admin: {
         date: { pickerAppearance: "dayAndTime" },
         description: {
           fr: "Heure locale Montréal (UTC−5 hiver / UTC−4 été). Saisir l'heure du cours telle qu'elle apparaîtra aux participants.",
           en: "Montreal local time (UTC−5 winter / UTC−4 summer). Enter the class time as it will appear to participants.",
+          es: "Hora local de Montreal (UTC−5 invierno / UTC−4 verano). Ingresá la hora tal como la verán los participantes.",
         },
+        components: { Cell: "/admin/cells/DateCell#DateCell" },
       },
     },
     {
       name: "endsAt",
       type: "date",
       required: true,
-      label: { fr: "Fin", en: "Ends at" },
+      label: { fr: "Fin", en: "Fin", es: "Fin" },
       admin: {
         date: { pickerAppearance: "dayAndTime" },
         description: {
           fr: "Heure de fin, même fuseau horaire que le début.",
           en: "End time, same timezone as start.",
+          es: "Hora de fin, mismo huso horario que el inicio.",
         },
+        components: { Cell: "/admin/cells/DateCell#DateCell" },
       },
       validate: (value, opts) =>
         validateEndsAfterStart(value, opts as { siblingData: { startsAt?: unknown } }),
     },
-    {
-      name: "location",
-      type: "group",
-      label: { fr: "Lieu", en: "Location" },
-      fields: [
-        { name: "name", type: "text", localized: true, label: { fr: "Nom du lieu", en: "Venue name" } },
-        { name: "address", type: "text", label: { fr: "Adresse", en: "Address" } },
-        { name: "city", type: "text", label: { fr: "Ville", en: "City" } },
-        { name: "postalCode", type: "text", label: { fr: "Code postal", en: "Postal code" } },
-        { name: "mapsUrl", type: "text", label: { fr: "Lien Google Maps", en: "Google Maps link" } },
-      ],
-    },
-    {
-      name: "level",
-      type: "select",
-      label: { fr: "Niveau (remplace celui du cours)", en: "Level (overrides course)" },
-      options: [
-        { value: "beginner", label: { fr: "Débutant", en: "Beginner" } },
-        { value: "intermediate", label: { fr: "Intermédiaire", en: "Intermediate" } },
-        { value: "advanced", label: { fr: "Avancé", en: "Advanced" } },
-      ],
-    },
+
+    /* ── Capacity & status ────────────────────────────────────────── */
     {
       name: "capacity",
       type: "number",
       required: true,
       min: 1,
-      label: { fr: "Capacité", en: "Capacity" },
+      label: { fr: "Capacité", en: "Capacity", es: "Plazas" },
       validate: (v: unknown) => validateInteger(1)(v),
       admin: {
         description: {
           fr: "Nombre maximal de places disponibles. Les inscriptions sont bloquées une fois cette limite atteinte.",
-          en: "Maximum number of available seats. Registrations are blocked once this limit is reached.",
+          en: "Maximum seats available. Registrations stop once this limit is reached.",
+          es: "Número máximo de lugares disponibles. Las inscripciones se bloquean al llegar al límite.",
         },
+        components: { Cell: "/admin/cells/SeatsMiniBarCell#SeatsMiniBarCell" },
       },
     },
     {
@@ -172,22 +177,95 @@ export const Sessions: CollectionConfig = {
       required: true,
       defaultValue: "scheduled",
       index: true,
-      label: { fr: "Statut", en: "Status" },
+      label: { fr: "Statut", en: "Status", es: "Estado" },
       admin: {
         description: {
           fr: "Passer à « Annulée » puis enregistrer annule toutes les places et rembourse intégralement chaque participant (courriel envoyé). Irréversible.",
-          en: "Saving as “Cancelled” cancels every seat and fully refunds each participant (email sent). Cannot be undone.",
+          en: "Saving as \"Cancelled\" cancels every seat and fully refunds each participant (email sent). Cannot be undone.",
+          es: "Guardar como «Cancelada» anula todas las plazas y reembolsa a cada participante (se envía correo). Irreversible.",
         },
+        components: { Cell: "/admin/cells/StatusPillCell#StatusPillCell" },
       },
       options: [
-        { value: "scheduled", label: { fr: "Planifiée", en: "Scheduled" } },
-        { value: "cancelled", label: { fr: "Annulée", en: "Cancelled" } },
-        { value: "completed", label: { fr: "Terminée", en: "Completed" } },
+        { value: "scheduled", label: { fr: "Planifiée",  en: "Scheduled", es: "Programada" } },
+        { value: "cancelled", label: { fr: "Annulée",    en: "Cancelled", es: "Cancelada"  } },
+        { value: "completed", label: { fr: "Terminée",   en: "Completed", es: "Completada" } },
       ],
     },
-    { name: "notes", type: "textarea", localized: true, label: { fr: "Notes", en: "Notes" } },
+
+    /* ── Location — group displayed as compact collapsible row ────── */
     {
-      // UI-only (no DB column). Attendee list + CSV export, rendered by W2-09.
+      name: "location",
+      type: "group",
+      label: { fr: "Lieu", en: "Location", es: "Lugar" },
+      admin: {
+        description: {
+          en: "Venue details shown to participants in confirmation emails and on the course page.",
+          es: "Datos del lugar que se muestran a los participantes en los correos de confirmación y en la página del curso.",
+        },
+      },
+      fields: [
+        {
+          name: "name",
+          type: "text",
+          localized: true,
+          label: { fr: "Nom du lieu", en: "Venue name", es: "Nombre del lugar" },
+        },
+        {
+          name: "address",
+          type: "text",
+          label: { fr: "Adresse", en: "Address", es: "Dirección" },
+        },
+        {
+          name: "city",
+          type: "text",
+          label: { fr: "Ville", en: "City", es: "Ciudad" },
+        },
+        {
+          name: "postalCode",
+          type: "text",
+          label: { fr: "Code postal", en: "Postal code", es: "Código postal" },
+        },
+        {
+          name: "mapsUrl",
+          type: "text",
+          label: { fr: "Lien Google Maps", en: "Google Maps link", es: "Enlace Google Maps" },
+          admin: {
+            description: {
+              en: "Full Google Maps URL for the venue.",
+              es: "URL completa de Google Maps para el lugar.",
+            },
+          },
+        },
+      ],
+    },
+
+    /* ── Optional overrides ───────────────────────────────────────── */
+    {
+      name: "level",
+      type: "select",
+      label: { fr: "Niveau (remplace celui du cours)", en: "Level (overrides course)", es: "Nivel (sobreescribe el del curso)" },
+      options: [
+        { value: "beginner",     label: { fr: "Débutant",      en: "Beginner",     es: "Principiante"  } },
+        { value: "intermediate", label: { fr: "Intermédiaire", en: "Intermediate", es: "Intermedio"    } },
+        { value: "advanced",     label: { fr: "Avancé",        en: "Advanced",     es: "Avanzado"      } },
+      ],
+    },
+    {
+      name: "notes",
+      type: "textarea",
+      localized: true,
+      label: { fr: "Notes", en: "Notes", es: "Notas" },
+      admin: {
+        description: {
+          en: "Internal notes for this session. Not visible to participants.",
+          es: "Notas internas de esta sesión. No las ven los participantes.",
+        },
+      },
+    },
+
+    /* ── Participants (UI-only, no DB column — W2-09) ─────────────── */
+    {
       name: "participants",
       type: "ui",
       admin: { components: { Field: "/admin/SessionAttendees#SessionAttendees" } },

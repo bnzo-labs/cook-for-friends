@@ -40,6 +40,10 @@ export const priceFromDollars: CollectionBeforeValidateHook = ({ data, originalD
 /**
  * `courses` — CONTRACT §3.1. Drafts enabled. Stripe fields are written only by
  * the commerce sync job (W2-01), so they are read-only in the admin.
+ *
+ * W4-22: edit view reorganised into 5 unnamed tabs (no data-shape change).
+ *        Stripe product/price/error fields hidden; replaced by StripeSyncBadge UI field.
+ *        Labels simplified (ES + EN).
  */
 export const Courses: CollectionConfig = {
   slug: "courses",
@@ -49,8 +53,12 @@ export const Courses: CollectionConfig = {
   },
   admin: {
     useAsTitle: "title",
-    defaultColumns: ["title", "format", "priceDollars", "status", "stripeSyncStatus"],
+    defaultColumns: ["title", "format", "priceDollars", "status"],
     group: catalogGroup,
+    components: {
+      beforeList: ["/admin/ListHeader#ListHeader"],
+      afterList: ["/admin/EmptyState#EmptyState"],
+    },
   },
   versions: { drafts: true },
   hooks: { beforeValidate: [priceFromDollars], afterChange: [enqueueStripeSync] },
@@ -63,129 +71,250 @@ export const Courses: CollectionConfig = {
     readVersions: isStaffOrAdmin,
   },
   fields: [
-    { name: "title", type: "text", required: true, localized: true, label: { fr: "Titre", en: "Title" } },
-    {
-      name: "slug",
-      type: "text",
-      required: true,
-      localized: true,
-      unique: true,
-      index: true,
-      label: { fr: "Adresse (slug)", en: "Slug" },
-      admin: { description: { fr: "Fin de l’adresse de la page, ex. croissants-maison", en: "End of the page URL, e.g. homemade-croissants" } },
-    },
-    {
-      name: "format",
-      type: "select",
-      required: true,
-      label: { fr: "Format", en: "Format" },
-      options: [
-        { value: "in_person", label: { fr: "En personne", en: "In person" } },
-        { value: "online", label: { fr: "En ligne", en: "Online" } },
-      ],
-    },
-    { name: "summary", type: "textarea", localized: true, label: { fr: "Résumé", en: "Summary" } },
-    { name: "description", type: "richText", localized: true, label: { fr: "Description", en: "Description" } },
-    {
-      name: "level",
-      type: "select",
-      label: { fr: "Niveau", en: "Level" },
-      options: [
-        { value: "beginner", label: { fr: "Débutant", en: "Beginner" } },
-        { value: "intermediate", label: { fr: "Intermédiaire", en: "Intermediate" } },
-        { value: "advanced", label: { fr: "Avancé", en: "Advanced" } },
-      ],
-    },
-    {
-      name: "durationMinutes",
-      type: "number",
-      min: 0,
-      label: { fr: "Durée (minutes)", en: "Duration (minutes)" },
-      validate: (v: unknown) => validateInteger(0)(v),
-    },
-    // W4-07: stored in cents (Stripe, checkout); staff type dollars in `priceDollars`.
-    moneyField({
-      name: "price",
-      required: true,
-      label: { fr: "Prix (taxes en sus)", en: "Price (tax-exclusive)" },
-      // hidden (not conditional): the cents validator must still run on every write
-      admin: { hidden: true },
-    }),
-    dollarsField({
-      name: "priceDollars",
-      cents: "price",
-      required: true,
-      label: { fr: "Prix en dollars (taxes en sus)", en: "Price in dollars (tax-exclusive)" },
-      description: {
-        fr: "En dollars canadiens, avant taxes. Ex. : 45 ou 45,50. La TPS et la TVQ sont ajoutées au paiement.",
-        en: "In Canadian dollars, before tax. E.g. 45 or 45.50. GST and QST are added at checkout.",
-      },
-    }),
-    { name: "heroImage", type: "upload", relationTo: "media", label: { fr: "Image principale", en: "Hero image" } },
-    { name: "gallery", type: "upload", relationTo: "media", hasMany: true, label: { fr: "Galerie", en: "Gallery", es: "Galería" } },
-    {
-      name: "lessons",
-      type: "relationship",
-      relationTo: "lessons",
-      hasMany: true,
-      label: { fr: "Leçons (ordonnées)", en: "Lessons (ordered)" },
-      admin: { condition: (data) => data?.format === "online", isSortable: true },
-    },
-    { name: "materials", type: "relationship", relationTo: "materials", hasMany: true, label: { fr: "Matériel", en: "Materials", es: "Materiales" } },
+    /* ── Sidebar fields — rendered outside the main tabs ───────────────── */
     {
       name: "status",
       type: "select",
-      // Own Postgres enum: the default `enum_courses_status` collides with the
-      // drafts `_status` enum (draft|published only) and rejects 'archived'.
       enumName: "enum_courses_lifecycle_status",
       required: true,
       defaultValue: "draft",
       index: true,
-      label: { fr: "Statut", en: "Status" },
+      label: { fr: "Statut", en: "Status", es: "Estado" },
       options: [
-        { value: "draft", label: { fr: "Brouillon", en: "Draft" } },
-        { value: "published", label: { fr: "Publié", en: "Published" } },
-        { value: "archived", label: { fr: "Archivé", en: "Archived" } },
+        { value: "draft",     label: { fr: "Brouillon",  en: "Draft",      es: "Borrador"  } },
+        { value: "published", label: { fr: "Publié",     en: "Published",  es: "Publicado" } },
+        { value: "archived",  label: { fr: "Archivé",    en: "Archived",   es: "Archivado" } },
       ],
-      admin: { position: "sidebar" },
+      admin: { position: "sidebar", components: { Cell: "/admin/cells/StatusPillCell#StatusPillCell" } },
     },
+    /* Stripe fields — schema stays; hidden in admin; replaced by StripeSyncBadge for read-only display */
     {
       name: "stripeProductId",
       type: "text",
       index: true,
-      label: { fr: "Stripe : produit", en: "Stripe product" },
-      admin: { readOnly: true, position: "sidebar" },
+      label: { fr: "Stripe : produit", en: "Stripe product", es: "Stripe producto" },
+      admin: { hidden: true, position: "sidebar" },
     },
     {
       name: "stripePriceId",
       type: "text",
-      label: { fr: "Stripe : prix", en: "Stripe price" },
-      admin: { readOnly: true, position: "sidebar" },
+      label: { fr: "Stripe : prix", en: "Stripe price", es: "Stripe precio" },
+      admin: { hidden: true, position: "sidebar" },
     },
     {
       name: "stripeSyncStatus",
       type: "select",
       defaultValue: "pending",
-      label: { fr: "Synchronisation Stripe", en: "Stripe sync" },
+      label: { fr: "Synchronisation Stripe", en: "Stripe sync", es: "Sincronización Stripe" },
       options: [
-        { value: "pending", label: { fr: "En attente", en: "Pending" } },
-        { value: "synced", label: { fr: "Synchronisé", en: "Synced" } },
-        { value: "error", label: { fr: "Erreur", en: "Error" } },
+        { value: "pending", label: { fr: "En attente", en: "Pending",   es: "Pendiente"    } },
+        { value: "synced",  label: { fr: "Synchronisé", en: "Synced",   es: "Sincronizado" } },
+        { value: "error",   label: { fr: "Erreur",      en: "Error",    es: "Error"        } },
       ],
-      admin: { readOnly: true, position: "sidebar" },
+      admin: { hidden: true, position: "sidebar" },
     },
     {
       name: "stripeSyncError",
       type: "textarea",
-      label: { fr: "Erreur de synchronisation Stripe", en: "Stripe sync error" },
-      admin: { readOnly: true, position: "sidebar" },
+      label: { fr: "Erreur de synchronisation Stripe", en: "Stripe sync error", es: "Error de Stripe" },
+      admin: { hidden: true, position: "sidebar" },
     },
-    seoField,
+    /* Stripe sync badge — single visible sidebar widget replacing the three fields above */
     {
-      name: "certificateEnabled",
-      type: "checkbox",
-      defaultValue: false,
-      label: { fr: "Certificat de réussite", en: "Completion certificate" },
+      name: "stripeSyncBadge",
+      type: "ui",
+      admin: {
+        position: "sidebar",
+        components: { Field: "/admin/StripeSyncBadge#StripeSyncBadge" },
+      },
+    },
+
+    /* ── Main content tabs (unnamed = no data shape change) ────────────── */
+    {
+      type: "tabs",
+      tabs: [
+        /* ── Tab 1: Contenido ─────────────────────────────────────── */
+        {
+          label: { en: "Content", es: "Contenido" },
+          fields: [
+            {
+              name: "title",
+              type: "text",
+              required: true,
+              localized: true,
+              label: { fr: "Titre", en: "Title", es: "Título" },
+            },
+            {
+              name: "slug",
+              type: "text",
+              required: true,
+              localized: true,
+              unique: true,
+              index: true,
+              label: { fr: "URL", en: "URL", es: "URL" },
+              admin: {
+                description: {
+                  fr: "Fin de l'adresse de la page, ex. croissants-maison",
+                  en: "End of the page URL, e.g. homemade-croissants",
+                  es: "Final de la URL, ej. croissants-caseros",
+                },
+              },
+            },
+            {
+              name: "summary",
+              type: "textarea",
+              localized: true,
+              label: { fr: "Résumé", en: "Summary", es: "Resumen" },
+              admin: {
+                description: {
+                  en: "Short description shown in course cards and search results.",
+                  es: "Descripción corta que aparece en las tarjetas y resultados de búsqueda.",
+                },
+              },
+            },
+            {
+              name: "description",
+              type: "richText",
+              localized: true,
+              label: { fr: "Description", en: "Description", es: "Descripción" },
+            },
+          ],
+        },
+
+        /* ── Tab 2: Precio y formato ──────────────────────────────── */
+        {
+          label: { en: "Price & format", es: "Precio y formato" },
+          fields: [
+            {
+              name: "format",
+              type: "select",
+              required: true,
+              label: { fr: "Format", en: "Format", es: "Formato" },
+              options: [
+                { value: "in_person", label: { fr: "En personne", en: "In person",  es: "Presencial" } },
+                { value: "online",    label: { fr: "En ligne",    en: "Online",     es: "En línea"   } },
+              ],
+            },
+            {
+              name: "level",
+              type: "select",
+              label: { fr: "Niveau", en: "Level", es: "Nivel" },
+              options: [
+                { value: "beginner",     label: { fr: "Débutant",      en: "Beginner",     es: "Principiante"   } },
+                { value: "intermediate", label: { fr: "Intermédiaire", en: "Intermediate", es: "Intermedio"     } },
+                { value: "advanced",     label: { fr: "Avancé",        en: "Advanced",     es: "Avanzado"       } },
+              ],
+            },
+            {
+              name: "durationMinutes",
+              type: "number",
+              min: 0,
+              label: { fr: "Durée (minutes)", en: "Duration (min)", es: "Duración (min)" },
+              validate: (v: unknown) => validateInteger(0)(v),
+            },
+            /* price (cents) — hidden virtual; priceDollars is the editable field */
+            moneyField({
+              name: "price",
+              required: true,
+              label: { fr: "Prix (taxes en sus)", en: "Price (tax-exclusive)", es: "Precio (sin impuestos)" },
+              admin: { hidden: true },
+            }),
+            dollarsField({
+              name: "priceDollars",
+              cents: "price",
+              required: true,
+              label: { fr: "Precio", en: "Precio" },
+              description: {
+                fr: "En dollars canadiens, avant taxes. Ex. : 45 ou 45,50.",
+                en: "In Canadian dollars, before tax. E.g. 45 or 45.50.",
+              },
+            }),
+            {
+              name: "certificateEnabled",
+              type: "checkbox",
+              defaultValue: false,
+              label: {
+                fr: "Certificat de réussite",
+                en: "Completion certificate",
+                es: "Certificado de finalización",
+              },
+              admin: {
+                description: {
+                  en: "Issue a downloadable certificate when the student completes all lessons.",
+                  es: "Emitir certificado descargable al completar todas las lecciones.",
+                },
+              },
+            },
+          ],
+        },
+
+        /* ── Tab 3: Medios ────────────────────────────────────────── */
+        {
+          label: { en: "Media", es: "Medios" },
+          fields: [
+            {
+              name: "heroImage",
+              type: "upload",
+              relationTo: "media",
+              label: { fr: "Image principale", en: "Hero image", es: "Imagen principal" },
+              admin: {
+                description: {
+                  en: "Main course image shown at the top of the course page.",
+                  es: "Imagen principal del curso que aparece en la parte superior.",
+                },
+              },
+            },
+            {
+              name: "gallery",
+              type: "upload",
+              relationTo: "media",
+              hasMany: true,
+              label: { fr: "Galerie", en: "Gallery", es: "Galería" },
+            },
+          ],
+        },
+
+        /* ── Tab 4: Lecciones y materiales ────────────────────────── */
+        {
+          label: { en: "Lessons & materials", es: "Lecciones y materiales" },
+          fields: [
+            {
+              name: "lessons",
+              type: "relationship",
+              relationTo: "lessons",
+              hasMany: true,
+              label: { fr: "Leçons (ordonnées)", en: "Lessons (ordered)", es: "Lecciones (en orden)" },
+              admin: {
+                condition: (data) => data?.format === "online",
+                isSortable: true,
+                description: {
+                  en: "Visible only for online courses. Drag to reorder.",
+                  es: "Solo para cursos en línea. Arrastra para reordenar.",
+                },
+              },
+            },
+            {
+              name: "materials",
+              type: "relationship",
+              relationTo: "materials",
+              hasMany: true,
+              label: { fr: "Matériel", en: "Materials", es: "Materiales" },
+              admin: {
+                description: {
+                  en: "Downloadable files available to enrolled students.",
+                  es: "Archivos descargables disponibles para estudiantes inscritos.",
+                },
+              },
+            },
+          ],
+        },
+
+        /* ── Tab 5: SEO ───────────────────────────────────────────── */
+        {
+          label: { en: "SEO", es: "SEO" },
+          fields: [seoField],
+        },
+      ],
     },
   ],
 }

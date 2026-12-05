@@ -51,7 +51,7 @@ const fields: Field[] = [
     required: true,
     index: true,
     access: adminUpdateOnly,
-    label: { fr: "Participant", en: "Attendee" },
+    label: { fr: "Participant", en: "Attendee", es: "Participante" },
   },
   { name: "order", type: "relationship", relationTo: "orders", required: true, access: adminUpdateOnly, label: { fr: "Commande", en: "Order", es: "Pedido" } },
   {
@@ -62,15 +62,15 @@ const fields: Field[] = [
     min: 0,
     validate: (v: unknown) => validateInteger(0)(v),
     access: adminUpdateOnly,
-    label: { fr: "N° de place (0 = acheteur)", en: "Seat no. (0 = buyer)" },
+    label: { fr: "N° de place (0 = acheteur)", en: "Seat no. (0 = buyer)", es: "N° de plaza (0 = comprador)" },
   },
-  { name: "attendeeName", type: "text", access: adminUpdateOnly, label: { fr: "Nom du participant", en: "Attendee name" } },
+  { name: "attendeeName", type: "text", access: adminUpdateOnly, label: { fr: "Nom du participant", en: "Attendee name", es: "Nombre del participante" } },
   /**
    * This seat's share of `order.total` in cents (incl. tax and discount):
    * `floor(total / N)`, remainder cents on attendeeIndex 0; sum = order.total.
    * Basis for per-seat partial refund/credit (CONTRACT §3.4, D1).
    */
-  moneyField({ name: "seatAmount", access: moneyAccess, label: { fr: "Part payée pour cette place", en: "Seat amount" } }),
+  moneyField({ name: "seatAmount", access: moneyAccess, label: { fr: "Part payée pour cette place", en: "Seat amount", es: "Monto por plaza" } }),
   {
     name: "status",
     type: "select",
@@ -78,11 +78,11 @@ const fields: Field[] = [
     defaultValue: "confirmed",
     index: true,
     access: adminUpdateOnly,
-    label: { fr: "Statut", en: "Status" },
+    label: { fr: "Statut", en: "Status", es: "Estado" },
     options: [
-      { value: "confirmed", label: { fr: "Confirmée", en: "Confirmed" } },
-      { value: "cancelled", label: { fr: "Annulée", en: "Cancelled" } },
-      { value: "refunded", label: { fr: "Remboursée", en: "Refunded" } },
+      { value: "confirmed", label: { fr: "Confirmée", en: "Confirmed", es: "Confirmada" } },
+      { value: "cancelled", label: { fr: "Annulée", en: "Cancelled", es: "Anulada" } },
+      { value: "refunded", label: { fr: "Remboursée", en: "Refunded", es: "Reembolsada" } },
     ],
   },
   {
@@ -90,23 +90,23 @@ const fields: Field[] = [
     type: "select",
     required: true,
     defaultValue: "unknown",
-    label: { fr: "Présence", en: "Attendance" },
+    label: { fr: "Présence", en: "Attendance", es: "Asistencia" },
     options: [
-      { value: "unknown", label: { fr: "Inconnue", en: "Unknown" } },
-      { value: "present", label: { fr: "Présent", en: "Present" } },
-      { value: "absent", label: { fr: "Absent", en: "Absent" } },
+      { value: "unknown", label: { fr: "Inconnue", en: "Unknown", es: "Desconocida" } },
+      { value: "present", label: { fr: "Présent", en: "Present", es: "Presente" } },
+      { value: "absent", label: { fr: "Absent", en: "Absent", es: "Ausente" } },
     ],
   },
-  { name: "cancelledAt", type: "date", access: adminUpdateOnly, label: { fr: "Annulée le", en: "Cancelled at" } },
+  { name: "cancelledAt", type: "date", access: adminUpdateOnly, label: { fr: "Annulée le", en: "Cancelled at", es: "Anulada el" } },
   {
     name: "cancellationOutcome",
     type: "select",
     access: adminUpdateOnly,
-    label: { fr: "Résultat de l’annulation", en: "Cancellation outcome" },
+    label: { fr: "Résultat de l’annulation", en: "Cancellation outcome", es: "Resultado de la anulación" },
     options: [
-      { value: "refund", label: { fr: "Remboursement", en: "Refund" } },
-      { value: "credit", label: { fr: "Crédit", en: "Credit" } },
-      { value: "none", label: { fr: "Aucun", en: "None" } },
+      { value: "refund", label: { fr: "Remboursement", en: "Refund", es: "Reembolso" } },
+      { value: "credit", label: { fr: "Crédit", en: "Credit", es: "Crédito" } },
+      { value: "none", label: { fr: "Aucun", en: "None", es: "Ninguno" } },
     ],
   },
   /**
@@ -124,7 +124,7 @@ const fields: Field[] = [
     // W4-07: UI-only (no DB column). Staff "Annuler la place" with preview (policy / full refund).
     name: "staffCancel",
     type: "ui",
-    label: { fr: "Annuler la place", en: "Cancel seat" },
+    label: { fr: "Annuler la place", en: "Cancel seat", es: "Anular plaza" },
     admin: { components: { Field: "/admin/CancelSeat#CancelSeatField" } },
   },
 ]
