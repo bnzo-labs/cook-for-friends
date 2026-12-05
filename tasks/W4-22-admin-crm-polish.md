@@ -1,6 +1,7 @@
 # W4-22 — Admin CRM-grade polish (polish wave 1)
 
-**Status:** in-progress
+**Status:** complete
+**PR:** https://github.com/bnzo-labs/cook-for-friends/pull/58
 **Wave:** 4 (polish)
 **Agent:** frontend-architect
 **Branch:** w4-22-admin-crm-polish · worktree `/Users/erick/work/cff-w4-22`
