@@ -44,26 +44,26 @@ export const Customers: CollectionConfig = {
       required: true,
       unique: true,
       index: true,
-      label: { fr: "Courriel", en: "Email" },
+      label: { fr: "Courriel", en: "Email", es: "Correo" },
       // MVP: customers cannot change their email.
       access: { update: isStaffField },
     },
-    { name: "firstName", type: "text", label: { fr: "Prénom", en: "First name" } },
-    { name: "lastName", type: "text", label: { fr: "Nom", en: "Last name" } },
-    { name: "phone", type: "text", label: { fr: "Téléphone", en: "Phone" } },
+    { name: "firstName", type: "text", label: { fr: "Prénom", en: "First name", es: "Nombre" } },
+    { name: "lastName", type: "text", label: { fr: "Nom", en: "Last name", es: "Apellido" } },
+    { name: "phone", type: "text", label: { fr: "Téléphone", en: "Phone", es: "Teléfono" } },
     {
       name: "preferredLocale",
       type: "select",
       required: true,
       defaultValue: defaultLocale,
-      label: { fr: "Langue préférée", en: "Preferred language" },
+      label: { fr: "Langue préférée", en: "Preferred language", es: "Idioma preferido" },
       options: locales.map((l) => ({ value: l, label: l === "fr" ? "Français" : "English" })),
     },
     {
       name: "stripeCustomerId",
       type: "text",
       index: true,
-      label: { fr: "ID client Stripe", en: "Stripe customer ID" },
+      label: { fr: "ID client Stripe", en: "Stripe customer ID", es: "ID cliente Stripe" },
       admin: { readOnly: true },
       access: { update: isStaffField },
     },
@@ -71,7 +71,7 @@ export const Customers: CollectionConfig = {
       name: "marketingConsent",
       type: "checkbox",
       defaultValue: false,
-      label: { fr: "Consentement marketing (Loi 25)", en: "Marketing consent (Law 25)" },
+      label: { fr: "Consentement marketing (Loi 25)", en: "Marketing consent (Law 25)", es: "Consentimiento de marketing" },
     },
     {
       // Revocable sessions (CCR 2026-10-18). Carried in the JWT (`saveToJWT`);
@@ -88,7 +88,7 @@ export const Customers: CollectionConfig = {
     {
       name: "dietaryNotes",
       type: "textarea",
-      label: { fr: "Notes alimentaires", en: "Dietary notes" },
+      label: { fr: "Notes alimentaires", en: "Dietary notes", es: "Notas alimentarias" },
     },
   ],
 }

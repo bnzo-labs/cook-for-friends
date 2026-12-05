@@ -110,9 +110,9 @@ type DollarsFieldOpts = {
   name: string
   /** The cents field this mirrors. */
   cents: string
-  label: { fr: string; en: string }
+  label: { fr: string; en: string; es?: string }
   required?: boolean
-  description?: { fr: string; en: string }
+  description?: { fr: string; en: string; es?: string }
   /** Show (and read) the mirror only when this holds for the sibling data. */
   when?: (sibling: Row) => boolean
 }

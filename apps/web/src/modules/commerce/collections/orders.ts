@@ -20,6 +20,10 @@ export const Orders: CollectionConfig = {
     useAsTitle: "number",
     defaultColumns: ["number", "email", "status", "total", "paidAt"],
     group: salesGroup,
+    components: {
+      beforeList: ["/admin/ListHeader#ListHeader"],
+      afterList: ["/admin/EmptyState#EmptyState"],
+    },
   },
   access: {
     read: ownsDocument("customer"),

@@ -535,29 +535,101 @@ input[type="checkbox"] {
   flex-shrink: 0 !important;
 }
 
-/* ── 8. Muffi empty state ────────────────────────────────────────── */
-.table__no-results,
-[class*="no-results"],
-.cell-collection-list__no-results {
-  display: flex !important;
-  flex-direction: column !important;
-  align-items: center !important;
-  gap: 12px !important;
-  padding: 48px 24px !important;
-  text-align: center !important;
-  font-family: "Nunito", sans-serif !important;
-  color: var(--cff-muted) !important;
-  font-size: 14px !important;
+/* ── 8. Muffi empty state (component: /admin/EmptyState) ─────────── */
+.cff-empty-state {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 12px;
+  padding: 48px 24px;
+  text-align: center;
+  font-family: "Nunito", sans-serif;
+  color: var(--cff-muted);
+  font-size: 14px;
+}
+.cff-empty-state__img {
+  opacity: 0.85;
+  width: 80px;
+  height: 80px;
+  object-fit: contain;
+}
+.cff-empty-state__copy {
+  margin: 0;
+  font-weight: 600;
+  font-size: 16px;
+  color: var(--theme-elevation-800);
+}
+.cff-empty-state__hint {
+  margin: 0;
+  font-size: 13px;
 }
 
-.table__no-results::before,
-[class*="no-results"]::before {
-  content: "" !important;
-  display: block !important;
-  width: 120px !important;
-  height: 120px !important;
-  background: url("/admin/muffi-sleeping.webp") center/contain no-repeat !important;
-  opacity: 0.9 !important;
+/* ── 8b. List header (component: /admin/ListHeader) ─────────────── */
+.cff-list-header {
+  padding: 24px 0 16px;
+}
+.cff-list-header__top {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  margin-bottom: 14px;
+  flex-wrap: wrap;
+}
+.cff-list-header__title-row {
+  display: flex;
+  align-items: baseline;
+  gap: 12px;
+}
+.cff-list-header__title {
+  margin: 0;
+  font-family: "Fredoka", sans-serif;
+  font-size: 28px;
+  font-weight: 600;
+  color: var(--cff-ink);
+  line-height: 1.1;
+}
+.cff-list-header__count {
+  font-size: 14px;
+  color: var(--cff-muted);
+  font-family: "Nunito", sans-serif;
+}
+.cff-list-header__cta {
+  white-space: nowrap;
+}
+.cff-filter-pills {
+  display: flex;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+.cff-filter-pill {
+  padding: 4px 14px;
+  border-radius: 100px;
+  border: 1px solid var(--cff-border);
+  background: transparent;
+  font-family: "Nunito", sans-serif;
+  font-size: 13px;
+  font-weight: 500;
+  color: var(--cff-muted);
+  cursor: pointer;
+  transition: all 0.15s ease;
+}
+.cff-filter-pill:hover {
+  border-color: var(--cff-purple);
+  color: var(--cff-purple);
+  background: color-mix(in srgb, var(--cff-purple) 8%, transparent);
+}
+.cff-filter-pill--active {
+  background: var(--cff-purple);
+  border-color: var(--cff-purple);
+  color: #fff;
+}
+.cff-filter-pill--active:hover {
+  background: var(--cff-purple);
+  color: #fff;
+}
+@media (prefers-reduced-motion: reduce) {
+  .cff-filter-pill { transition: none; }
 }
 
 /* ── 9. Motion — row hover, focus rings, transitions ───────────── */

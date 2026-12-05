@@ -89,6 +89,10 @@ export const Sessions: CollectionConfig = {
     useAsTitle: "startsAt",
     defaultColumns: ["course", "startsAt", "capacity", "status"],
     group: catalogGroup,
+    components: {
+      beforeList: ["/admin/ListHeader#ListHeader"],
+      afterList: ["/admin/EmptyState#EmptyState"],
+    },
   },
   access: {
     // Public: only sessions whose course is published.

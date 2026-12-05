@@ -30,9 +30,9 @@ export const Pages: CollectionConfig = {
     readVersions: isStaffOrAdmin,
   },
   fields: [
-    { name: "title", type: "text", required: true, localized: true, label: { fr: "Titre", en: "Title" } },
+    { name: "title", type: "text", required: true, localized: true, label: { fr: "Titre", en: "Title", es: "Título" } },
     { name: "slug", type: "text", required: true, localized: true, index: true },
-    { name: "layout", type: "blocks", blocks: pageBlocks, label: { fr: "Mise en page", en: "Layout" } },
+    { name: "layout", type: "blocks", blocks: pageBlocks, label: { fr: "Mise en page", en: "Layout", es: "Diseño" } },
     seoField,
   ],
 }

@@ -55,6 +55,10 @@ export const Courses: CollectionConfig = {
     useAsTitle: "title",
     defaultColumns: ["title", "format", "priceDollars", "status"],
     group: catalogGroup,
+    components: {
+      beforeList: ["/admin/ListHeader#ListHeader"],
+      afterList: ["/admin/EmptyState#EmptyState"],
+    },
   },
   versions: { drafts: true },
   hooks: { beforeValidate: [priceFromDollars], afterChange: [enqueueStripeSync] },
