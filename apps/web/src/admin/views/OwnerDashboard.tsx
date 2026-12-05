@@ -91,12 +91,38 @@ function KPICard({
   value,
   sub,
   accent,
+  delta,
 }: {
   title: string
   value: string
   sub: string
   accent?: string
+  /** Delta vs prior period (0–1 fraction, e.g. 0.12 = +12%). null = no data. */
+  delta?: number | null
 }) {
+  const deltaEl = (() => {
+    if (delta === null || delta === undefined) return null
+    if (delta === 0) return null
+    const up = delta > 0
+    const pct = Math.abs(Math.round(delta * 100))
+    return (
+      <span
+        style={{
+          fontFamily: '"Nunito", sans-serif',
+          fontSize: "11px",
+          fontWeight: 700,
+          color: up ? "#155724" : "#721c24",
+          background: up ? "#d4edda" : "#fce8e8",
+          borderRadius: "9999px",
+          padding: "1px 8px",
+          alignSelf: "flex-start",
+        }}
+      >
+        {up ? "+" : "-"}{pct}%
+      </span>
+    )
+  })()
+
   return (
     <div
       style={{
@@ -109,6 +135,7 @@ function KPICard({
     >
       <span style={labelStyle}>{title}</span>
       <span style={bigNumber}>{value}</span>
+      {deltaEl}
       <span style={{ fontFamily: '"Nunito", sans-serif', fontSize: "13px", color: "#7a6585" }}>
         {sub}
       </span>
@@ -116,115 +143,83 @@ function KPICard({
   )
 }
 
-function FillBar({ percent }: { percent: number }) {
-  const color =
-    percent >= 100 ? "#28a745" : percent >= 50 ? "#9d24b2" : "#f8aa40"
-  return (
-    <div
-      style={{
-        height: "6px",
-        background: "#f2d6f8",
-        borderRadius: "3px",
-        overflow: "hidden",
-        width: "100%",
-        marginTop: "4px",
-      }}
-    >
-      <div
-        style={{
-          height: "100%",
-          width: `${Math.min(100, percent)}%`,
-          background: color,
-          borderRadius: "3px",
-        }}
-      />
-    </div>
-  )
-}
 
+/** Compact one-line session row — no progress bar (W4-22 item 10). */
 function SessionRow({
   s,
   soldOutLabel,
   lowFillLabel,
-  seatsLabel,
   formatDate,
 }: {
   s: UpcomingSession
   soldOutLabel: string
   lowFillLabel: string
-  seatsLabel: string
   formatDate: (iso: string) => string
 }) {
+  const seatsPillColor = s.isSoldOut
+    ? { bg: "#d4edda", fg: "#155724" }
+    : s.isLowFill
+      ? { bg: "#fff3cd", fg: "#7a4800" }
+      : { bg: "#e8d8f2", fg: "#7a6585" }
+
+  const seatsLabel = s.isSoldOut
+    ? soldOutLabel
+    : s.isLowFill
+      ? lowFillLabel
+      : `${s.confirmed}/${s.capacity}`
+
   return (
     <div
       style={{
         display: "flex",
-        flexDirection: "column",
-        gap: "6px",
-        padding: "12px 0",
+        justifyContent: "space-between",
+        alignItems: "center",
+        gap: "8px",
+        padding: "10px 0",
         borderBottom: "1px solid #f2e8fa",
       }}
     >
-      <div style={{ display: "flex", justifyContent: "space-between", alignItems: "flex-start" }}>
-        <div>
-          <div
-            style={{
-              fontFamily: '"Nunito", sans-serif',
-              fontWeight: 600,
-              fontSize: "14px",
-              color: "#1a0d24",
-            }}
-          >
-            {s.courseTitle}
-          </div>
-          <div style={{ fontFamily: '"Nunito", sans-serif', fontSize: "12px", color: "#7a6585" }}>
-            {formatDate(s.startsAt)}
-          </div>
-        </div>
-        <div style={{ display: "flex", gap: "6px", alignItems: "center" }}>
-          {s.isSoldOut && (
-            <span
-              style={{
-                background: "#d4edda",
-                color: "#155724",
-                borderRadius: "9999px",
-                padding: "2px 10px",
-                fontSize: "11px",
-                fontWeight: 700,
-                fontFamily: '"Nunito", sans-serif',
-              }}
-            >
-              {soldOutLabel}
-            </span>
-          )}
-          {s.isLowFill && !s.isSoldOut && (
-            <span
-              style={{
-                background: "#fff3cd",
-                color: "#7a4800",
-                borderRadius: "9999px",
-                padding: "2px 10px",
-                fontSize: "11px",
-                fontWeight: 700,
-                fontFamily: '"Nunito", sans-serif',
-              }}
-            >
-              {lowFillLabel}
-            </span>
-          )}
-          <span
-            style={{
-              fontFamily: '"Nunito", sans-serif',
-              fontSize: "12px",
-              color: "#7a6585",
-              whiteSpace: "nowrap",
-            }}
-          >
-            {s.confirmed}/{s.capacity} {seatsLabel}
-          </span>
-        </div>
+      <div
+        style={{
+          fontFamily: '"Nunito", sans-serif',
+          fontWeight: 600,
+          fontSize: "13px",
+          color: "#1a0d24",
+          flex: 1,
+          minWidth: 0,
+          whiteSpace: "nowrap",
+          overflow: "hidden",
+          textOverflow: "ellipsis",
+        }}
+      >
+        {s.courseTitle}
       </div>
-      <FillBar percent={s.fillPercent} />
+      <div
+        style={{
+          fontFamily: '"Nunito", sans-serif',
+          fontSize: "12px",
+          color: "#7a6585",
+          whiteSpace: "nowrap",
+          flexShrink: 0,
+        }}
+      >
+        {formatDate(s.startsAt)}
+      </div>
+      <span
+        style={{
+          background: seatsPillColor.bg,
+          color: seatsPillColor.fg,
+          borderRadius: "9999px",
+          padding: "2px 8px",
+          fontSize: "11px",
+          fontWeight: 700,
+          fontFamily: '"Nunito", sans-serif',
+          whiteSpace: "nowrap",
+          flexShrink: 0,
+        }}
+      >
+        {seatsLabel}
+      </span>
     </div>
   )
 }
@@ -408,7 +403,7 @@ export async function OwnerDashboard(props: DashboardProps) {
     : t("Hola", "Hello")
 
   let sessions: UpcomingSession[] = []
-  let revenue: RevenueStats = { weekTotal: 0, monthTotal: 0, weekOrders: 0, monthOrders: 0 }
+  let revenue: RevenueStats = { weekTotal: 0, monthTotal: 0, weekOrders: 0, monthOrders: 0, prevWeekTotal: 0, prevMonthTotal: 0 }
   let orders: OrderRow[] = []
   let attention: NeedsAttentionItem[] = []
   let error: string | null = null
@@ -450,6 +445,16 @@ export async function OwnerDashboard(props: DashboardProps) {
     lang === "en"
       ? `${soldOutCount} sold out`
       : `${soldOutCount} completa${soldOutCount !== 1 ? "s" : ""}`
+
+  /** Delta fraction vs prior period. null when prior period had no revenue. */
+  const weekDelta =
+    revenue.prevWeekTotal > 0
+      ? (revenue.weekTotal - revenue.prevWeekTotal) / revenue.prevWeekTotal
+      : null
+  const monthDelta =
+    revenue.prevMonthTotal > 0
+      ? (revenue.monthTotal - revenue.prevMonthTotal) / revenue.prevMonthTotal
+      : null
 
   return (
     <div
@@ -586,12 +591,14 @@ export async function OwnerDashboard(props: DashboardProps) {
           value={formatMoney(revenue.weekTotal)}
           sub={orderLabel(revenue.weekOrders)}
           accent="#9d24b2"
+          delta={weekDelta}
         />
         <KPICard
           title={t("Ingresos este mes", "Revenue this month")}
           value={formatMoney(revenue.monthTotal)}
           sub={orderLabel(revenue.monthOrders)}
           accent="#f8aa40"
+          delta={monthDelta}
         />
         <KPICard
           title={t("Próximas sesiones (7d)", "Upcoming sessions (7d)")}
@@ -671,7 +678,6 @@ export async function OwnerDashboard(props: DashboardProps) {
                 s={s}
                 soldOutLabel={t("Completo", "Full")}
                 lowFillLabel={t("Pocos inscritos", "Low enrollment")}
-                seatsLabel={t("lugares", "seats")}
                 formatDate={formatDate}
               />
             ))
