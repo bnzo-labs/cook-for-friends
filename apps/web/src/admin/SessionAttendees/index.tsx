@@ -61,7 +61,7 @@ const stat = { border: "1px solid var(--theme-elevation-150)", borderRadius: 4, 
 function getInitials(firstName?: string | null, lastName?: string | null, email?: string | null): string {
   const f = firstName?.trim()
   const l = lastName?.trim()
-  if (f && l) return (f[0] + l[0]).toUpperCase()
+  if (f && l) return (f.charAt(0) + l.charAt(0)).toUpperCase()
   if (f) return f.slice(0, 2).toUpperCase()
   if (l) return l.slice(0, 2).toUpperCase()
   if (email) return email.slice(0, 2).toUpperCase()

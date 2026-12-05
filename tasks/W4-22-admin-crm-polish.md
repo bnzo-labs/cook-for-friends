@@ -1,6 +1,6 @@
 # W4-22 — Admin CRM-grade polish (polish wave 1)
 
-**Status:** complete
+**Status:** complete — review fixes pushed, CI run 47526252883 in progress
 **PR:** https://github.com/bnzo-labs/cook-for-friends/pull/58
 **Wave:** 4 (polish)
 **Agent:** frontend-architect
