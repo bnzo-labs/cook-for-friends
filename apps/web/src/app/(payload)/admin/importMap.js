@@ -32,6 +32,11 @@ import { Logo as Logo_e7bd77da3186b43b37d9ef658548455c } from '@/admin/Logo'
 import { OwnerDashboard as OwnerDashboard_1cbf7497b29bd2253c11ac80e60568e1 } from '@/admin/views/OwnerDashboard'
 import { CollectionCards as CollectionCards_f9c02e79a4aed9a3924487c0cd4cafb1 } from '@payloadcms/next/rsc'
 import { S3ClientUploadHandler as S3ClientUploadHandler_f97aa6c64367fa259c5bc0567239ef24 } from '@payloadcms/storage-s3/client'
+import { StripeSyncBadge as StripeSyncBadge_w422 } from '../../../admin/StripeSyncBadge'
+import { SessionDocTitle as SessionDocTitle_w422 } from '../../../admin/SessionDocTitle'
+import { StatusPillCell as StatusPillCell_w422 } from '../../../admin/cells/StatusPillCell'
+import { DateCell as DateCell_w422 } from '../../../admin/cells/DateCell'
+import { SeatsMiniBarCell as SeatsMiniBarCell_w422 } from '../../../admin/cells/SeatsMiniBarCell'
 
 /** @type import('payload').ImportMap */
 export const importMap = {
@@ -68,5 +73,10 @@ export const importMap = {
   "@/admin/Logo#Logo": Logo_e7bd77da3186b43b37d9ef658548455c,
   "@/admin/views/OwnerDashboard#OwnerDashboard": OwnerDashboard_1cbf7497b29bd2253c11ac80e60568e1,
   "@payloadcms/next/rsc#CollectionCards": CollectionCards_f9c02e79a4aed9a3924487c0cd4cafb1,
-  "@payloadcms/storage-s3/client#S3ClientUploadHandler": S3ClientUploadHandler_f97aa6c64367fa259c5bc0567239ef24
+  "@payloadcms/storage-s3/client#S3ClientUploadHandler": S3ClientUploadHandler_f97aa6c64367fa259c5bc0567239ef24,
+  "/admin/StripeSyncBadge#StripeSyncBadge": StripeSyncBadge_w422,
+  "/admin/SessionDocTitle#SessionDocTitle": SessionDocTitle_w422,
+  "/admin/cells/StatusPillCell#StatusPillCell": StatusPillCell_w422,
+  "/admin/cells/DateCell#DateCell": DateCell_w422,
+  "/admin/cells/SeatsMiniBarCell#SeatsMiniBarCell": SeatsMiniBarCell_w422
 }
