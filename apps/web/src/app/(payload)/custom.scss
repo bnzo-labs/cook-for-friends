@@ -475,3 +475,157 @@ input[type="checkbox"] {
     transition: none !important;
   }
 }
+
+/* ═══════════════════════════════════════════════════════════════════════
+   W4-22 — CRM-GRADE POLISH
+   ═══════════════════════════════════════════════════════════════════════ */
+
+/* ── 1. Hide stock Payload collection-card grid on the dashboard ─── */
+/* OwnerDashboard is beforeDashboard; stock grid renders after. Hide it
+   so the dashboard shows the custom view only. */
+.dashboard .collections {
+  display: none !important;
+}
+
+/* ── 4. Persistent sidebar ≥1024px Hub-style ────────────────────── */
+@media (min-width: 1024px) {
+  .template-default .nav {
+    transform: none !important;
+    left: 0 !important;
+    display: flex !important;
+    visibility: visible !important;
+  }
+
+  .nav .nav__header {
+    display: block !important;
+  }
+}
+
+/* ── 5. Hub-style list header ───────────────────────────────────── */
+.collection-list__header {
+  display: flex !important;
+  align-items: center !important;
+  justify-content: space-between !important;
+  gap: 16px !important;
+  flex-wrap: wrap !important;
+  padding-bottom: 20px !important;
+  border-bottom: 1.5px solid var(--cff-border) !important;
+  margin-bottom: 20px !important;
+}
+
+.collection-list__header h1 {
+  font-family: "Fredoka", system-ui, sans-serif !important;
+  font-size: 28px !important;
+  font-weight: 600 !important;
+  letter-spacing: -0.02em !important;
+  color: var(--cff-ink) !important;
+  margin: 0 !important;
+}
+
+.collection-list__header .collection-list__subheader {
+  font-family: "Nunito", sans-serif !important;
+  font-size: 13px !important;
+  color: var(--cff-muted) !important;
+  font-weight: 600 !important;
+}
+
+.collection-list__header .btn--style-primary {
+  font-size: 14px !important;
+  padding: 10px 20px !important;
+  flex-shrink: 0 !important;
+}
+
+/* ── 8. Muffi empty state ────────────────────────────────────────── */
+.table__no-results,
+[class*="no-results"],
+.cell-collection-list__no-results {
+  display: flex !important;
+  flex-direction: column !important;
+  align-items: center !important;
+  gap: 12px !important;
+  padding: 48px 24px !important;
+  text-align: center !important;
+  font-family: "Nunito", sans-serif !important;
+  color: var(--cff-muted) !important;
+  font-size: 14px !important;
+}
+
+.table__no-results::before,
+[class*="no-results"]::before {
+  content: "" !important;
+  display: block !important;
+  width: 120px !important;
+  height: 120px !important;
+  background: url("/admin/muffi-sleeping.webp") center/contain no-repeat !important;
+  opacity: 0.9 !important;
+}
+
+/* ── 9. Motion — row hover, focus rings, transitions ───────────── */
+.table-wrap tbody tr {
+  transition: background 0.12s ease, box-shadow 0.12s ease !important;
+}
+.table-wrap tbody tr:hover {
+  background: color-mix(in srgb, var(--cff-purple) 5%, transparent) !important;
+}
+
+.payload-toast,
+[class*="toast"] {
+  font-family: "Nunito", sans-serif !important;
+  font-size: 14px !important;
+  border-radius: 10px !important;
+}
+
+/* ── 10. Dashboard skeleton shimmer ─────────────────────────────── */
+.cff-skeleton {
+  background: linear-gradient(
+    90deg,
+    var(--cff-border) 25%,
+    color-mix(in srgb, var(--cff-purple) 15%, var(--cff-border)) 50%,
+    var(--cff-border) 75%
+  );
+  background-size: 200% 100%;
+  animation: cff-shimmer 1.4s ease infinite;
+  border-radius: 8px;
+}
+
+@keyframes cff-shimmer {
+  0%   { background-position: -200% 0; }
+  100% { background-position:  200% 0; }
+}
+
+/* ── 11. Foundation — heading scale + 8pt field rhythm ──────────── */
+.doc-header {
+  padding-bottom: 16px !important;
+  border-bottom: 1.5px solid var(--cff-border) !important;
+  margin-bottom: 24px !important;
+}
+
+.field-label {
+  margin-bottom: 4px !important;
+}
+
+.field-type {
+  margin-bottom: 16px !important;
+}
+
+.nav svg,
+.nav__link svg {
+  stroke-width: 1.75 !important;
+}
+
+/* ── W4-22 Responsive additions ─────────────────────────────────── */
+@media (max-width: 768px) {
+  .collection-list__header {
+    flex-direction: column !important;
+    align-items: flex-start !important;
+  }
+}
+
+/* ── W4-22 Reduced motion additions ─────────────────────────────── */
+@media (prefers-reduced-motion: reduce) {
+  .table-wrap tbody tr,
+  .cff-skeleton {
+    transition: none !important;
+    animation: none !important;
+  }
+}
