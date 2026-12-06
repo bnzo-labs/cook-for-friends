@@ -108,13 +108,120 @@ export const onlineCourses: OnlineSeed[] = [
   },
 ]
 
-export const productSeed = {
-  slug: { fr: "coffret-biscuits", en: "cookie-box" },
-  title: { fr: "Coffret de biscuits", en: "Cookie box" },
-  description: { fr: "Douze biscuits artisanaux, faits à la main.", en: "Twelve handmade artisan cookies." },
-  priceDisplay: { fr: "À partir de 30 $", en: "From $30" },
-  externalUrl: "https://shop.example.com/cookie-box",
+export type ProductSeed = {
+  slug: Localized
+  title: Localized
+  description: Localized
+  tagline: Localized
+  priceDisplay: Localized
+  /** Cents. */
+  priceFrom: number
+  category: "cake" | "dessert"
+  /** FR slug of the course that teaches the technique, if any. */
+  techniqueCourseSlug: string | null
+  sortOrder: number
+  externalUrl: string
 }
+
+/** Mock catalogue for the W5 storefront prototype. Fictional prices and links. */
+export const productsSeed: ProductSeed[] = [
+  {
+    slug: { fr: "gateau-anniversaire-signature", en: "signature-birthday-cake" },
+    title: { fr: "Gâteau d'anniversaire signature", en: "Signature birthday cake" },
+    description: { fr: "Trois étages de génoise, crème au beurre meringuée, message personnalisé.", en: "Three layers of sponge, meringue buttercream, personal message." },
+    tagline: { fr: "Vanille · framboise · crème au beurre", en: "Vanilla · raspberry · buttercream" },
+    priceDisplay: { fr: "À partir de 95 $", en: "From $95" },
+    priceFrom: 9500,
+    category: "cake",
+    techniqueCourseSlug: "gateaux-de-fete",
+    sortOrder: 1,
+    externalUrl: "https://shop.example.com/signature-birthday-cake",
+  },
+  {
+    slug: { fr: "gateau-fleuri", en: "buttercream-flower-cake" },
+    title: { fr: "Gâteau fleuri", en: "Buttercream flower cake" },
+    description: { fr: "Fleurs pochées à la main en crème au beurre, couleurs au choix.", en: "Hand-piped buttercream flowers in your colours." },
+    tagline: { fr: "Chocolat · noisette · fleurs pochées", en: "Chocolate · hazelnut · piped flowers" },
+    priceDisplay: { fr: "À partir de 140 $", en: "From $140" },
+    priceFrom: 14000,
+    category: "cake",
+    techniqueCourseSlug: "gateaux-de-fete",
+    sortOrder: 2,
+    externalUrl: "https://shop.example.com/buttercream-flower-cake",
+  },
+  {
+    slug: { fr: "piece-montee-etages", en: "tiered-celebration-cake" },
+    title: { fr: "Gâteau à étages", en: "Tiered celebration cake" },
+    description: { fr: "Pour mariages et grandes fêtes, de 40 à 120 parts.", en: "For weddings and big parties, 40 to 120 portions." },
+    tagline: { fr: "Pistache · griotte · fini lisse", en: "Pistachio · sour cherry · smooth finish" },
+    priceDisplay: { fr: "À partir de 320 $", en: "From $320" },
+    priceFrom: 32000,
+    category: "cake",
+    techniqueCourseSlug: null,
+    sortOrder: 3,
+    externalUrl: "https://shop.example.com/tiered-celebration-cake",
+  },
+  {
+    slug: { fr: "tranche-du-jour", en: "slice-of-the-day" },
+    title: { fr: "Tranche du jour", en: "Slice of the day" },
+    description: { fr: "Une part du gâteau de la semaine.", en: "A slice of this week's cake." },
+    tagline: { fr: "Génoise · confiture maison · crème", en: "Sponge · house jam · cream" },
+    priceDisplay: { fr: "9 $", en: "$9" },
+    priceFrom: 900,
+    category: "dessert",
+    techniqueCourseSlug: "gateaux-de-fete",
+    sortOrder: 10,
+    externalUrl: "https://shop.example.com/slice-of-the-day",
+  },
+  {
+    slug: { fr: "tartelette-framboise", en: "raspberry-tartlet" },
+    title: { fr: "Tartelette framboise", en: "Raspberry tartlet" },
+    description: { fr: "Pâte sucrée, crème pâtissière vanille, framboises fraîches.", en: "Sweet shortcrust, vanilla pastry cream, fresh raspberries." },
+    tagline: { fr: "Croustillant · vanille · fruit", en: "Crisp · vanilla · fruit" },
+    priceDisplay: { fr: "7 $", en: "$7" },
+    priceFrom: 700,
+    category: "dessert",
+    techniqueCourseSlug: "bases-de-la-patisserie",
+    sortOrder: 11,
+    externalUrl: "https://shop.example.com/raspberry-tartlet",
+  },
+  {
+    slug: { fr: "chou-vanille", en: "vanilla-cream-puff" },
+    title: { fr: "Chou à la crème", en: "Cream puff" },
+    description: { fr: "Pâte à choux, craquelin, crème légère à la vanille.", en: "Choux pastry, craquelin, light vanilla cream." },
+    tagline: { fr: "Léger · craquant · vanille", en: "Light · crunchy · vanilla" },
+    priceDisplay: { fr: "5 $", en: "$5" },
+    priceFrom: 500,
+    category: "dessert",
+    techniqueCourseSlug: "bases-de-la-patisserie",
+    sortOrder: 12,
+    externalUrl: "https://shop.example.com/vanilla-cream-puff",
+  },
+  {
+    slug: { fr: "macarons-boite-6", en: "macarons-box-of-6" },
+    title: { fr: "Macarons (boîte de 6)", en: "Macarons (box of 6)" },
+    description: { fr: "Pistache, framboise, chocolat, citron, vanille, caramel.", en: "Pistachio, raspberry, chocolate, lemon, vanilla, caramel." },
+    tagline: { fr: "Six parfums de saison", en: "Six seasonal flavours" },
+    priceDisplay: { fr: "14 $", en: "$14" },
+    priceFrom: 1400,
+    category: "dessert",
+    techniqueCourseSlug: "macarons-francais",
+    sortOrder: 13,
+    externalUrl: "https://shop.example.com/macarons-box-of-6",
+  },
+  {
+    slug: { fr: "coffret-biscuits", en: "cookie-box" },
+    title: { fr: "Coffret de biscuits", en: "Cookie box" },
+    description: { fr: "Douze biscuits artisanaux, faits à la main.", en: "Twelve handmade artisan cookies." },
+    tagline: { fr: "Beurre noisette · chocolat noir", en: "Brown butter · dark chocolate" },
+    priceDisplay: { fr: "À partir de 30 $", en: "From $30" },
+    priceFrom: 3000,
+    category: "dessert",
+    techniqueCourseSlug: null,
+    sortOrder: 14,
+    externalUrl: "https://shop.example.com/cookie-box",
+  },
+]
 
 export const homeSeed = {
   slug: { fr: "accueil", en: "home" },

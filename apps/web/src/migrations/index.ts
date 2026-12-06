@@ -8,6 +8,7 @@ import * as migration_20261108_171630_w2_jobs_stripe_sync from './20261108_17163
 import * as migration_20261109_070649_w3_schema from './20261109_070649_w3_schema';
 import * as migration_20261114_130258_w4_security from './20261114_130258_w4_security';
 import * as migration_20261116_022748_w4_07_session_cancel_job from './20261116_022748_w4_07_session_cancel_job';
+import * as migration_20261128_140249_w5_product_story_fields from './20261128_140249_w5_product_story_fields';
 
 export const migrations = [
   {
@@ -58,6 +59,11 @@ export const migrations = [
   {
     up: migration_20261116_022748_w4_07_session_cancel_job.up,
     down: migration_20261116_022748_w4_07_session_cancel_job.down,
-    name: '20261116_022748_w4_07_session_cancel_job'
+    name: '20261116_022748_w4_07_session_cancel_job',
+  },
+  {
+    up: migration_20261128_140249_w5_product_story_fields.up,
+    down: migration_20261128_140249_w5_product_story_fields.down,
+    name: '20261128_140249_w5_product_story_fields'
   },
 ];

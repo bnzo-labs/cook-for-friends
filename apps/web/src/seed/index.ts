@@ -16,8 +16,9 @@ import {
   homeSeed,
   inPersonCourses,
   onlineCourses,
-  productSeed,
+  productsSeed,
   staffSeed,
+  type ProductSeed,
   type InPersonSeed,
   type OnlineSeed,
 } from "./data"
@@ -213,13 +214,25 @@ async function seedOnline(payload: Payload): Promise<void> {
   }
 }
 
-async function seedProduct(payload: Payload): Promise<void> {
-  const p = productSeed
+async function seedProducts(payload: Payload): Promise<void> {
+  for (const p of productsSeed) await upsertProduct(payload, p)
+  payload.logger.info(`seed: ${productsSeed.length} products ready (cakes + desserts).`)
+}
+
+async function upsertProduct(payload: Payload, p: ProductSeed): Promise<void> {
+  const techniqueCourse = p.techniqueCourseSlug
+    ? await findIdBy(payload, "courses", "slug", p.techniqueCourseSlug)
+    : null
   const fr = {
     slug: p.slug.fr,
     title: p.title.fr,
     description: p.description.fr,
+    tagline: p.tagline.fr,
     priceDisplay: p.priceDisplay.fr,
+    priceFrom: p.priceFrom,
+    category: p.category,
+    techniqueCourse,
+    sortOrder: p.sortOrder,
     externalUrl: p.externalUrl,
     status: "published" as const,
   }
@@ -232,7 +245,7 @@ async function seedProduct(payload: Payload): Promise<void> {
     id: doc.id,
     locale: "en",
     overrideAccess: true,
-    data: { slug: p.slug.en, title: p.title.en, description: p.description.en, priceDisplay: p.priceDisplay.en },
+    data: { slug: p.slug.en, title: p.title.en, description: p.description.en, tagline: p.tagline.en, priceDisplay: p.priceDisplay.en },
   })
 }
 
@@ -312,7 +325,7 @@ export async function seed(payload: Payload): Promise<void> {
   await seedStaff(payload)
   await seedInPerson(payload)
   await seedOnline(payload)
-  await seedProduct(payload)
+  await seedProducts(payload)
   await seedHome(payload)
   await seedGlobals(payload)
   payload.logger.info("seed: done")

@@ -720,5 +720,90 @@
       "error_unauthorized": "Votre session a expiré. Reconnectez-vous pour commenter.",
       "error_generic": "Nous n’avons pas pu publier votre commentaire. Veuillez réessayer."
     }
+  },
+  "experience": {
+    "meta_title": "Créer · Goûter · Apprendre",
+    "meta_description": "Gâteaux sur mesure, desserts et cours de pâtisserie à Montréal et en ligne.",
+    "prototype_badge": "Prototype · données fictives",
+    "chapters": {
+      "create": "Créer",
+      "taste": "Goûter",
+      "learn": "Apprendre"
+    },
+    "nav_label": "Chapitres",
+    "create": {
+      "eyebrow": "Gâteaux sur mesure",
+      "title": "Un gâteau monté pour votre fête.",
+      "body": "Choisissez les saveurs, la taille et le message. Carolina s'occupe du reste, couche par couche.",
+      "flavours_label": "Saveurs",
+      "flavours": [
+        "Vanille · framboise",
+        "Chocolat · noisette",
+        "Pistache · griotte",
+        "Citron · bleuet"
+      ],
+      "size_title": "Combien de parts?",
+      "size_body": "Le prix dépend surtout de la taille. Pas de surprise.",
+      "portions": "{n} parts",
+      "from": "dès {price}",
+      "message_title": "Pour qui?",
+      "message_body": "Écrivez un nom. Il apparaît sur le gâteau.",
+      "message_label": "Message sur le gâteau",
+      "message_placeholder": "Léa · 30",
+      "default_message": "Léa · 30",
+      "cta": "Commencer mon gâteau",
+      "lead_time": "Commandez 7 jours à l'avance",
+      "gallery_title": "Nos gâteaux"
+    },
+    "cut": {
+      "title": "Goûter.",
+      "body": "À l'intérieur de chaque gâteau, il y a un dessert pour aujourd'hui."
+    },
+    "taste": {
+      "title": "La tranche devient tout le reste.",
+      "body": "Composez une boîte de 6 ou 12.",
+      "add": "Ajouter à la boîte",
+      "full": "Boîte pleine",
+      "event": "Une table de desserts pour votre événement?",
+      "event_cta": "Demander une soumission"
+    },
+    "learn_link": "Apprenez à le faire",
+    "rewind": {
+      "line": "Chaque dessert ici commence par de la farine, du beurre et quelqu'un pour vous montrer comment."
+    },
+    "learn": {
+      "title": "À vous.",
+      "body": "Des ateliers à Montréal et des cours en ligne, du premier chou au gâteau de fête.",
+      "filter_all": "Tous",
+      "filter_in_person": "En atelier",
+      "filter_online": "En ligne",
+      "in_person": "En atelier · Montréal",
+      "online": "En ligne · à votre rythme",
+      "seats_left": "{n, plural, one {# place restante} other {# places restantes}}",
+      "sold_out": "Complet · liste d'attente",
+      "no_session": "Prochaines dates bientôt",
+      "duration": "{h} h",
+      "reserve": "Réserver ma place",
+      "start_online": "Commencer le cours",
+      "gift": "Offrir un cours"
+    },
+    "doors": {
+      "title": "Par où commencer?",
+      "cake": "Commander un gâteau",
+      "desserts": "Composer une boîte",
+      "classes": "Réserver un cours"
+    },
+    "dock": {
+      "create": "Commandez 7 jours à l'avance",
+      "create_cta": "Commencer mon gâteau",
+      "taste_empty": "Boîte de {size} · vide",
+      "taste": "Boîte de {size} · {count} ajoutés · {total}",
+      "taste_cta": "Passer à la caisse",
+      "learn": "Prochain atelier : {date} · {seats}",
+      "learn_none": "Ateliers et cours en ligne",
+      "learn_cta": "Voir les cours",
+      "box_size": "Taille de la boîte",
+      "checkout_pending": "Prototype : le paiement des desserts n'est pas encore branché (décision D2)."
+    }
   }
 }

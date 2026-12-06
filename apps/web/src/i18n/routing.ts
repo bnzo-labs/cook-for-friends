@@ -18,6 +18,8 @@ export const routing = defineRouting({
     "/courses": { fr: "/cours", en: "/courses" },
     "/courses/[slug]": { fr: "/cours/[slug]", en: "/courses/[slug]" },
     "/products": { fr: "/produits", en: "/products" },
+    /** W5 storefront prototype (noindex). */
+    "/experience": { fr: "/experience", en: "/experience" },
     "/products/[slug]": { fr: "/produits/[slug]", en: "/products/[slug]" },
     "/cart": { fr: "/panier", en: "/cart" },
     "/checkout/success": { fr: "/commande/merci", en: "/checkout/success" },

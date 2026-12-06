@@ -358,6 +358,17 @@ export interface Product {
   images?: (number | Media)[] | null;
   priceDisplay?: string | null;
   externalUrl?: string | null;
+  category: 'cake' | 'dessert';
+  tagline?: string | null;
+  /**
+   * Used for sorting and the dessert box.
+   */
+  priceFrom?: number | null;
+  /**
+   * Shows “Learn to make this” on the storefront.
+   */
+  techniqueCourse?: (number | null) | Course;
+  sortOrder?: number | null;
   status: 'draft' | 'published' | 'archived';
   updatedAt: string;
   createdAt: string;
@@ -1141,6 +1152,11 @@ export interface ProductsSelect<T extends boolean = true> {
   images?: T;
   priceDisplay?: T;
   externalUrl?: T;
+  category?: T;
+  tagline?: T;
+  priceFrom?: T;
+  techniqueCourse?: T;
+  sortOrder?: T;
   status?: T;
   updatedAt?: T;
   createdAt?: T;

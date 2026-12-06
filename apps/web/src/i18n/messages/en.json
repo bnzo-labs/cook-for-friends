@@ -720,5 +720,90 @@
       "error_unauthorized": "Your session has expired. Sign in again to comment.",
       "error_generic": "We could not post your comment. Please try again."
     }
+  },
+  "experience": {
+    "meta_title": "Create · Taste · Learn",
+    "meta_description": "Custom cakes, desserts and pastry classes in Montréal and online.",
+    "prototype_badge": "Prototype · mock data",
+    "chapters": {
+      "create": "Create",
+      "taste": "Taste",
+      "learn": "Learn"
+    },
+    "nav_label": "Chapters",
+    "create": {
+      "eyebrow": "Custom cakes",
+      "title": "A cake built for your party.",
+      "body": "Pick the flavours, the size and the message. Carolina handles the rest, layer by layer.",
+      "flavours_label": "Flavours",
+      "flavours": [
+        "Vanilla · raspberry",
+        "Chocolate · hazelnut",
+        "Pistachio · sour cherry",
+        "Lemon · blueberry"
+      ],
+      "size_title": "How many slices?",
+      "size_body": "Price depends mostly on size. No surprises.",
+      "portions": "{n} slices",
+      "from": "from {price}",
+      "message_title": "Who is it for?",
+      "message_body": "Type a name. It shows up on the cake.",
+      "message_label": "Message on the cake",
+      "message_placeholder": "Léa · 30",
+      "default_message": "Léa · 30",
+      "cta": "Start my cake",
+      "lead_time": "Order 7 days ahead",
+      "gallery_title": "Our cakes"
+    },
+    "cut": {
+      "title": "Taste.",
+      "body": "Inside every cake there's a dessert for today."
+    },
+    "taste": {
+      "title": "The slice becomes everything else.",
+      "body": "Build a box of 6 or 12.",
+      "add": "Add to box",
+      "full": "Box full",
+      "event": "A dessert table for your event?",
+      "event_cta": "Ask for a quote"
+    },
+    "learn_link": "Learn to make this",
+    "rewind": {
+      "line": "Every dessert here starts with flour, butter and someone to show you how."
+    },
+    "learn": {
+      "title": "Your turn.",
+      "body": "Workshops in Montréal and online courses, from your first cream puff to a party cake.",
+      "filter_all": "All",
+      "filter_in_person": "In person",
+      "filter_online": "Online",
+      "in_person": "In person · Montréal",
+      "online": "Online · at your pace",
+      "seats_left": "{n, plural, one {# seat left} other {# seats left}}",
+      "sold_out": "Sold out · waitlist",
+      "no_session": "New dates soon",
+      "duration": "{h} h",
+      "reserve": "Reserve my seat",
+      "start_online": "Start the course",
+      "gift": "Gift a class"
+    },
+    "doors": {
+      "title": "Where to start?",
+      "cake": "Order a cake",
+      "desserts": "Build a box",
+      "classes": "Book a class"
+    },
+    "dock": {
+      "create": "Order 7 days ahead",
+      "create_cta": "Start my cake",
+      "taste_empty": "Box of {size} · empty",
+      "taste": "Box of {size} · {count} added · {total}",
+      "taste_cta": "Checkout",
+      "learn": "Next workshop: {date} · {seats}",
+      "learn_none": "Workshops and online courses",
+      "learn_cta": "See classes",
+      "box_size": "Box size",
+      "checkout_pending": "Prototype: dessert checkout isn't wired yet (decision D2)."
+    }
   }
 }
