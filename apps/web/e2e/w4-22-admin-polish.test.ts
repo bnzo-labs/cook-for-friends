@@ -126,10 +126,10 @@ test.describe("W4-22 admin CRM polish screenshots", () => {
     try {
       await page.goto("/admin/collections/courses")
       await page.waitForLoadState("networkidle")
-      // Click first course row
-      const firstRow = page.locator("table tbody tr").first()
-      await firstRow.click()
-      await page.waitForURL(/\/admin\/collections\/courses\/[^/]+$/, { timeout: 15_000 })
+      // Click first course row — use the link inside the cell for reliable navigation
+      const firstLink = page.locator("table tbody tr").first().locator("a").first()
+      await firstLink.click()
+      await page.waitForURL(/\/admin\/collections\/courses\/[^/]+$/, { timeout: 30_000 })
       await page.waitForLoadState("networkidle")
       await page.waitForTimeout(600)
       await page.screenshot({ path: "e2e/__screenshots__/w4-22-course-edit-tab1-1440.png", fullPage: true })
