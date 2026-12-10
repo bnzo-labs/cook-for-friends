@@ -761,3 +761,8 @@ Details + rollback + rotation: `infra/cron-worker/README.md`.
 - importMap manually updated (CI guard W4-18 satisfied)
 - Curly-quote issue in generated content fixed (all source files now use straight quotes)
 - E2E screenshots: not yet captured (CI will produce them on PR)
+
+### 2026-12-10 — W4-22 E2E fix round (frontend-architect)
+- Done: fixed 3 failing E2E on PR #58 (run 47527198770). Attendee secondary text + row menu moved from un-overridden `--theme-elevation-500` (#808080, 3.74:1) to `--cff-muted` (4.94:1). W4-22 edit-page screenshot tests navigate via first-column link href (Payload rows aren't clickable → waitForURL timeout).
+- Blocked: none. Local E2E can't run in worktree (no env); CI verifies.
+- Next: CI green → Erick reviews/merges PR #58.

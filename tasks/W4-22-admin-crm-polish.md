@@ -1,6 +1,6 @@
 # W4-22 — Admin CRM-grade polish (polish wave 1)
 
-**Status:** complete — review fixes pushed, CI run 47526252883 in progress
+**Status:** complete — E2E fixes pushed (contrast + edit-page navigation), awaiting CI green
 **PR:** https://github.com/bnzo-labs/cook-for-friends/pull/58
 **Wave:** 4 (polish)
 **Agent:** frontend-architect
@@ -59,3 +59,9 @@ Sessions calendar view, customer profile page (flagged, not approved), storefron
 - [ ] Screenshot artifact passes orchestrator review
 - [ ] No hardcoded colors outside token block
 - [ ] SESSION.md + this file updated; POLISH_REPORT.md at repo `docs/POLISH_REPORT.md` (before/after change log)
+
+### E2E fix round (2026-12-10)
+- CI run 47527198770: 3 E2E failures, everything else green.
+- `w3-05-attendance` axe color-contrast: attendee email, "booked by" label and row menu `···` used `--theme-elevation-500`, not overridden in the CFF theme → Payload default `#808080` = 3.74:1 on cream `#faf8fc`. Now `var(--cff-muted)` (`#7a6585`): 4.94:1 on cream, 4.71:1 on hover surface `#f8f1fc`, 5.21:1 on white. Kept muted (not ink) so the name/email hierarchy survives.
+- `w4-22` course edit + session edit 1440: test clicked the row centre. Payload list rows are not clickable; only the first-column cell link navigates, so no navigation → `waitForURL` 15s timeout. Tests now read the `td a` href and `goto` it (same pattern as passing w4-20 spec).
+- Local E2E not run: no `.env` in worktree (CI-seeded DB/creds only). tsc + eslint on changed files exit 0 (local binaries; global pnpm crashes on Node 20).
