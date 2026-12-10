@@ -33,7 +33,7 @@ export function RowMenu({ enrollmentId, name, lang, cancelLabel }: Props) {
           cursor: "pointer",
           padding: "4px 8px",
           fontSize: 16,
-          color: "var(--theme-elevation-500)",
+          color: "var(--cff-muted)",
           lineHeight: 1,
           transition: "border-color 0.1s",
         }}

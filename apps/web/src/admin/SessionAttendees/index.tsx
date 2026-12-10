@@ -144,10 +144,10 @@ function Table({
                       )}
                     </span>
                     {fullName && (
-                      <span style={{ fontSize: 12, color: "var(--theme-elevation-500)", lineHeight: 1.2 }}>{r.email}</span>
+                      <span style={{ fontSize: 12, color: "var(--cff-muted)", lineHeight: 1.2 }}>{r.email}</span>
                     )}
                     {buyerDisplay && (
-                      <span style={{ fontSize: 11, color: "var(--theme-elevation-500)", lineHeight: 1.2 }}>
+                      <span style={{ fontSize: 11, color: "var(--cff-muted)", lineHeight: 1.2 }}>
                         {t.bookedBy}: {buyerDisplay}
                       </span>
                     )}
