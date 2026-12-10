@@ -126,10 +126,11 @@ test.describe("W4-22 admin CRM polish screenshots", () => {
     try {
       await page.goto("/admin/collections/courses")
       await page.waitForLoadState("networkidle")
-      // Click first course row
-      const firstRow = page.locator("table tbody tr").first()
-      await firstRow.click()
-      await page.waitForURL(/\/admin\/collections\/courses\/[^/]+$/, { timeout: 15_000 })
+      // Payload list rows are not clickable; only the first-column cell link navigates
+      // (same pattern as w4-20-admin-redesign).
+      const href = await page.locator("table tbody tr td a").first().getAttribute("href")
+      expect(href).toMatch(/\/admin\/collections\/courses\/[^/]+$/)
+      await page.goto(href!)
       await page.waitForLoadState("networkidle")
       await page.waitForTimeout(600)
       await page.screenshot({ path: "e2e/__screenshots__/w4-22-course-edit-tab1-1440.png", fullPage: true })
@@ -186,8 +187,10 @@ test.describe("W4-22 admin CRM polish screenshots", () => {
         // No sessions — screenshot empty state instead
         await page.screenshot({ path: "e2e/__screenshots__/w4-22-session-edit-1440.png", fullPage: true })
       } else {
-        await firstRow.click()
-        await page.waitForURL(/\/admin\/collections\/sessions\/[^/]+$/, { timeout: 15_000 })
+        // Payload list rows are not clickable; only the first-column cell link navigates.
+        const href = await firstRow.locator("td a").first().getAttribute("href")
+        expect(href).toMatch(/\/admin\/collections\/sessions\/[^/]+$/)
+        await page.goto(href!)
         await page.waitForLoadState("networkidle")
         await page.waitForTimeout(1000)
         await page.screenshot({ path: "e2e/__screenshots__/w4-22-session-edit-1440.png", fullPage: true })
