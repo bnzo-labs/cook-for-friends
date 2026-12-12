@@ -6,6 +6,47 @@ Newest first. Each entry: what was done, what is blocked, next step.
 
 ---
 
+## 2026-12-05 — W4-23 staging readiness (devops-agent)
+
+**Done**
+- Identified staging topology: `cook-for-friends.vercel.app` = Vercel **Production** env (not Preview).
+  Neon `staging` branch (br-withered-flower-b5svs79e) backs it.
+  Preview deployments are behind Deployment Protection (bypass needed to access).
+- Stripe test-mode webhook created: `we_1UjICTQfLAgqrK3KDZXohyj1` →
+  `https://cook-for-friends.vercel.app/api/stripe/webhook` (6 events, charges_enabled=false ✓).
+  `STRIPE_WEBHOOK_SECRET` written to Vercel **Preview** env (Secret type).
+- `VIDEO_FAKE_ALLOWED=true` written to Vercel **Preview** env.
+- Preview redeploy triggered (`cook-for-friends-3vilk1s3y-*.vercel.app`, Ready) to pick up new vars.
+- Resend: `EMAIL_FROM=onboarding@resend.dev` (default domain). Magic links ONLY deliverable to
+  the Resend account owner email. D8 (custom domain) still unresolved.
+- Cron worker: NOT deployed (confirmed: 0 payload_jobs, no wrangler deploy in SESSION history).
+  `/api/cron/jobs` with `.env.staging` secret → 401 (secret mismatch with Vercel Production secret).
+- DB state: 4 courses seeded (Macarons, Pain, Les bases, Gâteaux), 0 orders, 0 jobs. Clean.
+  No [E2E] or Test records found — step 6 cleanup not needed for courses.
+- Step 6 (data cleanup) deferred per Erick.
+- Checklist `/Users/erick/brain/outputs/2026-11-22-cff-staging-test-checklist.md` section 0 updated.
+
+**Key finding: fake video blocked at cook-for-friends.vercel.app**
+`isFakeEnabled()` in `src/modules/video/server/config.ts` returns false when
+`process.env.VERCEL_ENV === 'production'`. Even with VIDEO_PROVIDER=fake + VIDEO_FAKE_ALLOWED=true
+in the Production env, lessons will NOT show the placeholder at this URL.
+Video placeholder testing requires a Preview deployment URL (VERCEL_ENV=preview).
+
+**Blocked (needs Erick)**
+1. `STRIPE_WEBHOOK_SECRET` in Vercel Production — classifier blocked `vercel env add ... production`.
+2. VIDEO_PROVIDER=fake in Preview — classifier blocked `vercel env rm VIDEO_PROVIDER preview`.
+3. Cron worker deploy — requires `wrangler login` (Erick's CF account).
+4. Smoke test — blocked on items 1 and 3 above.
+
+**Exact commands in**: `tasks/W4-23-staging-readiness.md` (Needs Erick section).
+
+**Next step**
+Erick runs commands A–D in task file. After Production STRIPE_WEBHOOK_SECRET + redeploy,
+smoke test at `cook-for-friends.vercel.app` can be done by any inbox that is the Resend account owner.
+For video placeholder test: use the Preview URL after Erick fixes VIDEO_PROVIDER in Preview env.
+
+---
+
 ## 2026-11-30 — W4-20 admin polish + EN/ES admin UI (frontend-architect)
 
 **Done**
