@@ -46,7 +46,7 @@ export async function SiteFooter({ locale }: { locale: string }) {
             <p className="mb-3 text-sm font-semibold text-fg-muted">
               {t("locale.label")}
             </p>
-            <LocaleSwitcher />
+            <LocaleSwitcher label={t("footer.locale_label")} />
           </div>
         </div>
       </Container>

@@ -59,6 +59,7 @@
     "footer": {
       "label": "Pied de page",
       "nav_label": "Liens du pied de page",
+      "locale_label": "Langue (pied de page)",
       "tagline": "Des cours de pâtisserie pour cuisiner entre amis, en personne à Montréal ou en ligne.",
       "explore": "Explorer",
       "place": "Montréal, Québec",

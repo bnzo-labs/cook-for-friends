@@ -59,6 +59,7 @@
     "footer": {
       "label": "Footer",
       "nav_label": "Footer links",
+      "locale_label": "Language (footer)",
       "tagline": "Pastry classes for cooking with friends, in person in Montreal or online.",
       "explore": "Explore",
       "place": "Montreal, Quebec",
