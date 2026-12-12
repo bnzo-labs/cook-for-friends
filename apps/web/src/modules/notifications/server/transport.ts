@@ -33,7 +33,7 @@ function buildProductionTransport(): EmailTransport {
     const { env } = await import("@/lib/env")
 
     const resend = new Resend(env.RESEND_API_KEY)
-    const from = env.EMAIL_FROM
+    const from = `${env.EMAIL_FROM_NAME} <${env.EMAIL_FROM}>`
     const replyTo = env.EMAIL_REPLY_TO || undefined
 
     const result = await resend.emails.send(
