@@ -13,6 +13,7 @@ Newest first. Each entry: what was done, what is blocked, next step.
 - Tokens moved to logo-sampled colors (affects the storefront too: same token names, new values). One-line swap if the client keeps `#9d24b2`.
 - Real logo in header and footer. The client file has a white background, so the repo copy was cut out to transparent.
 - Certificate PDF restyled (was brown with a logo placeholder) so the on-page preview matches the download. Already issued certificates get the new look on their next download.
+- CI green (221 E2E, axe, Lighthouse), PR #60. CI now also captures the W4-24 screenshots.
 - `--header-height` token drives header, sticky columns and scroll padding.
 
 **Blocked / open**
