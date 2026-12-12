@@ -52,8 +52,8 @@
     "menu_description": "Navigation du site et choix de la langue",
     "locale": {
       "label": "Langue",
-      "switch_fr": "Passer en français",
-      "switch_en": "Switch to English",
+      "switch_fr": "FR : passer en français",
+      "switch_en": "EN: switch to English",
       "current": "Langue actuelle"
     },
     "footer": {
