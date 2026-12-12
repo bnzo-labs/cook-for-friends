@@ -431,8 +431,7 @@
       "issuedOn": "Issued on {date}",
       "codeLabel": "Verification code",
       "verifyAt": "Verify authenticity at {url}",
-      "issuer": "Cook For Friends",
-      "logoPlaceholder": "Logo"
+      "issuer": "Cook For Friends"
     },
     "errors": {
       "rateLimited": "Too many progress updates. Please try again later.",
@@ -482,7 +481,9 @@
       "history": "History",
       "receipts": "Receipts",
       "profile": "Profile",
-      "logout": "Sign out"
+      "logout": "Sign out",
+      "group_learning": "Learning",
+      "group_account": "Account"
     },
     "dashboard": {
       "title": "Dashboard",
@@ -634,7 +635,10 @@
         "too_long": "Maximum {max} characters.",
         "phone_invalid": "Enter a valid phone number.",
         "invalid": "Invalid value."
-      }
+      },
+      "section_contact": "Contact details",
+      "section_classes": "For your classes",
+      "section_preferences": "Preferences"
     },
     "community": {
       "title": "Join the community",
@@ -657,7 +661,6 @@
       "lesson_number": "Lesson {n}",
       "lesson_done": "Completed",
       "lesson_todo": "Not completed",
-      "preview_badge": "Preview",
       "start": "Start the course",
       "continue": "Continue",
       "review": "Review the course",
@@ -676,7 +679,6 @@
       "video_region": "Lesson video",
       "video_loading": "Loading the video…",
       "video_placeholder": "Lesson video: {title}",
-      "video_no_video": "This lesson has no video. Read it, then mark it as complete.",
       "video_error_unauthorized": "Your session has expired. Sign in again to watch this video.",
       "video_error_forbidden": "Your access does not allow this video to play.",
       "video_error_unavailable": "This video is not available yet.",
@@ -693,7 +695,9 @@
       "certificate_code": "Verification code",
       "forbidden_title": "You do not have access to this course",
       "forbidden_body": "Buy this course to watch its lessons.",
-      "forbidden_cta": "See the course page"
+      "forbidden_cta": "See the course page",
+      "lesson_empty": "There is nothing to read or watch in this lesson yet.",
+      "certificate_heading": "Your certificate"
     },
     "comments": {
       "heading": "Discussion",

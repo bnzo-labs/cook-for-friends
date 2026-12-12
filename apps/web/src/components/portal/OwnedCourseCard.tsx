@@ -1,6 +1,6 @@
 import Image from "next/image"
 
-import { Badge } from "@/components/ui/badge"
+import { BrandRings } from "@/components/layout/BrandRings"
 import { Link } from "@/i18n/navigation"
 import type { CourseCard } from "@/modules/catalog"
 import type { Locale } from "@/modules/_shared"
@@ -9,7 +9,6 @@ import { CourseProgress, type CourseProgressData, type CourseProgressLabels } fr
 
 export interface OwnedCourseCardProps {
   course: CourseCard
-  formatLabel: string
   openLabel: string
   /** Learning progress for this course (W3-01b); absent on cards without data. */
   progress?: CourseProgressData
@@ -17,43 +16,48 @@ export interface OwnedCourseCardProps {
   locale?: Locale
 }
 
-/** Online course the customer owns: course link, then progress, "continue" and certificate actions. */
-export function OwnedCourseCard({ course, formatLabel, openLabel, progress, progressLabels, locale }: OwnedCourseCardProps) {
+/**
+ * Online course the customer owns, as one wide row: photo, title, progress, next action.
+ * The title link covers the row; the actions sit above it.
+ */
+export function OwnedCourseCard({ course, openLabel, progress, progressLabels, locale }: OwnedCourseCardProps) {
   return (
     <li
       data-owned-course
       data-course-id={course.id}
-      className="group flex h-full flex-col overflow-hidden rounded-card border border-border bg-surface shadow-card transition-[transform,box-shadow] duration-(--duration-normal) ease-out focus-within:shadow-raised hover:-translate-y-0.5 hover:shadow-raised motion-reduce:transition-none motion-reduce:hover:translate-y-0"
+      className="group relative grid gap-5 py-6 sm:grid-cols-[12rem_minmax(0,1fr)] sm:gap-7"
     >
-      <Link
-        href={{ pathname: "/account/courses/[slug]", params: { slug: course.slug } }}
-        className="flex flex-1 flex-col focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-focus"
-      >
-        <div className="relative aspect-[16/10] overflow-hidden bg-surface-muted">
-          {course.heroImageUrl ? (
-            <Image
-              src={course.heroImageUrl}
-              alt=""
-              fill
-              sizes="(max-width: 640px) 100vw, (max-width: 1024px) 50vw, 33vw"
-              className="object-cover"
-            />
-          ) : null}
-          <Badge variant="neutral" className="absolute left-3 top-3">
-            {formatLabel}
-          </Badge>
+      <div className="relative aspect-[16/9] overflow-hidden rounded-card bg-primary-light sm:aspect-[4/3]">
+        {course.heroImageUrl ? (
+          <Image
+            src={course.heroImageUrl}
+            alt=""
+            fill
+            sizes="(max-width: 640px) 100vw, 192px"
+            className="object-cover transition-transform duration-(--duration-normal) ease-out group-hover:scale-[1.03] motion-reduce:transition-none motion-reduce:group-hover:scale-100"
+          />
+        ) : (
+          <BrandRings className="absolute -bottom-1/2 -right-1/4 h-[130%]" />
+        )}
+      </div>
+      <div className="flex min-w-0 flex-col justify-center gap-4">
+        <div className="flex flex-col gap-1">
+          <h3 className="font-display text-xl font-medium leading-tight text-fg">
+            <Link
+              href={{ pathname: "/account/courses/[slug]", params: { slug: course.slug } }}
+              className="rounded-sm transition-colors duration-(--duration-fast) after:absolute after:inset-0 hover:text-primary"
+            >
+              {course.title}
+            </Link>
+          </h3>
+          {course.summary ? <p className="line-clamp-2 text-fg-muted">{course.summary}</p> : null}
         </div>
-        <div className="flex flex-1 flex-col gap-2 p-5 pb-3">
-          <h3 className="font-display text-lg font-semibold leading-tight text-fg">{course.title}</h3>
-          {course.summary ? <p className="line-clamp-2 text-sm text-fg-muted">{course.summary}</p> : null}
-          {progress ? null : (
-            <span className="mt-auto pt-2 text-sm font-medium text-primary underline underline-offset-4">{openLabel}</span>
-          )}
-        </div>
-      </Link>
-      {progress && progressLabels && locale ? (
-        <CourseProgress progress={progress} labels={progressLabels} openLabel={openLabel} locale={locale} />
-      ) : null}
+        {progress && progressLabels && locale ? (
+          <CourseProgress progress={progress} labels={progressLabels} openLabel={openLabel} locale={locale} />
+        ) : (
+          <span className="text-sm font-medium text-primary underline underline-offset-4">{openLabel}</span>
+        )}
+      </div>
     </li>
   )
 }

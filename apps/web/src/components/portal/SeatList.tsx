@@ -13,7 +13,7 @@ export interface SeatListProps {
 
 export function SeatList({ seats, locale, label, cancel }: SeatListProps) {
   return (
-    <ol aria-label={label} className="flex flex-col gap-3">
+    <ol aria-label={label} className="divide-y divide-border border-y border-border">
       {seats.map((seat) => (
         <SeatCard key={String(seat.enrollmentId)} seat={seat} locale={locale} cancel={cancel} />
       ))}

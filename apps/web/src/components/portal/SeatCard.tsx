@@ -5,6 +5,7 @@ import { formatSessionDate, formatSessionTime } from "@/lib/storefront/format"
 import type { Locale } from "@/modules/_shared"
 
 import type { SeatRow } from "./data"
+import { sessionDateParts } from "./format"
 import { SeatCancel } from "./sessions/SeatCancel"
 import type { CancelContext } from "./sessions/types"
 
@@ -25,6 +26,7 @@ export async function SeatCard({ seat, locale, cancel }: SeatCardProps) {
   const t = await getTranslations({ locale, namespace: "portal.sessions" })
   const date = formatSessionDate(seat.startsAt, locale)
   const time = formatSessionTime(seat.startsAt, seat.endsAt, locale)
+  const parts = sessionDateParts(seat.startsAt, locale)
   const slot = seat.upcoming && seat.status === "confirmed"
   return (
     <li
@@ -32,23 +34,31 @@ export async function SeatCard({ seat, locale, cancel }: SeatCardProps) {
       data-enrollment-id={seat.enrollmentId}
       data-status={seat.status}
       data-guest-seat={seat.isGuestSeat ? "true" : "false"}
-      className="flex flex-col gap-3 rounded-card border border-border bg-surface p-5 shadow-card sm:flex-row sm:items-start sm:justify-between"
+      className="grid grid-cols-[4.5rem_minmax(0,1fr)] gap-x-4 gap-y-3 py-5 sm:grid-cols-[4.5rem_minmax(0,1fr)_auto] sm:gap-x-6"
     >
-      <div className="flex min-w-0 flex-col gap-1.5">
-        <h3 className="font-display text-lg font-semibold leading-tight text-fg">{seat.courseTitle}</h3>
+      <time dateTime={seat.startsAt} className={slot ? "text-primary" : "text-fg-muted"}>
+        <span className="sr-only">{date}</span>
+        <span aria-hidden="true" className="flex flex-col">
+          <span className="font-display text-(length:--text-2xl) font-medium leading-none tabular-nums">{parts.day}</span>
+          <span className="mt-1 text-sm font-medium">{parts.month}</span>
+        </span>
+      </time>
+      <div className="flex min-w-0 flex-col gap-1">
+        <h3 className="font-display text-lg font-medium leading-tight text-fg">{seat.courseTitle}</h3>
         <p className="text-fg">
-          <time dateTime={seat.startsAt}>{date}</time>
-          <span className="text-fg-muted"> · {time}</span>
+          <span aria-hidden="true">{parts.weekday}, </span>
+          {time}
         </p>
         {seat.locationName ? (
           <p className="text-sm text-fg-muted">
-            {t("location_label")} : {seat.locationName}
+            <span className="sr-only">{t("location_label")} : </span>
+            {seat.locationName}
           </p>
         ) : null}
-        <p className="text-sm text-fg-muted">{t("order_label", { number: seat.orderNumber })}</p>
+        <p className="break-words text-sm text-fg-muted">{t("order_label", { number: seat.orderNumber })}</p>
       </div>
-      <div className="flex flex-col items-start gap-2 sm:items-end">
-        <div className="flex flex-wrap gap-2">
+      <div className="col-start-2 flex flex-col items-start gap-2 sm:col-start-3 sm:items-end">
+        <div className="flex flex-wrap gap-2 sm:justify-end">
           <Badge variant={STATUS_VARIANT[seat.status]}>{t(`status.${seat.status}`)}</Badge>
           {seat.isGuestSeat ? (
             <Badge variant="outline" data-guest-badge>

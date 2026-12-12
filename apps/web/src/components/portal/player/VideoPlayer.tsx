@@ -1,5 +1,6 @@
 "use client"
 
+import { VideoCameraSlash } from "@phosphor-icons/react/dist/ssr"
 import dynamic from "next/dynamic"
 import { useTranslations } from "next-intl"
 import { useCallback, useEffect, useRef, useState } from "react"
@@ -142,15 +143,16 @@ export function VideoPlayer(props: VideoPlayerProps) {
     controllerRef.current?.refresh()
   }, [])
 
-  const frame = "relative aspect-video w-full overflow-hidden rounded-card border border-border bg-surface-muted"
+  const frame = "relative aspect-video w-full overflow-hidden rounded-card bg-surface-muted"
 
+  // Lessons without any video never mount this component (see `lessonHasVideo`); this is
+  // a video that exists but is still uploading, processing or failed.
   if (!hasVideo) {
     return (
-      <div role="region" aria-label={t("video_region")} className={`${frame} flex items-center justify-center p-6`} data-video-state="none">
-        <p className="max-w-prose text-center text-fg-muted">
-          {videoStatus === null || videoStatus === "none" ? t("video_no_video") : t("video_error_unavailable")}
-        </p>
-      </div>
+      <p role="status" data-video-state="unavailable" className="flex items-center gap-3 rounded-control bg-surface-muted px-4 py-3 text-fg">
+        <VideoCameraSlash aria-hidden="true" size={22} className="shrink-0 text-fg-muted" />
+        {t("video_error_unavailable")}
+      </p>
     )
   }
 

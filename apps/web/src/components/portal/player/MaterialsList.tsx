@@ -22,10 +22,10 @@ export function MaterialsList({ materials, heading, labels }: MaterialsListProps
   if (materials.length === 0) return null
   return (
     <section aria-labelledby="lesson-materials-heading" data-materials className="flex flex-col gap-3">
-      <h2 id="lesson-materials-heading" className="font-display text-xl font-semibold text-fg">
+      <h2 id="lesson-materials-heading" className="font-display text-lg font-medium text-fg">
         {heading}
       </h2>
-      <ul className="flex flex-col gap-2">
+      <ul className="divide-y divide-border border-y border-border">
         {materials.map((m) => {
           const Icon = ICON[m.kind]
           return (
@@ -36,9 +36,8 @@ export function MaterialsList({ materials, heading, labels }: MaterialsListProps
                 data-material-id={m.id}
                 aria-label={labels.download(m.title)}
                 className={[
-                  "flex items-center gap-3 rounded-control border border-border bg-surface px-4 py-3 text-fg",
-                  "transition-[transform,box-shadow] duration-(--duration-fast) ease-out",
-                  "hover:-translate-y-0.5 hover:shadow-card",
+                  "flex flex-wrap items-center gap-3 rounded-sm py-3.5 text-fg",
+                  "transition-colors duration-(--duration-fast) ease-out hover:text-primary",
                   "focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-focus",
                 ].join(" ")}
               >
