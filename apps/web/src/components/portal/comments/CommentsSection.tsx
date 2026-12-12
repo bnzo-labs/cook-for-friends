@@ -29,16 +29,16 @@ export async function CommentsSection({ lessonId, customerId, locale }: Comments
   }
 
   return (
-    <section aria-labelledby="lesson-comments-heading" data-comments className="flex flex-col gap-5">
+    <section aria-labelledby="lesson-comments-heading" data-comments className="flex flex-col gap-6 border-t border-border pt-8">
       <div className="flex flex-col gap-1">
-        <h2 id="lesson-comments-heading" className="font-display text-xl font-semibold text-fg">
+        <h2 id="lesson-comments-heading" className="font-display text-xl font-medium text-fg">
           {t("heading")}
         </h2>
         <p className="max-w-prose text-fg-muted">{t("intro")}</p>
       </div>
 
       {comments.length > 0 ? (
-        <ol aria-label={t("list_label")} className="flex flex-col gap-4">
+        <ol aria-label={t("list_label")} className="flex flex-col gap-6">
           {comments.map((comment) => (
             <CommentItem
               key={String(comment.id)}
@@ -51,7 +51,7 @@ export async function CommentsSection({ lessonId, customerId, locale }: Comments
           ))}
         </ol>
       ) : (
-        <p className="rounded-card border border-dashed border-border bg-surface p-5 text-fg-muted" data-comments-empty>
+        <p className="text-fg-muted" data-comments-empty>
           {t("empty")}
         </p>
       )}

@@ -52,13 +52,14 @@
     "menu_description": "Navigation du site et choix de la langue",
     "locale": {
       "label": "Langue",
-      "switch_fr": "Passer en français",
-      "switch_en": "Switch to English",
+      "switch_fr": "FR : passer en français",
+      "switch_en": "EN: switch to English",
       "current": "Langue actuelle"
     },
     "footer": {
       "label": "Pied de page",
       "nav_label": "Liens du pied de page",
+      "locale_label": "Langue (pied de page)",
       "tagline": "Des cours de pâtisserie pour cuisiner entre amis, en personne à Montréal ou en ligne.",
       "explore": "Explorer",
       "place": "Montréal, Québec",
@@ -431,8 +432,7 @@
       "issuedOn": "Délivré le {date}",
       "codeLabel": "Code de vérification",
       "verifyAt": "Vérifiez l’authenticité sur {url}",
-      "issuer": "Cook For Friends",
-      "logoPlaceholder": "Logo"
+      "issuer": "Cook For Friends"
     },
     "errors": {
       "rateLimited": "Trop de mises à jour de progression. Réessayez plus tard.",
@@ -482,7 +482,9 @@
       "history": "Historique",
       "receipts": "Reçus",
       "profile": "Profil",
-      "logout": "Déconnexion"
+      "logout": "Déconnexion",
+      "group_learning": "Apprentissage",
+      "group_account": "Compte"
     },
     "dashboard": {
       "title": "Tableau de bord",
@@ -581,7 +583,7 @@
         "issued_on": "Délivré le {date}",
         "code_label": "Code de vérification :",
         "download": "Télécharger le PDF",
-        "download_aria": "Télécharger le certificat en PDF : {course}",
+        "download_aria": "Télécharger le PDF du certificat : {course}",
         "empty": "Vos certificats apparaîtront ici quand vous terminerez un cours en ligne."
       }
     },
@@ -634,7 +636,10 @@
         "too_long": "Maximum {max} caractères.",
         "phone_invalid": "Entrez un numéro de téléphone valide.",
         "invalid": "Valeur invalide."
-      }
+      },
+      "section_contact": "Coordonnées",
+      "section_classes": "Pour vos séances",
+      "section_preferences": "Préférences"
     },
     "community": {
       "title": "Rejoindre la communauté",
@@ -657,7 +662,6 @@
       "lesson_number": "Leçon {n}",
       "lesson_done": "Terminée",
       "lesson_todo": "Non terminée",
-      "preview_badge": "Aperçu",
       "start": "Commencer le cours",
       "continue": "Continuer",
       "review": "Revoir le cours",
@@ -676,7 +680,6 @@
       "video_region": "Vidéo de la leçon",
       "video_loading": "Chargement de la vidéo…",
       "video_placeholder": "Vidéo de la leçon : {title}",
-      "video_no_video": "Cette leçon n’a pas de vidéo. Lisez-la, puis marquez-la comme terminée.",
       "video_error_unauthorized": "Votre session a expiré. Reconnectez-vous pour regarder cette vidéo.",
       "video_error_forbidden": "Votre accès ne permet pas de lire cette vidéo.",
       "video_error_unavailable": "Cette vidéo n’est pas encore disponible.",
@@ -693,7 +696,9 @@
       "certificate_code": "Code de vérification",
       "forbidden_title": "Vous n’avez pas accès à ce cours",
       "forbidden_body": "Achetez ce cours pour regarder ses leçons.",
-      "forbidden_cta": "Voir la page du cours"
+      "forbidden_cta": "Voir la page du cours",
+      "lesson_empty": "Il n’y a encore rien à lire ni à regarder dans cette leçon.",
+      "certificate_heading": "Votre certificat"
     },
     "comments": {
       "heading": "Discussion",

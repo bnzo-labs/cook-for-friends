@@ -18,12 +18,12 @@ export async function CertificatesSection({ customerId, locale }: CertificatesSe
     listCustomerCertificates(customerId, locale),
   ])
   return (
-    <section id="certificates" aria-labelledby="certificates-heading" data-certificates-slot className="flex scroll-mt-6 flex-col gap-4">
-      <h2 id="certificates-heading" className="font-display text-xl font-semibold text-fg">
+    <section id="certificates" aria-labelledby="certificates-heading" data-certificates-slot className="flex flex-col gap-4">
+      <h2 id="certificates-heading" className="font-display text-xl font-medium text-fg">
         {t("certificates_label")}
       </h2>
       {certificates.length > 0 ? (
-        <ul className="flex flex-col gap-3">
+        <ul className="divide-y divide-border border-y border-border">
           {certificates.map((c) => (
             <CertificateCard
               key={String(c.id)}
@@ -39,7 +39,7 @@ export async function CertificatesSection({ customerId, locale }: CertificatesSe
           ))}
         </ul>
       ) : (
-        <p data-certificates-empty className="rounded-card border border-dashed border-border bg-surface p-5 text-fg-muted">
+        <p data-certificates-empty className="border-y border-border py-5 text-fg-muted">
           {t("certificates.empty")}
         </p>
       )}

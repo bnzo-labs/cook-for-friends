@@ -20,11 +20,11 @@ export default async function AccountHistoryPage({ params }: { params: Promise<{
   const [t, seats] = await Promise.all([getTranslations({ locale, namespace: "portal.history" }), loadSeats(customer.id, locale)])
 
   return (
-    <div className="flex flex-col gap-12">
+    <div className="flex flex-col gap-12 lg:gap-16">
       <div>
         <PageHeader title={t("title")} intro={t("intro")} />
         {seats.past.length > 0 ? (
-          <SeatList seats={seats.past} locale={locale} label={t("past_sessions")} />
+          <SeatList seats={seats.past} locale={locale} label={t("past_sessions")} itemHeading="h2" />
         ) : (
           <EmptyState title={t("empty_title")} body={t("empty_body")} ctaLabel={t("empty_cta")} ctaHref="/courses" />
         )}

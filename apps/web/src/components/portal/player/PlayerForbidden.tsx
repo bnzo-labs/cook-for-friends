@@ -11,9 +11,9 @@ export async function PlayerForbidden({ locale, slug }: { locale: Locale; slug: 
     <div
       role="alert"
       data-player-forbidden
-      className="flex flex-col items-start gap-4 rounded-card border border-border bg-surface p-8"
+      className="flex flex-col items-start gap-4"
     >
-      <h1 className="font-display text-xl font-semibold text-fg">{t("forbidden_title")}</h1>
+      <h1 className="font-display text-(length:--text-2xl) font-medium leading-(--leading-tight) text-fg">{t("forbidden_title")}</h1>
       <p className="max-w-prose text-fg-muted">{t("forbidden_body")}</p>
       <Button asChild>
         <Link href={{ pathname: "/courses/[slug]", params: { slug } }}>{t("forbidden_cta")}</Link>

@@ -39,6 +39,17 @@ export function formatDateTime(iso: string, locale: Locale): string {
   }).format(new Date(iso))
 }
 
+/** Pieces of a class date for the calendar-style date column (studio timezone). */
+export function sessionDateParts(iso: string, locale: Locale): { day: string; month: string; weekday: string } {
+  const part = (options: Intl.DateTimeFormatOptions) =>
+    new Intl.DateTimeFormat(intlLocale(locale), { timeZone: "America/Toronto", ...options }).format(new Date(iso))
+  return {
+    day: part({ day: "numeric" }),
+    month: part({ month: "short", year: "numeric" }),
+    weekday: part({ weekday: "long" }),
+  }
+}
+
 /** Percent value (0-100) as a localized string, e.g. "100 %" / "100%". */
 export function formatPercent(percent: number, locale: Locale): string {
   return new Intl.NumberFormat(intlLocale(locale), { style: "percent", maximumFractionDigits: 0 }).format(percent / 100)

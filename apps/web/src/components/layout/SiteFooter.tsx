@@ -1,3 +1,4 @@
+import Image from "next/image"
 import { getTranslations } from "next-intl/server"
 import { Link } from "@/i18n/navigation"
 import { Container } from "./Container"
@@ -12,13 +13,20 @@ export async function SiteFooter({ locale }: { locale: string }) {
     <footer aria-label={t("footer.label")} className="mt-auto border-t border-border bg-surface-muted">
       <Container className="grid gap-12 py-12 md:grid-cols-[1.6fr_1fr] md:gap-16 md:py-16">
         <div className="flex flex-col gap-4">
-          <p className="font-display text-2xl font-semibold tracking-tight md:text-3xl">{t("brand")}</p>
+          <Image
+            src="/brand/logo-horizontal-color.png"
+            alt={t("brand")}
+            width={640}
+            height={280}
+            sizes="200px"
+            className="h-20 w-auto self-start"
+          />
           <p className="max-w-[40ch] text-fg-muted">{t("footer.tagline")}</p>
           <p className="text-sm text-fg-muted">{t("footer.place")}</p>
         </div>
         <div className="flex flex-col gap-8 sm:flex-row sm:gap-16 md:justify-end">
           <nav aria-label={t("footer.nav_label")}>
-            <p className="mb-3 text-xs font-semibold uppercase tracking-widest text-fg-muted">
+            <p className="mb-3 text-sm font-semibold text-fg-muted">
               {t("footer.explore")}
             </p>
             <ul className="flex flex-col gap-2">
@@ -35,10 +43,10 @@ export async function SiteFooter({ locale }: { locale: string }) {
             </ul>
           </nav>
           <div>
-            <p className="mb-3 text-xs font-semibold uppercase tracking-widest text-fg-muted">
+            <p className="mb-3 text-sm font-semibold text-fg-muted">
               {t("locale.label")}
             </p>
-            <LocaleSwitcher />
+            <LocaleSwitcher label={t("footer.locale_label")} />
           </div>
         </div>
       </Container>

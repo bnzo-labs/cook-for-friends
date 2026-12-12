@@ -25,25 +25,31 @@ export default async function AccountLayout({
   const customer = await getCurrentCustomer(await headers())
   if (!customer) return <>{children}</>
   const t = await getTranslations({ locale, namespace: "portal.nav" })
+  const name = [customer.firstName, customer.lastName].filter(Boolean).join(" ").trim()
 
   return (
-    <Container className="py-8 lg:py-12">
-      <div className="grid gap-8 lg:grid-cols-[14rem_minmax(0,1fr)] lg:gap-12">
-        <aside className="lg:sticky lg:top-6 lg:self-start">
-          <p className="mb-3 truncate text-sm text-fg-muted" data-account-email>
-            {customer.email}
-          </p>
+    <Container className="py-6 lg:py-12">
+      <div className="grid gap-8 lg:grid-cols-[13rem_minmax(0,1fr)] lg:gap-14">
+        <aside className="min-w-0 lg:sticky lg:top-(--sticky-top) lg:self-start">
+          <div className="mb-3 lg:mb-6 lg:px-3">
+            {name ? <p className="truncate font-display text-lg font-medium leading-tight text-fg">{name}</p> : null}
+            <p className="truncate text-sm text-fg-muted" title={customer.email} data-account-email>
+              {customer.email}
+            </p>
+          </div>
           <AccountNav
-            label={t("label")}
-            coursesLabel={t("courses")}
-            logoutLabel={t("logout")}
-            items={[
-              { href: "/account", label: t("dashboard") },
-              { href: "/account/sessions", label: t("sessions") },
-              { href: "/account/history", label: t("history") },
-              { href: "/account/receipts", label: t("receipts") },
-              { href: "/account/profile", label: t("profile") },
-            ]}
+            labels={{
+              nav: t("label"),
+              learning: t("group_learning"),
+              account: t("group_account"),
+              dashboard: t("dashboard"),
+              courses: t("courses"),
+              sessions: t("sessions"),
+              history: t("history"),
+              receipts: t("receipts"),
+              profile: t("profile"),
+              logout: t("logout"),
+            }}
           />
         </aside>
         <div className="min-w-0">{children}</div>

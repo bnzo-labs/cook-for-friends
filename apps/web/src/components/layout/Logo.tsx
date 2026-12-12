@@ -1,41 +1,26 @@
 import Image from "next/image"
-import { Link } from "@/i18n/navigation"
 import { cn } from "@/lib/utils"
+import { Link } from "@/i18n/navigation"
 
 interface LogoProps {
   /** Accessible name of the link (localized). */
   label: string
-  /** Visible wordmark text. */
-  name: string
   className?: string
 }
 
-/** CFF logo — lineal mark + Fredoka wordmark (W4-17 brand). */
-export function Logo({ label, name, className }: LogoProps) {
+/** Horizontal CFF logo. It already carries the wordmark, so no text sits beside it. */
+export function Logo({ label, className }: LogoProps) {
   return (
-    <Link
-      href="/"
-      aria-label={label}
-      className={cn(
-        "group inline-flex items-center gap-2.5 whitespace-nowrap rounded-sm",
-        className,
-      )}
-    >
+    <Link href="/" aria-label={label} className={cn("inline-flex shrink-0 items-center rounded-sm", className)}>
       <Image
-        src="/brand/logo-cff-lineal.png"
+        src="/brand/logo-horizontal-color.png"
         alt=""
-        aria-hidden="true"
-        width={36}
-        height={36}
-        className="size-8 sm:size-9 object-contain transition-transform duration-(--duration-normal) ease-out group-hover:scale-110"
+        width={640}
+        height={280}
+        sizes="140px"
+        className="h-11 w-auto md:h-14"
         priority
       />
-      <span
-        aria-hidden="true"
-        className="font-display text-lg sm:text-xl font-semibold tracking-tight text-fg"
-      >
-        {name}
-      </span>
     </Link>
   )
 }

@@ -27,7 +27,7 @@ export default async function AccountSessionsPage({ params }: { params: Promise<
       <PageHeader title={t("title")} intro={t("intro")} />
       {seats.upcoming.length > 0 ? (
         <div className="flex flex-col gap-6">
-          <SeatList seats={seats.upcoming} locale={locale} label={t("title")} cancel={cancel} />
+          <SeatList seats={seats.upcoming} locale={locale} label={t("title")} cancel={cancel} itemHeading="h2" />
           <Link href="/account/history" className="self-start rounded-sm text-sm font-medium text-primary underline underline-offset-4">
             {t("see_history")}
           </Link>

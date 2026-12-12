@@ -9,13 +9,15 @@ export interface SeatListProps {
   locale: Locale
   label: string
   cancel?: CancelContext
+  /** `h2` when the list sits directly under the page title. */
+  itemHeading?: "h2" | "h3"
 }
 
-export function SeatList({ seats, locale, label, cancel }: SeatListProps) {
+export function SeatList({ seats, locale, label, cancel, itemHeading }: SeatListProps) {
   return (
-    <ol aria-label={label} className="flex flex-col gap-3">
+    <ol aria-label={label} className="divide-y divide-border border-y border-border">
       {seats.map((seat) => (
-        <SeatCard key={String(seat.enrollmentId)} seat={seat} locale={locale} cancel={cancel} />
+        <SeatCard key={String(seat.enrollmentId)} seat={seat} locale={locale} cancel={cancel} heading={itemHeading} />
       ))}
     </ol>
   )
