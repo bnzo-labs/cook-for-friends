@@ -24,7 +24,7 @@ export default async function AccountHistoryPage({ params }: { params: Promise<{
       <div>
         <PageHeader title={t("title")} intro={t("intro")} />
         {seats.past.length > 0 ? (
-          <SeatList seats={seats.past} locale={locale} label={t("past_sessions")} />
+          <SeatList seats={seats.past} locale={locale} label={t("past_sessions")} itemHeading="h2" />
         ) : (
           <EmptyState title={t("empty_title")} body={t("empty_body")} ctaLabel={t("empty_cta")} ctaHref="/courses" />
         )}

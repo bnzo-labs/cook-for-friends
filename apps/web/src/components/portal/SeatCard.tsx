@@ -16,13 +16,14 @@ export interface SeatCardProps {
   locale: Locale
   /** Cancel data for upcoming confirmed seats (sessions + dashboard pages). */
   cancel?: CancelContext
+  heading?: "h2" | "h3"
 }
 
 /**
  * One seat. `[data-cancel-slot]` on upcoming confirmed rows holds the cancel
  * button, or the reason it is unavailable (W3-01b).
  */
-export async function SeatCard({ seat, locale, cancel }: SeatCardProps) {
+export async function SeatCard({ seat, locale, cancel, heading: Heading = "h3" }: SeatCardProps) {
   const t = await getTranslations({ locale, namespace: "portal.sessions" })
   const date = formatSessionDate(seat.startsAt, locale)
   const time = formatSessionTime(seat.startsAt, seat.endsAt, locale)
@@ -44,7 +45,7 @@ export async function SeatCard({ seat, locale, cancel }: SeatCardProps) {
         </span>
       </time>
       <div className="flex min-w-0 flex-col gap-1">
-        <h3 className="font-display text-lg font-medium leading-tight text-fg">{seat.courseTitle}</h3>
+        <Heading className="font-display text-lg font-medium leading-tight text-fg">{seat.courseTitle}</Heading>
         <p className="text-fg">
           <span aria-hidden="true">{parts.weekday}, </span>
           {time}

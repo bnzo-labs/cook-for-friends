@@ -115,13 +115,15 @@ test("text lesson: content first, quiet list, one clear next step, earned certif
   await page.waitForURL((u) => u.pathname.endsWith(`/${w.finishedLessons[1]}`))
 })
 
-test("axe: lesson, dashboard, history, receipts at 320 and 1440", async ({ page }) => {
+test("axe: every portal page at 320 and 1440", async ({ page }) => {
   test.setTimeout(240_000)
   await signIn(page, w.student.id, "fr")
   const urls = [
     doneLesson("fr"),
     videoLesson("fr"),
     account("fr"),
+    coursePath("fr", w.finished.slugs),
+    `${account("fr")}/${SUB.sessions.fr}`,
     `${account("fr")}/${SUB.history.fr}`,
     `${account("fr")}/${SUB.receipts.fr}`,
     `${account("fr")}/${SUB.profile.fr}`,
@@ -134,7 +136,8 @@ test("axe: lesson, dashboard, history, receipts at 320 and 1440", async ({ page 
       const overflow = await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth)
       expect(overflow, `${url} @${width}`).toBeLessThanOrEqual(0)
       const { violations } = await new AxeBuilder({ page }).analyze()
-      expect(violations.map((v) => `${v.id}: ${v.nodes.map((n) => n.target.join(" ")).join(", ")}`), `${url} @${width}`).toEqual([])
+      // Soft: one run reports every page, not just the first with a problem.
+      expect.soft(violations.map((v) => `${v.id}: ${v.nodes.map((n) => n.target.join(" ")).join(", ")}`), `${url} @${width}`).toEqual([])
     }
   }
 })

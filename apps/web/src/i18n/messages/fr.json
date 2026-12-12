@@ -582,7 +582,7 @@
         "issued_on": "Délivré le {date}",
         "code_label": "Code de vérification :",
         "download": "Télécharger le PDF",
-        "download_aria": "Télécharger le certificat en PDF : {course}",
+        "download_aria": "Télécharger le PDF du certificat : {course}",
         "empty": "Vos certificats apparaîtront ici quand vous terminerez un cours en ligne."
       }
     },

@@ -582,7 +582,7 @@
         "issued_on": "Issued on {date}",
         "code_label": "Verification code:",
         "download": "Download PDF",
-        "download_aria": "Download the certificate as PDF: {course}",
+        "download_aria": "Download PDF of the certificate: {course}",
         "empty": "Your certificates will appear here when you complete an online course."
       }
     },
