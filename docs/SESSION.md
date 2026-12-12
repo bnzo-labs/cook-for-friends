@@ -6,6 +6,23 @@ Newest first. Each entry: what was done, what is blocked, next step.
 
 ---
 
+## 2026-12-11 — W4-24 student portal redesign (ui-designer + frontend-architect)
+
+**Done**
+- Account area + lesson player redesigned, FR + EN. The eight founder findings are listed and ticked in `tasks/W4-24-portal-redesign.md`.
+- Tokens moved to logo-sampled colors (affects the storefront too: same token names, new values). One-line swap if the client keeps `#9d24b2`.
+- Real logo in header and footer. The client file has a white background, so the repo copy was cut out to transparent.
+- Certificate PDF restyled (was brown with a logo placeholder) so the on-page preview matches the download. Already issued certificates get the new look on their next download.
+- `--header-height` token drives header, sticky columns and scroll padding.
+
+**Blocked / open**
+- Client to confirm hex values and fonts.
+- Admin theme and email templates still use the previous colors.
+
+**Next step:** founder review of the PR. No production deploy (W4-06 gate).
+
+---
+
 ## 2026-12-05 — W4-23 staging readiness (devops-agent)
 
 **Done**
