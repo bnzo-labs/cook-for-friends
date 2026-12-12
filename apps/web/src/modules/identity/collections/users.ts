@@ -43,16 +43,16 @@ export const Users: CollectionConfig = {
     {
       name: "name",
       type: "text",
-      label: { fr: "Nom", en: "Name" },
+      label: { fr: "Nom", en: "Name", es: "Nombre" },
     },
     {
       name: "role",
       type: "select",
       required: true,
       defaultValue: "staff",
-      label: { fr: "Rôle", en: "Role" },
+      label: { fr: "Rôle", en: "Role", es: "Rol" },
       options: [
-        { value: "admin", label: { fr: "Administrateur", en: "Admin" } },
+        { value: "admin", label: { fr: "Administrateur", en: "Admin", es: "Administrador" } },
         { value: "staff", label: { fr: "Personnel", en: "Staff", es: "Personal" } },
       ],
       saveToJWT: true,

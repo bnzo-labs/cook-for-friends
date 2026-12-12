@@ -52,7 +52,20 @@ describe("W4-07 catalog money in dollars (stored in cents)", () => {
   })
 
   it("courses: price entered in dollars (cents hidden), FR labels on Stripe sync fields", () => {
-    const byName = new Map(Courses.fields.filter((f) => "name" in f).map((f) => [(f as { name: string }).name, f as Record<string, any>]))
+    // W4-22: price/priceDollars moved inside unnamed tabs — flatten recursively
+    type AnyField = Record<string, any>
+    function flattenFields(fields: AnyField[]): AnyField[] {
+      const out: AnyField[] = []
+      for (const f of fields) {
+        if ("name" in f) out.push(f)
+        if (f.type === "tabs" && Array.isArray(f.tabs)) {
+          for (const tab of f.tabs) if (Array.isArray(tab.fields)) out.push(...flattenFields(tab.fields))
+        }
+        if (Array.isArray(f.fields)) out.push(...flattenFields(f.fields))
+      }
+      return out
+    }
+    const byName = new Map(flattenFields(Courses.fields as AnyField[]).map((f) => [f.name as string, f]))
     // cents field hidden (validation still runs on every write), dollars shown instead
     expect(byName.get("price")?.admin?.hidden).toBe(true)
     expect(byName.get("price")?.admin?.condition).toBeUndefined()

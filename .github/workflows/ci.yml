@@ -549,6 +549,15 @@ jobs:
           if-no-files-found: ignore
           retention-days: 14
 
+      - name: Upload W4-22 admin CRM polish screenshots
+        if: always() && steps.gate.outputs.enabled == 'true'
+        uses: actions/upload-artifact@v4
+        with:
+          name: w4-22-screenshots
+          path: apps/web/e2e/__screenshots__/w4-22-*
+          if-no-files-found: ignore
+          retention-days: 14
+
       # -------------------------------------------------------------------
       # W4-00: Upload Lighthouse reports and Stripe listener log
       # -------------------------------------------------------------------

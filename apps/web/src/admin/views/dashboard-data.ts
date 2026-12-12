@@ -34,6 +34,9 @@ export type RevenueStats = {
   monthTotal: number
   weekOrders: number
   monthOrders: number
+  /** Previous period totals for delta display */
+  prevWeekTotal: number
+  prevMonthTotal: number
 }
 
 export type NeedsAttentionItem = {
@@ -156,6 +159,11 @@ export async function fetchRevenueStats(
   startOfWeek.setDate(now.getDate() - now.getDay())
   startOfWeek.setHours(0, 0, 0, 0)
   const startOfMonth = new Date(now.getFullYear(), now.getMonth(), 1)
+  // Previous periods for delta
+  const startOfPrevWeek = new Date(startOfWeek)
+  startOfPrevWeek.setDate(startOfPrevWeek.getDate() - 7)
+  const startOfPrevMonth = new Date(now.getFullYear(), now.getMonth() - 1, 1)
+  const endOfPrevMonth = new Date(now.getFullYear(), now.getMonth(), 0, 23, 59, 59, 999)
 
   const ordersRes = await payload.find({
     collection: "orders",
@@ -181,12 +189,16 @@ export async function fetchRevenueStats(
 
   const week = computeNetRevenue(orders, startOfWeek, now)
   const month = computeNetRevenue(orders, startOfMonth, now)
+  const prevWeek = computeNetRevenue(orders, startOfPrevWeek, startOfWeek)
+  const prevMonth = computeNetRevenue(orders, startOfPrevMonth, endOfPrevMonth)
 
   return {
     weekTotal: week.total,
     weekOrders: week.count,
     monthTotal: month.total,
     monthOrders: month.count,
+    prevWeekTotal: prevWeek.total,
+    prevMonthTotal: prevMonth.total,
   }
 }
 

@@ -1,3 +1,5 @@
+import { StatusPillCell as StatusPillCell_1a5c4b233f2d97ae842ff5b3c8544cb1 } from '../../../admin/cells/StatusPillCell'
+import { StripeSyncBadge as StripeSyncBadge_120993a44f4e3db0e8589f11ff1eaa2e } from '../../../admin/StripeSyncBadge'
 import { RscEntryLexicalCell as RscEntryLexicalCell_44fe37237e0ebf4470c9990d8cb7b07e } from '@payloadcms/richtext-lexical/rsc'
 import { RscEntryLexicalField as RscEntryLexicalField_44fe37237e0ebf4470c9990d8cb7b07e } from '@payloadcms/richtext-lexical/rsc'
 import { LexicalDiffComponent as LexicalDiffComponent_44fe37237e0ebf4470c9990d8cb7b07e } from '@payloadcms/richtext-lexical/rsc'
@@ -22,6 +24,11 @@ import { UnderlineFeatureClient as UnderlineFeatureClient_e70f5e05f09f93e00b997e
 import { BoldFeatureClient as BoldFeatureClient_e70f5e05f09f93e00b997edb1ef0c864 } from '@payloadcms/richtext-lexical/client'
 import { ItalicFeatureClient as ItalicFeatureClient_e70f5e05f09f93e00b997edb1ef0c864 } from '@payloadcms/richtext-lexical/client'
 import { MoneyCell as MoneyCell_7e7791bd6a38f6718a1893f0b4210783 } from '../../../modules/catalog/admin/MoneyCell'
+import { EmptyState as EmptyState_926cc3c0b52b275968c680331f4eb4ca } from '../../../admin/EmptyState'
+import { ListHeader as ListHeader_34c7e9c0a694d210850630fed9d1877f } from '../../../admin/ListHeader'
+import { SessionDocTitle as SessionDocTitle_0d1d5728092e6d89cd2544a37db0b770 } from '../../../admin/SessionDocTitle'
+import { DateCell as DateCell_269911e44dce1f7f9181c12933658c05 } from '../../../admin/cells/DateCell'
+import { SeatsMiniBarCell as SeatsMiniBarCell_1e7a7820d2dc40efe564eb9801869656 } from '../../../admin/cells/SeatsMiniBarCell'
 import { SessionAttendees as SessionAttendees_317044b54943ea577258bad2d62c8439 } from '../../../admin/SessionAttendees'
 import { LessonVideoField as LessonVideoField_91e6a70634796dd7d366b06a5963ac6b } from '../../../modules/video/admin/LessonVideoField'
 import { MoneyCell as MoneyCell_ee21e9d4bfefb906b596d1bda93f9e04 } from '../../../modules/commerce/admin/MoneyCell'
@@ -35,6 +42,8 @@ import { S3ClientUploadHandler as S3ClientUploadHandler_f97aa6c64367fa259c5bc056
 
 /** @type import('payload').ImportMap */
 export const importMap = {
+  "/admin/cells/StatusPillCell#StatusPillCell": StatusPillCell_1a5c4b233f2d97ae842ff5b3c8544cb1,
+  "/admin/StripeSyncBadge#StripeSyncBadge": StripeSyncBadge_120993a44f4e3db0e8589f11ff1eaa2e,
   "@payloadcms/richtext-lexical/rsc#RscEntryLexicalCell": RscEntryLexicalCell_44fe37237e0ebf4470c9990d8cb7b07e,
   "@payloadcms/richtext-lexical/rsc#RscEntryLexicalField": RscEntryLexicalField_44fe37237e0ebf4470c9990d8cb7b07e,
   "@payloadcms/richtext-lexical/rsc#LexicalDiffComponent": LexicalDiffComponent_44fe37237e0ebf4470c9990d8cb7b07e,
@@ -59,6 +68,11 @@ export const importMap = {
   "@payloadcms/richtext-lexical/client#BoldFeatureClient": BoldFeatureClient_e70f5e05f09f93e00b997edb1ef0c864,
   "@payloadcms/richtext-lexical/client#ItalicFeatureClient": ItalicFeatureClient_e70f5e05f09f93e00b997edb1ef0c864,
   "/modules/catalog/admin/MoneyCell#MoneyCell": MoneyCell_7e7791bd6a38f6718a1893f0b4210783,
+  "/admin/EmptyState#EmptyState": EmptyState_926cc3c0b52b275968c680331f4eb4ca,
+  "/admin/ListHeader#ListHeader": ListHeader_34c7e9c0a694d210850630fed9d1877f,
+  "/admin/SessionDocTitle#SessionDocTitle": SessionDocTitle_0d1d5728092e6d89cd2544a37db0b770,
+  "/admin/cells/DateCell#DateCell": DateCell_269911e44dce1f7f9181c12933658c05,
+  "/admin/cells/SeatsMiniBarCell#SeatsMiniBarCell": SeatsMiniBarCell_1e7a7820d2dc40efe564eb9801869656,
   "/admin/SessionAttendees#SessionAttendees": SessionAttendees_317044b54943ea577258bad2d62c8439,
   "/modules/video/admin/LessonVideoField#LessonVideoField": LessonVideoField_91e6a70634796dd7d366b06a5963ac6b,
   "/modules/commerce/admin/MoneyCell#MoneyCell": MoneyCell_ee21e9d4bfefb906b596d1bda93f9e04,

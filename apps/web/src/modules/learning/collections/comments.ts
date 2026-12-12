@@ -94,9 +94,9 @@ export const Comments: CollectionConfig = {
       index: true,
       access: { create: isStaffField, update: isStaffField },
       options: [
-        { value: "pending", label: { fr: "En attente", en: "Pending" } },
-        { value: "approved", label: { fr: "Approuvé", en: "Approved" } },
-        { value: "rejected", label: { fr: "Rejeté", en: "Rejected" } },
+        { value: "pending", label: { fr: "En attente", en: "Pending", es: "Pendiente" } },
+        { value: "approved", label: { fr: "Approuvé", en: "Approved", es: "Aprobado" } },
+        { value: "rejected", label: { fr: "Rejeté", en: "Rejected", es: "Rechazado" } },
       ],
     },
     {
