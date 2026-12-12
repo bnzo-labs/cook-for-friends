@@ -1,4 +1,6 @@
-import { Document, Page, StyleSheet, Text, View } from "@react-pdf/renderer"
+import { Circle, Document, Image, Page, StyleSheet, Svg, Text, View } from "@react-pdf/renderer"
+
+import { CERTIFICATE_LOGO } from "./certificate-logo"
 
 export type CertificateStrings = {
   title: string
@@ -8,7 +10,6 @@ export type CertificateStrings = {
   codeLabel: string
   verifyAt: string
   issuer: string
-  logoPlaceholder: string
 }
 
 export type CertificateDocumentProps = {
@@ -18,74 +19,76 @@ export type CertificateDocumentProps = {
   strings: CertificateStrings
 }
 
-// Built-in PDF fonts only (no runtime font fetch). Brand fonts: D4, later.
-const INK = "#1f1b16"
-const MUTED = "#5c5448"
-const ACCENT = "#8a5a2b"
+// Built-in PDF fonts only (no runtime font fetch).
+// A PDF cannot read CSS variables: these mirror `styles/tokens.css`. Update both together.
+const INK = "#251a2c" // --brand-ink
+const MUTED = "#655b6b" // --brand-muted
+const PURPLE = "#73408d" // --brand-purple
+const GOLD = "#e4a84a" // --brand-gold
+const SKY = "#7cc0e7" // --brand-sky
+
+const PAGE = { width: 841.89, height: 595.28 }
+// Widest text that stays clear of the rings at the height it sits.
+const NAME_WIDTH = 480
+const COURSE_WIDTH = 420
+// Longer names wrap to two lines; the smaller size keeps them inside NAME_WIDTH.
+const LONG_NAME = 20
 
 const s = StyleSheet.create({
-  page: { padding: 28, backgroundColor: "#ffffff" },
-  frame: { flexGrow: 1, borderWidth: 2, borderColor: ACCENT, padding: 6 },
-  inner: {
-    flexGrow: 1,
-    borderWidth: 0.75,
-    borderColor: ACCENT,
-    alignItems: "center",
-    justifyContent: "space-between",
-    paddingVertical: 28,
-    paddingHorizontal: 48,
-  },
-  logo: {
-    width: 64,
-    height: 64,
-    borderWidth: 1,
-    borderColor: ACCENT,
-    borderRadius: 32,
-    alignItems: "center",
-    justifyContent: "center",
-  },
-  logoText: { fontFamily: "Helvetica", fontSize: 8, color: ACCENT },
-  issuer: { fontFamily: "Helvetica", fontSize: 11, color: MUTED, letterSpacing: 2, marginTop: 8 },
-  center: { alignItems: "center" },
-  title: { fontFamily: "Times-Roman", fontSize: 36, color: INK, textAlign: "center" },
-  awarded: { fontFamily: "Helvetica", fontSize: 12, color: MUTED, marginTop: 18 },
-  name: { fontFamily: "Times-Bold", fontSize: 40, color: INK, textAlign: "center", marginTop: 6 },
-  forCompleting: { fontFamily: "Helvetica", fontSize: 12, color: MUTED, marginTop: 16 },
-  course: { fontFamily: "Times-Roman", fontSize: 26, color: INK, textAlign: "center", marginTop: 6 },
-  date: { fontFamily: "Helvetica", fontSize: 12, color: INK, marginTop: 18 },
-  footer: { alignItems: "center" },
-  codeLabel: { fontFamily: "Helvetica", fontSize: 9, color: MUTED },
-  code: { fontFamily: "Courier", fontSize: 15, color: INK, letterSpacing: 2, marginTop: 2 },
-  verify: { fontFamily: "Helvetica", fontSize: 9, color: MUTED, marginTop: 6 },
+  page: { padding: 52, backgroundColor: "#ffffff", fontFamily: "Helvetica", color: INK },
+  rings: { position: "absolute", top: 0, left: 0 },
+  logo: { width: 192, height: 84 },
+  title: { fontFamily: "Helvetica-Bold", fontSize: 38, color: PURPLE, marginTop: 34 },
+  label: { fontSize: 13, color: MUTED, marginTop: 22 },
+  name: { fontFamily: "Helvetica-Bold", fontSize: 44, marginTop: 4, maxWidth: NAME_WIDTH },
+  course: { fontFamily: "Helvetica-Bold", fontSize: 24, marginTop: 4, maxWidth: COURSE_WIDTH },
+  footer: { marginTop: "auto", maxWidth: COURSE_WIDTH },
+  date: { fontSize: 13 },
+  codeRow: { flexDirection: "row", alignItems: "baseline", marginTop: 10 },
+  codeLabel: { fontSize: 10, color: MUTED, marginRight: 8 },
+  code: { fontFamily: "Courier-Bold", fontSize: 14, letterSpacing: 1.5 },
+  verify: { fontSize: 9, color: MUTED, marginTop: 6 },
 })
 
+// Drawn in page coordinates on a page-sized canvas, inside a `fixed` view: anything that
+// reaches into the bottom padding in normal flow makes react-pdf add a second page.
+const RING_CENTER = { x: 741, y: 494 }
+const RINGS = [
+  { r: 253, stroke: SKY },
+  { r: 232, stroke: GOLD },
+  { r: 211, stroke: PURPLE },
+]
+
+/** Names and titles wrap between words only. */
+const keepWhole = (word: string) => [word]
+
+/** Brand sheet: logo, left-aligned text, badge rings running off the corner. On-page twin: `CertificateSheet`. */
 export function CertificateDocument(p: CertificateDocumentProps) {
   const { strings: t } = p
   return (
     <Document title={`${t.title} - ${p.verificationCode}`} author={t.issuer} creator={t.issuer}>
       <Page size="A4" orientation="landscape" style={s.page}>
-        <View style={s.frame}>
-          <View style={s.inner}>
-            <View style={s.center}>
-              <View style={s.logo}>
-                <Text style={s.logoText}>{t.logoPlaceholder}</Text>
-              </View>
-              <Text style={s.issuer}>{t.issuer}</Text>
-            </View>
-            <View style={s.center}>
-              <Text style={s.title}>{t.title}</Text>
-              <Text style={s.awarded}>{t.awardedTo}</Text>
-              <Text style={s.name}>{p.customerName}</Text>
-              <Text style={s.forCompleting}>{t.forCompleting}</Text>
-              <Text style={s.course}>{p.courseTitle}</Text>
-              <Text style={s.date}>{t.issuedOn}</Text>
-            </View>
-            <View style={s.footer}>
-              <Text style={s.codeLabel}>{t.codeLabel}</Text>
-              <Text style={s.code}>{p.verificationCode}</Text>
-              <Text style={s.verify}>{t.verifyAt}</Text>
-            </View>
+        <View fixed style={s.rings}>
+          <Svg width={PAGE.width} height={PAGE.height} viewBox={`0 0 ${PAGE.width} ${PAGE.height}`}>
+            {RINGS.map((ring) => (
+              <Circle key={ring.r} cx={RING_CENTER.x} cy={RING_CENTER.y} r={ring.r} fill="none" stroke={ring.stroke} strokeWidth={11.5} />
+            ))}
+          </Svg>
+        </View>
+        {/* eslint-disable-next-line jsx-a11y/alt-text -- react-pdf Image has no alt; the issuer is in the document metadata */}
+        <Image style={s.logo} src={CERTIFICATE_LOGO} />
+        <Text style={s.title}>{t.title}</Text>
+        <Text style={s.label}>{t.awardedTo}</Text>
+        <Text style={p.customerName.length > LONG_NAME ? [s.name, { fontSize: 34 }] : s.name} hyphenationCallback={keepWhole}>{p.customerName}</Text>
+        <Text style={[s.label, { marginTop: 16 }]}>{t.forCompleting}</Text>
+        <Text style={s.course} hyphenationCallback={keepWhole}>{p.courseTitle}</Text>
+        <View style={s.footer}>
+          <Text style={s.date}>{t.issuedOn}</Text>
+          <View style={s.codeRow}>
+            <Text style={s.codeLabel}>{t.codeLabel}</Text>
+            <Text style={s.code}>{p.verificationCode}</Text>
           </View>
+          <Text style={s.verify}>{t.verifyAt}</Text>
         </View>
       </Page>
     </Document>
