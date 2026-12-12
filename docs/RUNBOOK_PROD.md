@@ -122,7 +122,8 @@ Set every variable below. Leave no key with a staging/test value. Verify each wi
 | `STRIPE_TAX_ENABLED` | `true` or `false` (D6) | no | Production | Set `true` only after GST/QST registered (D6). |
 | `STRIPE_TAX_CODE` | Stripe tax code for courses (D6, e.g. `txcd_10000000`) | no | Production | Required if `STRIPE_TAX_ENABLED=true`. |
 | `RESEND_API_KEY` | Resend dashboard → API key (created for the prod domain) | YES | Production | Scope: send emails only |
-| `EMAIL_FROM` | `noreply@<email-sending-domain>` (D8) | no | Production | Must match the verified Resend domain |
+| `EMAIL_FROM` | `noreply@<email-sending-domain>` (D8) | no | Production | Must match the verified Resend domain. Bare address only, no display name. |
+| `EMAIL_FROM_NAME` | Sender name shown in inboxes (optional) | no | Production | Defaults to `Cook For Friends` when absent or blank. Line breaks, `<`, `>` and `"` are rejected at boot. |
 | `EMAIL_REPLY_TO` | `hello@<email-sending-domain>` (optional, D8) | no | Production | |
 | `R2_ACCOUNT_ID` | Cloudflare dashboard → R2 → Overview | YES | Production | Production R2 account |
 | `R2_ACCESS_KEY_ID` | Cloudflare dashboard → R2 → Manage R2 API tokens | YES | Production | Use a **separate** token from staging |
