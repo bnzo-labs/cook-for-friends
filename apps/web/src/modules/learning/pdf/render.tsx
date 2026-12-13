@@ -41,7 +41,6 @@ export function certificateStrings(
     codeLabel: t("codeLabel"),
     verifyAt: t("verifyAt", { url: values.url }),
     issuer: t("issuer"),
-    logoPlaceholder: t("logoPlaceholder"),
   }
 }
 

@@ -52,7 +52,8 @@ export function ProfileForm({ values, savedFlash, action }: ProfileFormProps) {
   const saved = state.status === "saved" || (state.status === "idle" && savedFlash)
 
   return (
-    <form action={formAction} noValidate className="flex max-w-xl flex-col gap-5">
+    <form action={formAction} noValidate className="flex flex-col">
+      <FormSection title={t("section_contact")}>
       <FormField id="profile-email" label={t("email_label")} help={t("email_help")}>
         {(c) => <Input {...c} name="email" type="email" value={values.email} readOnly className="bg-surface-muted" />}
       </FormField>
@@ -67,9 +68,13 @@ export function ProfileForm({ values, savedFlash, action }: ProfileFormProps) {
       <FormField id="profile-phone" label={t("phone")} help={t("phone_help")} error={err("phone")}>
         {(c) => <Input {...c} name="phone" type="tel" inputMode="tel" autoComplete="tel" defaultValue={values.phone} />}
       </FormField>
+      </FormSection>
+      <FormSection title={t("section_classes")}>
       <FormField id="profile-dietary" label={t("dietary")} help={t("dietary_help")} error={err("dietaryNotes")}>
         {(c) => <textarea {...c} name="dietaryNotes" rows={3} defaultValue={values.dietaryNotes} className={areaClass} />}
       </FormField>
+      </FormSection>
+      <FormSection title={t("section_preferences")}>
       <FormField id="profile-language" label={t("language")} help={t("language_help")} error={err("preferredLocale")}>
         {(c) => (
           <select {...c} name="preferredLocale" defaultValue={values.preferredLocale} className={selectClass}>
@@ -96,14 +101,27 @@ export function ProfileForm({ values, savedFlash, action }: ProfileFormProps) {
           </p>
         </div>
       </div>
-      <div aria-live="polite" className="min-h-6">
-        {state.status === "error" && !state.errors ? <p className="font-medium text-danger">{t("error_generic")}</p> : null}
-        {state.status === "error" && state.errors ? <p className="font-medium text-danger">{t("error_summary")}</p> : null}
-        {saved ? <p data-profile-saved className="font-medium text-fg">{t("saved")}</p> : null}
+      </FormSection>
+      <div className="flex flex-col items-start gap-3 border-t border-border pt-6 lg:pl-[calc(12rem+2.5rem)]">
+        <div aria-live="polite" className="empty:hidden">
+          {state.status === "error" && !state.errors ? <p className="font-medium text-danger">{t("error_generic")}</p> : null}
+          {state.status === "error" && state.errors ? <p className="font-medium text-danger">{t("error_summary")}</p> : null}
+          {saved ? <p data-profile-saved className="font-medium text-seats-ok-fg">{t("saved")}</p> : null}
+        </div>
+        <Button type="submit" loading={pending}>
+          {pending ? t("saving") : t("save")}
+        </Button>
       </div>
-      <Button type="submit" loading={pending} className="self-start">
-        {pending ? t("saving") : t("save")}
-      </Button>
     </form>
+  )
+}
+
+/** Heading on the left, fields on the right from `lg`; stacked below. */
+function FormSection({ title, children }: { title: string; children: React.ReactNode }) {
+  return (
+    <section className="grid gap-5 border-t border-border py-8 lg:grid-cols-[12rem_minmax(0,32rem)] lg:gap-10">
+      <h2 className="font-display text-lg font-medium leading-tight text-fg">{title}</h2>
+      <div className="flex flex-col gap-5">{children}</div>
+    </section>
   )
 }

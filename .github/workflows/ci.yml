@@ -490,6 +490,7 @@ jobs:
           W303B_SCREENSHOTS: "1"
           W304_SCREENSHOTS: "1"
           W305_SCREENSHOTS: "1"
+          W424_SCREENSHOTS: "1"
           # Native-ESM resolution shims for the Local API seeding done inside specs.
           NODE_OPTIONS: --import ./test/e2e-esm-register.mjs
         run: pnpm exec playwright test
@@ -555,6 +556,15 @@ jobs:
         with:
           name: w4-22-screenshots
           path: apps/web/e2e/__screenshots__/w4-22-*
+          if-no-files-found: ignore
+          retention-days: 14
+
+      - name: Upload W4-24 portal redesign screenshots
+        if: always() && steps.gate.outputs.enabled == 'true'
+        uses: actions/upload-artifact@v4
+        with:
+          name: w4-24-screenshots
+          path: apps/web/e2e/__screenshots__/w4-24
           if-no-files-found: ignore
           retention-days: 14
 

@@ -33,6 +33,9 @@
   --color-seats-ok-fg: var(--color-seats-ok-fg);
   --color-seats-low: var(--color-seats-low);
   --color-seats-full: var(--color-seats-full);
+  --color-ring-outer: var(--color-ring-outer);
+  --color-ring-middle: var(--color-ring-middle);
+  --color-ring-inner: var(--color-ring-inner);
   --color-transparent: transparent;
   --color-current: currentColor;
 
@@ -50,6 +53,7 @@
   --radius-sm: var(--radius-sm);
   --radius-control: var(--radius-control);
   --radius-card: var(--radius-card);
+  --radius-sheet: var(--radius-sheet);
   --radius-full: var(--radius-full);
 
   --shadow-card: var(--shadow-card);
@@ -86,6 +90,8 @@
     font-family: var(--font-body);
     font-size: 100%;
     -webkit-text-size-adjust: 100%;
+    /* Anchors and focused headings land below the sticky header, never under it. */
+    scroll-padding-top: calc(var(--header-height) + 1.5rem);
   }
   body {
     background: var(--color-bg);
