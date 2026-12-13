@@ -138,7 +138,7 @@ export default buildConfig({
   // -------------------------------------------------------------------------
   email: resendAdapter({
     defaultFromAddress: env.EMAIL_FROM,
-    defaultFromName: "Cook for Friends",
+    defaultFromName: env.EMAIL_FROM_NAME,
     apiKey: env.RESEND_API_KEY,
   }),
 

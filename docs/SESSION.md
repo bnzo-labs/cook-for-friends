@@ -6,6 +6,18 @@ Newest first. Each entry: what was done, what is blocked, next step.
 
 ---
 
+## 2026-12-12 — Email sender name
+
+**Done**
+- New optional env var `EMAIL_FROM_NAME` (default `Cook For Friends`), used by the Resend transport
+  and Payload's email adapter. `EMAIL_FROM` stays a bare address.
+
+**Blocked:** nothing.
+
+**Next step:** set `EMAIL_FROM_NAME` only where a different sender name is wanted.
+
+---
+
 ## 2026-12-11 — W4-24 student portal redesign (ui-designer + frontend-architect)
 
 **Done**

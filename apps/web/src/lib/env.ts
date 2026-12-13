@@ -18,6 +18,12 @@ import { z } from "zod"
 //           NEVER set in production (W4 deploy checklist).
 const videoProviderEnum = z.enum(["mux", "bunny", "fake", "none"])
 
+/** Sender name shown in inboxes when EMAIL_FROM_NAME is missing or blank. */
+const DEFAULT_EMAIL_FROM_NAME = "Cook For Friends"
+
+// These characters would break (or inject into) the `Name <address>` From header.
+const FORBIDDEN_IN_SENDER_NAME = /[\r\n\p{Zl}\p{Zp}<>"]/u
+
 export const serverSchema = z.object({
   // Database
   DATABASE_URL: z.string().min(1, "DATABASE_URL is required"),
@@ -42,6 +48,14 @@ export const serverSchema = z.object({
   // Resend / Email
   RESEND_API_KEY: z.string().min(1, "RESEND_API_KEY is required"),
   EMAIL_FROM: z.string().email("EMAIL_FROM must be a valid email"),
+  // Display name only; EMAIL_FROM stays a bare address.
+  EMAIL_FROM_NAME: z
+    .string()
+    .refine((v) => !FORBIDDEN_IN_SENDER_NAME.test(v), {
+      message: 'EMAIL_FROM_NAME must not contain line breaks, <, > or "',
+    })
+    .optional()
+    .transform((v) => v?.trim() || DEFAULT_EMAIL_FROM_NAME),
   EMAIL_REPLY_TO: z.string().email().optional().or(z.literal("")),
 
   // Cloudflare R2
