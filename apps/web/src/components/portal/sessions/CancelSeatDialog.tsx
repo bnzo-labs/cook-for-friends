@@ -97,7 +97,7 @@ export function CancelSeatDialog({ enrollmentId, courseTitle, dateLabel, preview
   return (
     <Dialog open={open} onOpenChange={(next) => (submitting ? undefined : setOpen(next))}>
       <DialogTrigger asChild>
-        <Button variant="secondary" size="sm" data-cancel-trigger aria-label={t("trigger_aria", { course: courseTitle, date: dateLabel })}>
+        <Button variant="link" size="sm" className="px-0 text-fg-muted decoration-border hover:text-danger hover:decoration-danger" data-cancel-trigger aria-label={t("trigger_aria", { course: courseTitle, date: dateLabel })}>
           {t("trigger")}
         </Button>
       </DialogTrigger>

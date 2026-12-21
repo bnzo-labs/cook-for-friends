@@ -10,7 +10,7 @@ import { extractPdfText } from "./pdf-text"
 
 const CODE = "7K3M9QX2VD"
 
-async function render(locale: Locale, name: string) {
+async function render(locale: Locale, name: string, courseTitle = locale === "fr" ? "Pain au levain" : "Sourdough bread") {
   const issuedAt = "2026-11-05T15:30:00.000Z"
   const strings = certificateStrings(locale, {
     date: formatCertificateDate(issuedAt, locale),
@@ -18,7 +18,7 @@ async function render(locale: Locale, name: string) {
   })
   const element = CertificateDocument({
     customerName: name,
-    courseTitle: locale === "fr" ? "Pain au levain" : "Sourdough bread",
+    courseTitle,
     verificationCode: CODE,
     strings,
   })
@@ -48,6 +48,20 @@ describe("certificate PDF", () => {
     const { buf } = await render("en", "Ana Roy")
     // 841.89 x 595.28 pt
     expect(buf.toString("latin1")).toMatch(/\/MediaBox\s*\[\s*0\s+0\s+841\.89/)
+  })
+
+  it("long name and title: still one full A4 page, words never hyphenated", async () => {
+    const { buf } = await render(
+      "fr",
+      "Marie-Antoinette Beauchemin-Larochelle",
+      "Les bases de la pâtisserie française et viennoiseries maison",
+    )
+    const raw = buf.toString("latin1")
+    expect(raw.match(/\/Type\s*\/Page\b/g)).toHaveLength(1)
+    expect(raw).toMatch(/\/MediaBox\s*\[\s*0\s+0\s+841\.89\d*\s+595\.28/)
+    const text = extractPdfText(buf)
+    expect(text).toContain("Beauchemin-Larochelle")
+    expect(text).toContain("viennoiseries")
   })
 
   it("localizes the date (Toronto TZ, no forced capitalisation)", () => {

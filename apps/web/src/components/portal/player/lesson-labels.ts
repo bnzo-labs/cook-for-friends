@@ -9,7 +9,6 @@ export function lessonListLabels(t: Translator) {
     lessonNumber: (n: number) => t("lesson_number", { n }),
     done: t("lesson_done"),
     todo: t("lesson_todo"),
-    preview: t("preview_badge"),
   }
 }
 

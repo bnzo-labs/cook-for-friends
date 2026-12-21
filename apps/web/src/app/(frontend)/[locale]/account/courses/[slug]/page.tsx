@@ -49,7 +49,7 @@ export default async function CourseOverviewPage({ params }: { params: Promise<P
 
   return (
     <div className="flex flex-col gap-10" data-course-overview>
-      <PageHeader title={player.title} intro={t("overview_intro")} />
+      <PageHeader title={player.title} intro={t("overview_intro")} flush />
 
       {player.lessons.length === 0 || !next ? (
         <EmptyState
@@ -60,14 +60,19 @@ export default async function CourseOverviewPage({ params }: { params: Promise<P
         />
       ) : (
         <>
-          <section aria-label={t("progress_bar_label")} className="flex max-w-xl flex-col gap-4">
-            <ProgressBar
-              completed={player.progress.completed}
-              total={player.progress.total}
-              label={t("progress_bar_label")}
-              valueText={t("progress_label", { completed: player.progress.completed, total: player.progress.total })}
-            />
-            <Button asChild size="lg" className="self-start">
+          <section
+            aria-label={t("progress_bar_label")}
+            className="flex flex-col gap-6 border-y border-border py-6 sm:flex-row sm:items-center sm:justify-between sm:gap-12"
+          >
+            <div className="w-full max-w-md">
+              <ProgressBar
+                completed={player.progress.completed}
+                total={player.progress.total}
+                label={t("progress_bar_label")}
+                valueText={t("progress_label", { completed: player.progress.completed, total: player.progress.total })}
+              />
+            </div>
+            <Button asChild size="lg" variant={finished ? "secondary" : "primary"} className="self-start sm:self-auto">
               <Link
                 href={{
                   pathname: "/account/courses/[slug]/[lesson]",
@@ -83,15 +88,17 @@ export default async function CourseOverviewPage({ params }: { params: Promise<P
           {player.certificate ? <CertificateCard certificate={player.certificate} locale={locale} /> : null}
 
           <section aria-labelledby="lessons-heading" className="flex max-w-2xl flex-col gap-4">
-            <h2 id="lessons-heading" className="font-display text-xl font-semibold text-fg">
+            <h2 id="lessons-heading" className="font-display text-xl font-medium text-fg">
               {t("lessons_heading")}
             </h2>
-            <LessonList
-              slug={player.slug}
-              lessons={player.lessons}
-              currentLessonId={null}
-              labels={lessonListLabels(t)}
-            />
+            <div className="-mx-3">
+              <LessonList
+                slug={player.slug}
+                lessons={player.lessons}
+                currentLessonId={null}
+                labels={lessonListLabels(t)}
+              />
+            </div>
           </section>
         </>
       )}

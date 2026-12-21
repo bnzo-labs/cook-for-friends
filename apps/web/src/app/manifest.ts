@@ -7,12 +7,12 @@ import fr from "@/i18n/messages/fr.json"
  * Colors: a manifest cannot read CSS variables, so the hex values below are
  * the sRGB renders of the tokens (src/styles/tokens.css) and are the ONLY
  * hard-coded colors allowed in the codebase:
- *   --color-bg      = --brand-paper  oklch(98.5% 0.005 80) -> #fcfaf6
- *   --color-primary = --brand-accent oklch(55% 0.12 45)    -> #aa5830
- * Re-compute both when D4 (brand) replaces the placeholder tokens.
+ *   --color-bg      = --brand-paper   #fdfdfd
+ *   --color-primary = --brand-purple  #73408d
+ * Update both when those tokens change.
  */
-const BACKGROUND_COLOR = "#fcfaf6" // --color-bg
-const THEME_COLOR = "#aa5830" // --color-primary
+const BACKGROUND_COLOR = "#fdfdfd" // --color-bg
+const THEME_COLOR = "#73408d" // --color-primary
 
 export default function manifest(): MetadataRoute.Manifest {
   return {

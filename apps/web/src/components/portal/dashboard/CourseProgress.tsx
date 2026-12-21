@@ -40,8 +40,8 @@ export function CourseProgress({ progress, labels, openLabel, locale }: CoursePr
       ? ({ pathname: "/account/courses/[slug]/[lesson]", params: { slug: progress.slug, lesson: progress.nextLessonId } } as const)
       : course
   return (
-    <div data-course-progress className="flex flex-col gap-3 border-t border-border p-5 pt-4">
-      <div className="flex items-center justify-between gap-2">
+    <div data-course-progress className="flex flex-col gap-3">
+      <div className="flex max-w-md items-center justify-between gap-2">
         <p className="text-sm text-fg-muted" data-progress-summary>
           {labels.summary}
         </p>
@@ -58,18 +58,18 @@ export function CourseProgress({ progress, labels, openLabel, locale }: CoursePr
         aria-valuemax={100}
         aria-valuenow={percent}
         data-progress-value={percent}
-        className="h-2 overflow-hidden rounded-full bg-surface-muted"
+        className="h-1.5 max-w-md overflow-hidden rounded-full bg-border"
       >
         <div className="h-full origin-left rounded-full bg-primary" style={{ transform: `scaleX(${percent / 100})` }} />
       </div>
-      <div className="flex flex-wrap items-center gap-3">
+      <div className="relative mt-1 flex flex-wrap items-center gap-x-5 gap-y-2 self-start">
         {completed ? (
           <>
             <Button asChild variant="secondary" size="sm">
               <Link href={course}>{openLabel}</Link>
             </Button>
             {progress.certificateId !== null ? (
-              <Button asChild variant="link" size="sm">
+              <Button asChild variant="link" size="sm" className="px-0">
                 <a href={`/api/certificates/${progress.certificateId}/pdf?locale=${locale}`} data-certificate-link>
                   {labels.certificate}
                 </a>
