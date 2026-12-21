@@ -19,6 +19,15 @@ test.describe("W4-25 locale slug", () => {
     await expect(page.locator("h1")).toBeVisible()
   })
 
+  test("course detail renders each session once", async ({ page }) => {
+    await page.goto("/fr/cours/pain-au-levain")
+    await expect(page.locator("main h1")).toHaveCount(1)
+    const ids = await page
+      .locator("[data-session-id]")
+      .evaluateAll((els) => els.map((e) => e.getAttribute("data-session-id")))
+    expect(new Set(ids).size).toBe(ids.length)
+  })
+
   test("EN course detail → FR switch lands on the French slug", async ({ page }) => {
     await page.goto("/en/courses/sourdough-bread")
     const link = page.getByRole("link", { name: /passer en français/i }).first()
@@ -42,8 +51,7 @@ test.describe("W4-25 locale slug", () => {
     await expect(link).toHaveAttribute("href", "/en/courses")
   })
 
-  test("screenshots of list and detail", async ({ page }) => {
-    test.skip(!process.env.W425_SCREENSHOTS, "set W425_SCREENSHOTS=1")
+  test("screenshots of list and detail", async ({ page }, testInfo) => {
     for (const width of [390, 768, 1440]) {
       await page.setViewportSize({ width, height: 900 })
       for (const [name, url] of [
@@ -53,7 +61,9 @@ test.describe("W4-25 locale slug", () => {
         ["en-detail", "/en/courses/sourdough-bread"],
       ] as const) {
         await page.goto(url)
-        await page.screenshot({ path: path.join(SHOT_DIR, `${name}-${width}.png`), fullPage: true })
+        const file = path.join(SHOT_DIR, `${name}-${width}.png`)
+        await page.screenshot({ path: file, fullPage: true })
+        await testInfo.attach(`${name}-${width}`, { path: file, contentType: "image/png" })
       }
     }
   })
