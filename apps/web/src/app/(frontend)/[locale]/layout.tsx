@@ -4,6 +4,7 @@ import { notFound } from "next/navigation"
 import { locales } from "@/i18n/locales"
 import { routing } from "@/i18n/routing"
 import { SiteFooter, SiteHeader } from "@/components/layout"
+import { LocaleSlugsProvider } from "@/components/layout/locale-slugs"
 import { Toaster } from "@/components/ui/sonner"
 import { RegisterSW } from "@/components/pwa"
 import { fontBody, fontDisplay } from "@/styles/fonts"
@@ -46,11 +47,13 @@ export default async function LocaleLayout({
           >
             {t("skip_to_content")}
           </a>
-          <SiteHeader locale={locale} />
-          <main id="main-content" tabIndex={-1} className="flex-1 focus:outline-none">
-            {children}
-          </main>
-          <SiteFooter locale={locale} />
+          <LocaleSlugsProvider>
+            <SiteHeader locale={locale} />
+            <main id="main-content" tabIndex={-1} className="flex-1 focus:outline-none">
+              {children}
+            </main>
+            <SiteFooter locale={locale} />
+          </LocaleSlugsProvider>
           <Toaster />
           <RegisterSW />
         </NextIntlClientProvider>

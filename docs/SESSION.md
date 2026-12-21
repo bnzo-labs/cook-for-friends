@@ -6,6 +6,24 @@ Newest first. Each entry: what was done, what is blocked, next step.
 
 ---
 
+## 2026-12-21 — W4-25 locale slug switch + branded image fallback
+
+**Done**
+- Bug 1 cause: `LocaleSwitcher` reused the current route params, so `slug` stayed French under `/en/...`.
+  Fix: `LocaleSlugsProvider` (in the locale layout) + `<LocaleSlugs>` registered by course and product
+  detail pages; the switcher swaps `slug` per target locale and falls back to old behavior elsewhere.
+- Cross-locale slug under the wrong locale now redirects (307) to that locale's slug
+  (`findSlugsBySlugInAnyLocale`); unknown slugs still 404. `generateMetadata` untouched.
+- Bug 2: `BrandImageFallback` (token-only tint + logo mark, `aria-hidden`) used by CourseCard,
+  ProductCard, OwnedCourseCard, course detail hero and product detail.
+- Tests: unit `locale-slugs.test.ts`; E2E `e2e/w4-25-locale-slug.test.ts` (+ screenshots with `W425_SCREENSHOTS=1`).
+
+**Blocked / not checked locally:** E2E, axe, Lighthouse and screenshots need DB + env; CI covers them.
+
+**Next step:** review CI, check screenshots at 390/768/1440.
+
+---
+
 ## 2026-12-12 — Email sender name
 
 **Done**

@@ -2,6 +2,7 @@ import Image from "next/image"
 
 import { Badge } from "@/components/ui/badge"
 import { Link } from "@/i18n/navigation"
+import { BrandImageFallback } from "@/components/storefront/BrandImageFallback"
 import type { CourseCard } from "@/modules/catalog"
 import type { Locale } from "@/modules/_shared"
 
@@ -38,7 +39,9 @@ export function OwnedCourseCard({ course, formatLabel, openLabel, progress, prog
               sizes="(max-width: 640px) 100vw, (max-width: 1024px) 50vw, 33vw"
               className="object-cover"
             />
-          ) : null}
+          ) : (
+            <BrandImageFallback />
+          )}
           <Badge variant="neutral" className="absolute left-3 top-3">
             {formatLabel}
           </Badge>

@@ -1,6 +1,7 @@
 import Image from "next/image"
 import { Link } from "@/i18n/navigation"
 import { Badge } from "@/components/ui/badge"
+import { BrandImageFallback } from "./BrandImageFallback"
 import type { CourseCard as CourseCardData } from "@/modules/catalog"
 import type { Locale } from "@/modules/_shared"
 
@@ -79,7 +80,7 @@ export function CourseCard({
               className="object-cover transition-transform duration-[var(--duration-normal)] ease-out group-hover:scale-[1.02]"
             />
           ) : (
-            <div className="absolute inset-0 bg-surface-muted" />
+            <BrandImageFallback />
           )}
 
           {/* Format badge — overlaid on image */}
