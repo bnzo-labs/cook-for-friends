@@ -1,3 +1,4 @@
+import { DownloadSimple } from "@phosphor-icons/react/dist/ssr"
 import { getTranslations } from "next-intl/server"
 
 import { Badge } from "@/components/ui/badge"
@@ -20,50 +21,63 @@ export interface OrdersTableProps {
   locale: Locale
 }
 
-/** Receipts: real table on wide screens; each row stays a table row (scrolls inside its wrapper at 320). */
+const cell = "md:table-cell md:px-3 md:py-4 md:first:pl-0 md:last:pr-0"
+const head = "px-3 pb-3 text-sm font-medium first:pl-0 last:pr-0"
+
+/**
+ * Receipts table. Below `md` each row folds into two lines instead of scrolling
+ * sideways; the explicit roles keep table semantics once `display` changes.
+ */
 export async function OrdersTable({ orders, locale }: OrdersTableProps) {
   const t = await getTranslations({ locale, namespace: "portal.receipts" })
   return (
-    <div className="overflow-x-auto rounded-card border border-border bg-surface shadow-card" tabIndex={0} role="region" aria-label={t("title")}>
-      <table className="w-full min-w-[34rem] border-collapse text-left text-sm">
-        <thead>
-          <tr className="border-b border-border text-fg-muted">
-            <th scope="col" className="px-4 py-3 font-medium">{t("col_number")}</th>
-            <th scope="col" className="px-4 py-3 font-medium">{t("col_date")}</th>
-            <th scope="col" className="px-4 py-3 text-right font-medium">{t("col_total")}</th>
-            <th scope="col" className="px-4 py-3 font-medium">{t("col_status")}</th>
-            <th scope="col" className="px-4 py-3 font-medium">{t("col_receipt")}</th>
+    <table role="table" aria-label={t("title")} className="block w-full border-collapse text-left md:table">
+      <thead role="rowgroup" className="sr-only md:not-sr-only md:table-header-group">
+        <tr role="row" className="border-b border-border text-fg-muted">
+          <th role="columnheader" scope="col" className={head}>{t("col_number")}</th>
+          <th role="columnheader" scope="col" className={head}>{t("col_date")}</th>
+          <th role="columnheader" scope="col" className={head}>{t("col_status")}</th>
+          <th role="columnheader" scope="col" className={`${head} text-right`}>{t("col_total")}</th>
+          <th role="columnheader" scope="col" className={`${head} text-right`}>{t("col_receipt")}</th>
+        </tr>
+      </thead>
+      <tbody role="rowgroup" className="block border-t border-border md:table-row-group md:border-t-0">
+        {orders.map((order) => (
+          <tr
+            role="row"
+            key={String(order.id)}
+            data-order-row
+            data-order-number={order.number}
+            className="grid grid-cols-[minmax(0,1fr)_auto] gap-x-4 gap-y-1 border-b border-border py-4 md:table-row md:py-0"
+          >
+            <th role="rowheader" scope="row" className={`${cell} order-1 break-all text-left font-bold text-fg md:break-normal`}>
+              {order.number}
+            </th>
+            <td role="cell" className={`${cell} order-3 text-fg-muted`}>
+              {order.paidAt ? <time dateTime={order.paidAt}>{formatOrderDate(order.paidAt, locale)}</time> : t("no_date")}
+            </td>
+            <td role="cell" className={`${cell} order-5`}>
+              <Badge variant={STATUS_VARIANT[order.status]}>{t(`status.${order.status}`)}</Badge>
+            </td>
+            <td role="cell" className={`${cell} order-2 text-right font-bold tabular-nums text-fg`}>{formatMoney(order.total, locale)}</td>
+            <td role="cell" className={`${cell} order-4 text-right`}>
+              {order.hasReceipt ? (
+                <a
+                  href={`/api/orders/${encodeURIComponent(String(order.id))}/receipt`}
+                  aria-label={t("download_aria", { number: order.number })}
+                  data-receipt-link
+                  className="inline-flex min-h-6 items-center gap-1.5 rounded-sm font-medium text-primary underline decoration-primary/40 underline-offset-4 hover:decoration-primary"
+                >
+                  <DownloadSimple aria-hidden="true" size={18} />
+                  {t("download")}
+                </a>
+              ) : (
+                <span className="text-sm text-fg-muted" data-receipt-pending>{t("preparing")}</span>
+              )}
+            </td>
           </tr>
-        </thead>
-        <tbody>
-          {orders.map((order) => (
-            <tr key={String(order.id)} data-order-row data-order-number={order.number} className="border-b border-border last:border-b-0">
-              <th scope="row" className="px-4 py-3 font-mono text-sm font-medium text-fg">{order.number}</th>
-              <td className="px-4 py-3 text-fg">
-                {order.paidAt ? <time dateTime={order.paidAt}>{formatOrderDate(order.paidAt, locale)}</time> : t("no_date")}
-              </td>
-              <td className="px-4 py-3 text-right tabular-nums text-fg">{formatMoney(order.total, locale)}</td>
-              <td className="px-4 py-3">
-                <Badge variant={STATUS_VARIANT[order.status]}>{t(`status.${order.status}`)}</Badge>
-              </td>
-              <td className="px-4 py-3">
-                {order.hasReceipt ? (
-                  <a
-                    href={`/api/orders/${encodeURIComponent(String(order.id))}/receipt`}
-                    aria-label={t("download_aria", { number: order.number })}
-                    data-receipt-link
-                    className="rounded-sm font-medium text-primary underline underline-offset-4 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-focus"
-                  >
-                    {t("download")}
-                  </a>
-                ) : (
-                  <span className="text-fg-muted" data-receipt-pending>{t("preparing")}</span>
-                )}
-              </td>
-            </tr>
-          ))}
-        </tbody>
-      </table>
-    </div>
+        ))}
+      </tbody>
+    </table>
   )
 }

@@ -31,9 +31,9 @@ export function CommentItem({ comment, lessonId, locale, labels, canReply }: Com
   const author = comment.isOwn ? labels.you : comment.authorDisplay
   return (
     <li data-comment-id={comment.id} data-comment-status={comment.status} className="flex flex-col gap-2">
-      <article className="flex flex-col gap-2 rounded-card border border-border bg-surface p-4">
+      <article className="flex flex-col gap-2">
         <header className="flex flex-wrap items-center gap-x-3 gap-y-1">
-          <span className="font-medium text-fg">{author}</span>
+          <span className="font-bold text-fg">{author}</span>
           <time dateTime={comment.createdAt} className="text-sm text-fg-muted">
             {formatWhen(comment.createdAt, locale)}
           </time>

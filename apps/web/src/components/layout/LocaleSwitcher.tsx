@@ -14,7 +14,7 @@ const SWITCH_KEY: Record<Locale, "switch_fr" | "switch_en"> = {
 }
 
 /** `FR · EN` text toggle. Keeps the current path when switching language. */
-export function LocaleSwitcher({ className }: { className?: string }) {
+export function LocaleSwitcher({ className, label }: { className?: string; /** Set when a page shows two switchers: landmarks need distinct names. */ label?: string }) {
   const t = useTranslations("layout.locale")
   const current = useLocale()
   const pathname = usePathname()
@@ -26,7 +26,7 @@ export function LocaleSwitcher({ className }: { className?: string }) {
     ({ pathname, params: paramsForLocale(params, slugs, locale) }) as ComponentProps<typeof Link>["href"]
 
   return (
-    <nav aria-label={t("label")} className={className}>
+    <nav aria-label={label ?? t("label")} className={className}>
       <ul className="flex items-center text-sm font-semibold tracking-wider">
         {locales.map((locale, index) => {
           const active = locale === current

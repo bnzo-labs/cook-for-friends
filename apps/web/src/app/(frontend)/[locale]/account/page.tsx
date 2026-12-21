@@ -42,12 +42,12 @@ export default async function AccountDashboardPage({ params }: { params: Promise
   const cancel = await loadCancelContext(customer.id, locale, nextSeats)
 
   return (
-    <div className="flex flex-col gap-12">
-      <PageHeader title={name ? t("greeting_named", { name }) : t("greeting")} intro={t("dashboard.intro")} />
+    <div className="flex flex-col gap-12 lg:gap-16">
+      <PageHeader title={name ? t("greeting_named", { name }) : t("greeting")} intro={t("dashboard.intro")} flush />
 
       <section aria-labelledby="next-sessions-heading" data-section="sessions" className="flex flex-col gap-4">
         <div className="flex flex-wrap items-baseline justify-between gap-2">
-          <h2 id="next-sessions-heading" className="font-display text-xl font-semibold text-fg">
+          <h2 id="next-sessions-heading" className="font-display text-xl font-medium text-fg">
             {t("dashboard.next_sessions")}
           </h2>
           {seats.upcoming.length > 0 ? (
@@ -59,23 +59,22 @@ export default async function AccountDashboardPage({ params }: { params: Promise
         {nextSeats.length > 0 ? (
           <SeatList seats={nextSeats} locale={locale} label={t("dashboard.next_sessions")} cancel={cancel} />
         ) : (
-          <p className="rounded-card border border-border bg-surface p-5 text-fg-muted">{t("dashboard.no_sessions")}</p>
+          <p className="border-y border-border py-5 text-fg-muted">{t("dashboard.no_sessions")}</p>
         )}
       </section>
 
-      <section id="courses" aria-labelledby="my-courses-heading" data-section="courses" className="flex scroll-mt-6 flex-col gap-4">
-        <h2 id="my-courses-heading" className="font-display text-xl font-semibold text-fg">
+      <section id="courses" aria-labelledby="my-courses-heading" data-section="courses" className="flex flex-col gap-4">
+        <h2 id="my-courses-heading" className="font-display text-xl font-medium text-fg">
           {t("dashboard.my_courses")}
         </h2>
         {courses.length > 0 ? (
-          <ul className="grid gap-5 sm:grid-cols-2 xl:grid-cols-3">
+          <ul className="divide-y divide-border border-y border-border">
             {courses.map((course) => {
               const p = progress.get(String(course.id))
               return (
                 <OwnedCourseCard
                   key={String(course.id)}
                   course={course}
-                  formatLabel={t("courses.format_online")}
                   openLabel={t("courses.open")}
                   locale={locale}
                   progress={p ? { ...p, slug: course.slug } : undefined}
@@ -104,7 +103,7 @@ export default async function AccountDashboardPage({ params }: { params: Promise
           />
         )}
         {courses.length > 0 ? (
-          <Button asChild variant="secondary" className="self-start">
+          <Button asChild variant="secondary" className="mt-2 self-start">
             <Link href="/courses">{t("courses.empty_cta")}</Link>
           </Button>
         ) : null}

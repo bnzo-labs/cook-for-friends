@@ -14,8 +14,8 @@ export interface CommunityBlockProps {
 export async function CommunityBlock({ url, locale }: CommunityBlockProps) {
   const t = await getTranslations({ locale, namespace: "portal.community" })
   return (
-    <section aria-labelledby="community-heading" data-community className="flex flex-col items-start gap-3 rounded-card bg-surface-muted p-6">
-      <h2 id="community-heading" className="font-display text-xl font-semibold leading-tight text-fg">
+    <section aria-labelledby="community-heading" data-community className="flex flex-col items-start gap-3 border-t border-border pt-8">
+      <h2 id="community-heading" className="font-display text-xl font-medium leading-tight text-fg">
         {t("title")}
       </h2>
       <p className="max-w-prose text-fg-muted">{t("body")}</p>

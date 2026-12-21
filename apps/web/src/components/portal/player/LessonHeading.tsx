@@ -17,7 +17,7 @@ export function LessonHeading({ children }: { children: React.ReactNode }) {
       ref={ref}
       tabIndex={-1}
       data-lesson-heading
-      className="font-display text-(length:--text-2xl) font-semibold leading-(--leading-tight) text-fg focus:outline-none"
+      className="font-display text-(length:--text-2xl) font-medium leading-(--leading-tight) text-fg focus:outline-none"
     >
       {children}
     </h1>

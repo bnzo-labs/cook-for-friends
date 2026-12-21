@@ -17,7 +17,7 @@ export function ProgressBar({ completed, total, label, valueText }: ProgressBarP
         aria-valuemax={total}
         aria-valuenow={completed}
         aria-valuetext={valueText}
-        className="h-2 w-full overflow-hidden rounded-full bg-surface-muted"
+        className="h-1.5 w-full overflow-hidden rounded-full bg-border"
       >
         <div
           className="h-full w-full origin-left rounded-full bg-primary transition-transform duration-(--duration-normal) ease-out motion-reduce:transition-none"
