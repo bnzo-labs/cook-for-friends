@@ -19,7 +19,7 @@ import {
 import { formatMoney } from "@/lib/storefront/format"
 import type { Locale } from "@/modules/_shared"
 
-import { formatDateTime, formatPercent } from "../format"
+import { formatDateTime, formatOrderDate, formatPercent } from "../format"
 import type { CancelOutcome, CancelPreviewData } from "./types"
 
 export interface CancelSeatDialogProps {
@@ -31,11 +31,13 @@ export interface CancelSeatDialogProps {
 }
 
 type Failure = "conflict" | "upstream" | "generic"
-type CancelResponse = { ok: true; data: { outcome: CancelOutcome; amount: number } } | { ok: false }
+type Credit = { amount: number; creditCode: string; creditExpiresAt: string }
+type CancelResult = { outcome: CancelOutcome; amount: number } & Partial<Credit>
+type CancelResponse = { ok: true; data: CancelResult } | { ok: false }
 
 const FAILURE_BY_STATUS: Record<number, Failure> = { 409: "conflict", 502: "upstream" }
 
-async function requestCancel(enrollmentId: string): Promise<{ outcome: CancelOutcome; amount: number } | { failure: Failure }> {
+async function requestCancel(enrollmentId: string): Promise<CancelResult | { failure: Failure }> {
   try {
     const res = await fetch(`/api/enrollments/${encodeURIComponent(enrollmentId)}/cancel`, {
       method: "POST",
@@ -61,6 +63,8 @@ export function CancelSeatDialog({ enrollmentId, courseTitle, dateLabel, preview
   const [open, setOpen] = useState(false)
   const [submitting, setSubmitting] = useState(false)
   const [failure, setFailure] = useState<Failure | null>(null)
+  const [credit, setCredit] = useState<Credit | null>(null)
+  const [copy, setCopy] = useState<"idle" | "pending" | "copied" | "failed">("idle")
   const inFlight = useRef(false)
 
   const values = {
@@ -87,6 +91,11 @@ export function CancelSeatDialog({ enrollmentId, courseTitle, dateLabel, preview
       }
       return
     }
+    if (r.outcome === "credit" && r.creditCode && r.creditExpiresAt) {
+      setCredit({ amount: r.amount, creditCode: r.creditCode, creditExpiresAt: r.creditExpiresAt })
+      setSubmitting(false)
+      return
+    }
     toast.success(t(`success.${r.outcome}`, { amount: formatMoney(r.amount, locale) }))
     setOpen(false)
     setSubmitting(false)
@@ -94,53 +103,96 @@ export function CancelSeatDialog({ enrollmentId, courseTitle, dateLabel, preview
     router.refresh()
   }
 
+  async function copyCode(code: string) {
+    setCopy("pending")
+    try {
+      await navigator.clipboard.writeText(code)
+      setCopy("copied")
+    } catch {
+      setCopy("failed")
+    }
+  }
+
+  function changeOpen(next: boolean) {
+    if (submitting || (credit && next)) return
+    setOpen(next)
+    if (credit) router.refresh()
+  }
+
   return (
-    <Dialog open={open} onOpenChange={(next) => (submitting ? undefined : setOpen(next))}>
+    <Dialog open={open} onOpenChange={changeOpen}>
       <DialogTrigger asChild>
         <Button variant="link" size="sm" className="px-0 text-fg-muted decoration-border hover:text-danger hover:decoration-danger" data-cancel-trigger aria-label={t("trigger_aria", { course: courseTitle, date: dateLabel })}>
           {t("trigger")}
         </Button>
       </DialogTrigger>
       <DialogContent closeLabel={t("close")} data-cancel-dialog data-outcome={preview.outcome}>
-        <DialogHeader>
-          <DialogTitle>{t("title")}</DialogTitle>
-          <DialogDescription>
-            {courseTitle} · {dateLabel}
-          </DialogDescription>
-        </DialogHeader>
-        <div className="flex flex-col gap-2 text-fg" data-cancel-outcome>
-          <p className="font-medium">{t(`outcome.${preview.outcome}`, values)}</p>
-          {preview.outcome === "credit" ? (
-            <>
-              <p className="text-sm text-fg-muted">{t("credit_emailed")}</p>
-              <p className="text-sm text-fg-muted">{t("credit_terms")}</p>
-            </>
-          ) : null}
-          {preview.outcome === "none" ? <p className="text-sm text-fg-muted">{t("none_hint", values)}</p> : null}
-          {preview.deadlineNextTier ? (
-            <p className="text-sm text-fg-muted">{t("deadline", { date: formatDateTime(preview.deadlineNextTier, locale) })}</p>
-          ) : null}
-          {policyHref ? (
-            <a href={policyHref} className="w-fit rounded-sm text-sm font-medium text-primary underline underline-offset-4">
-              {t("policy_link")}
-            </a>
-          ) : null}
-        </div>
-        {failure && failure !== "conflict" ? (
-          <p role="alert" data-cancel-error className="rounded-control border border-danger px-3 py-2 text-sm font-medium text-danger">
-            {t(`error.${failure}`)}
-          </p>
-        ) : null}
-        <DialogFooter>
-          <DialogClose asChild>
-            <Button variant="ghost" disabled={submitting}>
-              {t("keep")}
-            </Button>
-          </DialogClose>
-          <Button onClick={confirm} loading={submitting} data-cancel-confirm>
-            {failure === "upstream" ? t("retry") : t("confirm")}
-          </Button>
-        </DialogFooter>
+        {credit ? (
+          <>
+            <DialogHeader>
+              <DialogTitle>{t("credit_title")}</DialogTitle>
+              <DialogDescription aria-live="polite">
+                {t("credit_details", {
+                  amount: formatMoney(credit.amount, locale),
+                  date: formatOrderDate(credit.creditExpiresAt, locale),
+                })}
+              </DialogDescription>
+            </DialogHeader>
+            <code className="select-all text-center text-lg font-semibold">{credit.creditCode}</code>
+            <p className="text-sm text-fg-muted">{t("credit_terms")}</p>
+            {copy === "failed" && <p role="alert">{t("copy_failed")}</p>}
+            <DialogFooter>
+              <DialogClose asChild>
+                <Button variant="ghost">{t("close")}</Button>
+              </DialogClose>
+              <Button loading={copy === "pending"} onClick={() => copyCode(credit.creditCode)}>
+                <span aria-live="polite">{t(copy === "copied" ? "copied" : "copy_code")}</span>
+              </Button>
+            </DialogFooter>
+          </>
+        ) : (
+          <>
+            <DialogHeader>
+              <DialogTitle>{t("title")}</DialogTitle>
+              <DialogDescription>
+                {courseTitle} · {dateLabel}
+              </DialogDescription>
+            </DialogHeader>
+            <div className="flex flex-col gap-2 text-fg" data-cancel-outcome>
+              <p className="font-medium">{t(`outcome.${preview.outcome}`, values)}</p>
+              {preview.outcome === "credit" ? (
+                <>
+                  <p className="text-sm text-fg-muted">{t("credit_emailed")}</p>
+                  <p className="text-sm text-fg-muted">{t("credit_terms")}</p>
+                </>
+              ) : null}
+              {preview.outcome === "none" ? <p className="text-sm text-fg-muted">{t("none_hint", values)}</p> : null}
+              {preview.deadlineNextTier ? (
+                <p className="text-sm text-fg-muted">{t("deadline", { date: formatDateTime(preview.deadlineNextTier, locale) })}</p>
+              ) : null}
+              {policyHref ? (
+                <a href={policyHref} className="w-fit rounded-sm text-sm font-medium text-primary underline underline-offset-4">
+                  {t("policy_link")}
+                </a>
+              ) : null}
+            </div>
+            {failure && failure !== "conflict" ? (
+              <p role="alert" data-cancel-error className="rounded-control border border-danger px-3 py-2 text-sm font-medium text-danger">
+                {t(`error.${failure}`)}
+              </p>
+            ) : null}
+            <DialogFooter>
+              <DialogClose asChild>
+                <Button variant="ghost" disabled={submitting}>
+                  {t("keep")}
+                </Button>
+              </DialogClose>
+              <Button onClick={confirm} loading={submitting} data-cancel-confirm>
+                {failure === "upstream" ? t("retry") : t("confirm")}
+              </Button>
+            </DialogFooter>
+          </>
+        )}
       </DialogContent>
     </Dialog>
   )
