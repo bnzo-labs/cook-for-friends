@@ -69,7 +69,11 @@ describe("W4-07 catalog money in dollars (stored in cents)", () => {
     // cents field hidden (validation still runs on every write), dollars shown instead
     expect(byName.get("price")?.admin?.hidden).toBe(true)
     expect(byName.get("price")?.admin?.condition).toBeUndefined()
-    expect(byName.get("priceDollars")?.virtual).toBe(true)
+    const dollars = byName.get("priceDollars")
+    expect(dollars?.virtual).toBe(true)
+    expect(dollars?.admin?.readOnly).toBe(false)
+    expect(dollars?.admin?.condition).toBeUndefined()
+    expect(dollars?.label).toEqual({ fr: "Prix", en: "Price", es: "Precio" })
     for (const n of ["stripeProductId", "stripePriceId", "stripeSyncStatus", "stripeSyncError", "slug"]) {
       expect(byName.get(n)?.label?.fr, n).toBeTruthy()
     }

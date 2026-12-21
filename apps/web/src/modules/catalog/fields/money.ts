@@ -117,11 +117,6 @@ type DollarsFieldOpts = {
   when?: (sibling: Row) => boolean
 }
 
-/** Strip the optional `es` key so Payload's `{ fr, en }` label type is satisfied. */
-function payloadLabel(l: { fr: string; en: string; es?: string }): { fr: string; en: string } {
-  return { fr: l.fr, en: l.en }
-}
-
 /** Virtual (no column) number field in dollars mirroring a cents field; staff type 45 or 45,50. */
 export function dollarsField(o: DollarsFieldOpts): NumberField {
   const when = o.when
@@ -131,10 +126,12 @@ export function dollarsField(o: DollarsFieldOpts): NumberField {
     type: "number",
     virtual: true,
     min: 0,
-    label: payloadLabel(o.label),
+    label: o.label,
     admin: {
+      // Payload defaults virtual fields to read-only during config sanitization.
+      readOnly: false,
       step: 0.01,
-      description: o.description ? payloadLabel(o.description) : defaultDesc,
+      description: o.description ?? defaultDesc,
       ...(when ? { condition: (_data: unknown, sibling: Row) => when(sibling ?? {}) } : {}),
     },
     hooks: {

@@ -50,6 +50,28 @@ describe.skipIf(!hasTestDb)("catalog schema (integration)", () => {
     await expect(makeSession(payload, c.id, 0)).rejects.toThrow()
   })
 
+  it("publishes and edits a course using only the admin dollar field", async () => {
+    const draft = await payload.create({
+      collection: "courses",
+      draft: true,
+      data: { title: "Price test", slug: `price-${uid()}`, format: "online", priceDollars: 45 },
+    })
+    expect(draft.price).toBe(4500)
+    const course = await payload.update({
+      collection: "courses",
+      id: draft.id,
+      data: { status: "published", _status: "published" },
+    })
+    expect(course).toMatchObject({ _status: "published", price: 4500, priceDollars: 45 })
+    await payload.update({
+      collection: "courses",
+      id: course.id,
+      data: { priceDollars: 45.5, _status: "published" },
+    })
+    const edited = await payload.findByID({ collection: "courses", id: course.id, draft: false })
+    expect(edited).toMatchObject({ _status: "published", price: 4550, priceDollars: 45.5 })
+  })
+
   it("courses.price must be integer cents", async () => {
     await expect(
       payload.create({
