@@ -17,11 +17,11 @@ export function BrandImageFallback({ className }: { className?: string }) {
       )}
     >
       <Image
-        src="/brand/logo-cff-lineal.png"
+        src="/brand/logo-horizontal-color.png"
         alt=""
-        width={96}
-        height={96}
-        className="size-1/4 min-w-12 max-w-24 object-contain opacity-60"
+        width={640}
+        height={280}
+        className="h-auto w-1/3 min-w-20 max-w-32 object-contain opacity-60"
       />
     </div>
   )
