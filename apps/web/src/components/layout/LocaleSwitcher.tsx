@@ -6,6 +6,7 @@ import { useLocale, useTranslations } from "next-intl"
 import { Link, usePathname } from "@/i18n/navigation"
 import { locales, type Locale } from "@/i18n/locales"
 import { cn } from "@/lib/utils"
+import { paramsForLocale, useLocaleSlugs } from "./locale-slugs"
 
 const SWITCH_KEY: Record<Locale, "switch_fr" | "switch_en"> = {
   fr: "switch_fr",
@@ -18,8 +19,11 @@ export function LocaleSwitcher({ className, label }: { className?: string; /** S
   const current = useLocale()
   const pathname = usePathname()
   const params = useParams()
+  // Pages with a translated slug (course, product) register it; others give null.
+  const slugs = useLocaleSlugs()
   // Typed pathnames: dynamic routes need their params (next-intl documented pattern).
-  const href = { pathname, params } as ComponentProps<typeof Link>["href"]
+  const hrefFor = (locale: Locale) =>
+    ({ pathname, params: paramsForLocale(params, slugs, locale) }) as ComponentProps<typeof Link>["href"]
 
   return (
     <nav aria-label={label ?? t("label")} className={className}>
@@ -40,7 +44,7 @@ export function LocaleSwitcher({ className, label }: { className?: string; /** S
                 </span>
               ) : (
                 <Link
-                  href={href}
+                  href={hrefFor(locale)}
                   locale={locale}
                   lang={locale}
                   hrefLang={locale}

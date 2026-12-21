@@ -1,12 +1,15 @@
-import { notFound } from "next/navigation"
+import { notFound, redirect } from "next/navigation"
 import Image from "next/image"
+import { getPathname } from "@/i18n/navigation"
+import { LocaleSlugs } from "@/components/layout/locale-slugs"
+import { BrandImageFallback } from "@/components/storefront/BrandImageFallback"
 import { getTranslations } from "next-intl/server"
 import { getPayload } from "@/lib/payload"
 import { assertLocale } from "@/i18n/locale"
 import { Button } from "@/components/ui/button"
 import { Section, Container } from "@/components/layout"
 import { buildPageMetadata, slugPaths } from "@/components/storefront/seo/metadata"
-import { loadLocalizedSlugs } from "@/components/storefront/seo/slugs"
+import { findSlugsBySlugInAnyLocale, loadLocalizedSlugs } from "@/components/storefront/seo/slugs"
 import type { Metadata } from "next"
 import type { Media, Product } from "@/payload-types"
 
@@ -79,7 +82,15 @@ export default async function ProductDetailPage({
   })
 
   const product = res.docs[0] as Product | undefined
-  if (!product) notFound()
+  if (!product) {
+    // Another locale's slug: send to this locale's own slug; unknown slugs 404.
+    const slugs = await findSlugsBySlugInAnyLocale("products", slug)
+    if (slugs && slugs[locale] !== slug) {
+      redirect(getPathname({ locale, href: { pathname: "/products/[slug]", params: { slug: slugs[locale] } } }))
+    }
+    notFound()
+  }
+  const slugs = await loadLocalizedSlugs("products", product.id)
 
   const images = (product.images ?? []).flatMap((img) =>
     typeof img === "object" && img !== null && "url" in img ? [img as Media] : [],
@@ -88,6 +99,7 @@ export default async function ProductDetailPage({
 
   return (
     <Section spacing="hero" tone="bg">
+      <LocaleSlugs slugs={slugs} />
       <Container>
         <div className="grid grid-cols-1 gap-12 lg:grid-cols-[480px_1fr]">
           {/* Images */}
@@ -106,7 +118,9 @@ export default async function ProductDetailPage({
                 </div>
               </div>
             ) : (
-              <div className="flex aspect-square items-center justify-center rounded-card bg-surface-muted" />
+              <div className="relative aspect-square overflow-hidden rounded-card">
+                <BrandImageFallback />
+              </div>
             )}
 
             {/* Thumbnail strip */}

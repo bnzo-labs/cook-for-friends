@@ -1,5 +1,6 @@
 import Image from "next/image"
 import { Link } from "@/i18n/navigation"
+import { BrandImageFallback } from "./BrandImageFallback"
 
 export interface ProductCardData {
   id: number
@@ -48,7 +49,7 @@ export function ProductCard({ product, visitLabel }: ProductCardProps) {
               className="object-cover transition-transform duration-[var(--duration-normal)] ease-out group-hover:scale-[1.02]"
             />
           ) : (
-            <div className="absolute inset-0 bg-surface-muted" />
+            <BrandImageFallback />
           )}
         </div>
 

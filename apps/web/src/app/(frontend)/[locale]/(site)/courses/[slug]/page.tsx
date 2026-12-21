@@ -1,6 +1,6 @@
 import { Suspense } from "react"
 import { connection } from "next/server"
-import { notFound } from "next/navigation"
+import { notFound, redirect } from "next/navigation"
 import Image from "next/image"
 import { getTranslations } from "next-intl/server"
 import { getCourseCommerceRecord, getPublishedCourse, getSiteSettings } from "@/modules/catalog"
@@ -16,6 +16,9 @@ import { SessionList } from "@/components/storefront/SessionList"
 import { Badge } from "@/components/ui/badge"
 import { Section, Container } from "@/components/layout"
 import { buildPageMetadata, slugPaths } from "@/components/storefront/seo/metadata"
+import { findSlugsBySlugInAnyLocale, loadLocalizedSlugs } from "@/components/storefront/seo/slugs"
+import { LocaleSlugs } from "@/components/layout/locale-slugs"
+import { BrandImageFallback } from "@/components/storefront/BrandImageFallback"
 import { absoluteUrl, siteOrigin } from "@/components/storefront/seo/indexable"
 import { JsonLd } from "@/components/storefront/seo/JsonLd"
 import { buildCourseJsonLd, buildEventJsonLd } from "@/components/storefront/seo/schema-org"
@@ -126,7 +129,15 @@ export default async function CourseDetailPage({
     getTranslations({ locale, namespace: "storefront" }),
   ])
 
-  if (!course) notFound()
+  if (!course) {
+    // Another locale's slug: send to this locale's own slug; unknown slugs 404.
+    const slugs = await findSlugsBySlugInAnyLocale("courses", slug)
+    if (slugs && slugs[locale] !== slug) {
+      redirect(getPathname({ locale, href: { pathname: "/courses/[slug]", params: { slug: slugs[locale] } } }))
+    }
+    notFound()
+  }
+  const localeSlugs = await loadLocalizedSlugs("courses", Number(course.id))
 
   const tc = (key: string, values?: Record<string, string | number>) => {
     // Resolve nested keys under storefront.course_detail
@@ -156,6 +167,7 @@ export default async function CourseDetailPage({
           image: course.heroImageUrl ? absoluteUrl(course.heroImageUrl) : null,
         })}
       />
+      <LocaleSlugs slugs={localeSlugs} />
       {/* Hero */}
       <Section spacing="hero" tone="bg">
         <Container>
@@ -220,9 +232,9 @@ export default async function CourseDetailPage({
             </div>
 
             {/* Right: hero image */}
-            {course.heroImageUrl && (
-              <div className="overflow-hidden rounded-card">
-                <div className="relative aspect-[4/5]">
+            <div className="overflow-hidden rounded-card">
+              <div className="relative aspect-[4/5]">
+                {course.heroImageUrl ? (
                   <Image
                     src={course.heroImageUrl}
                     alt={course.title}
@@ -231,9 +243,11 @@ export default async function CourseDetailPage({
                     sizes="(max-width: 1024px) 100vw, 420px"
                     className="object-cover"
                   />
-                </div>
+                ) : (
+                  <BrandImageFallback />
+                )}
               </div>
-            )}
+            </div>
           </div>
         </Container>
       </Section>
