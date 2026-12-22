@@ -98,13 +98,16 @@ describe.skipIf(!hasTestDb)("W3-05 cancelEnrollment / previewCancellation (integ
     const o = await order(2, 48)
     const own = o.seats[0]!
     const r = await scheduling.cancelEnrollment({ enrollmentId: own.id, by: "customer", actorId: o.buyerId })
-    expect(r).toEqual({ ok: true, data: { outcome: "credit", amount: 5000 } })
     expect(seatRefunds(own.id)).toHaveLength(0)
     const [job] = await jobsFor(payload, `cancel-${own.id}-buyer`)
     const data = inputOf(job!).data
     expect(data).toMatchObject({ recipient: "buyer", outcome: "credit", amount: 5000 })
     expect(String(data.creditCode)).toMatch(/^CFF-CR-/)
     expect(data.creditExpiresAt).toBeTruthy()
+    expect(r).toEqual({
+      ok: true,
+      data: { outcome: "credit", amount: 5000, creditCode: data.creditCode, creditExpiresAt: data.creditExpiresAt },
+    })
     // buyer == attendee → no second email
     expect(await jobsFor(payload, `cancel-${own.id}-attendee`)).toHaveLength(0)
   })
