@@ -230,7 +230,7 @@ export interface Course {
   /**
    * In Canadian dollars, before tax. E.g. 45 or 45.50. GST and QST are added at checkout.
    */
-  priceDollars?: number | null;
+  priceDollars?: string | null;
   heroImage?: (number | null) | Media;
   gallery?: (number | Media)[] | null;
   lessons?: (number | Lesson)[] | null;
@@ -666,7 +666,7 @@ export interface DiscountCode {
   /**
    * Discount in Canadian dollars. E.g. 5 or 12.50
    */
-  amountDollars?: number | null;
+  amountDollars?: string | null;
   /**
    * Empty = unlimited
    */

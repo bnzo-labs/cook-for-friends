@@ -15,7 +15,17 @@ describe("W4-07 catalog money in dollars (stored in cents)", () => {
     expect(dollarsToCents(undefined)).toBeNull()
     expect(dollarsToCents(1.234)).toBeNaN()
     expect(dollarsToCents(-1)).toBeNaN()
-    expect(dollarsToCents("45")).toBeNaN()
+  })
+
+  it.each([["45", 4500], ["45,50", 4550], ["45.50", 4550], ["45,5", 4550], ["0", 0]] as const)(
+    "parses %s as %i cents", (input, expected) => {
+      expect(dollarsToCents(input)).toBe(expected)
+    },
+  )
+
+  it.each(["45,505", "4,5,0", "abc", "45.500", "4.5,0", "-1", "1e3", "45.", " 45", ""])("rejects %j before storage", (input) => {
+    expect(dollarsToCents(input)).toBeNaN()
+    expect(() => applyDollarMirror({ priceDollars: input }, undefined, [["priceDollars", "price"]])).toThrow()
   })
 
   it("validateDollars: ≥ 0, at most 2 decimals, bounded; required only when the cents value is missing too", () => {
@@ -38,16 +48,14 @@ describe("W4-07 catalog money in dollars (stored in cents)", () => {
     expect(applyDollarMirror({ price: 6000, priceDollars: 45 }, original, [["priceDollars", "price"]])).toEqual({ price: 6000 })
     expect(applyDollarMirror({ title: "x" }, original, [["priceDollars", "price"]])).toEqual({ title: "x" })
     expect(applyDollarMirror({ priceDollars: 30 }, undefined, [["priceDollars", "price"]])).toEqual({ price: 3000 })
-    // invalid dollars are kept as-is in cents so cents validation rejects the save
-    expect(applyDollarMirror({ priceDollars: 1.234 }, original, [["priceDollars", "price"]])).toEqual({ price: 1.234 })
   })
 
-  it("dollarsField is virtual, step 0.01, reads cents / 100", async () => {
+  it("dollarsField is virtual, text, reads cents / 100", async () => {
     const f = dollarsField({ name: "priceDollars", cents: "price", label: { fr: "Prix ($)", en: "Price ($)" } })
     expect(f.virtual).toBe(true)
-    expect(f.admin?.step).toBe(0.01)
+    expect(f.type).toBe("text")
     const read = f.hooks?.afterRead?.[0] as (a: { siblingData: Record<string, unknown> }) => unknown
-    expect(read({ siblingData: { price: 4550 } })).toBe(45.5)
+    expect(read({ siblingData: { price: 4550 } })).toBe("45.5")
     expect(read({ siblingData: {} })).toBeNull()
   })
 
