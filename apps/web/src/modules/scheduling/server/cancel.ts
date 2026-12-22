@@ -296,7 +296,11 @@ export async function cancelEnrollment(i: {
     })
   }
   await releaseQuietly(view.sessionId, enrollmentId)
-  return { ok: true, data: { outcome, amount } }
+  const { creditCode, creditExpiresAt } = done.data
+  const credit = by === "customer" && same(view.buyerCustomerId, actorId) && outcome === "credit" && creditCode && creditExpiresAt
+    ? { creditCode, creditExpiresAt }
+    : {}
+  return { ok: true, data: { outcome, amount, ...credit } }
 }
 
 /** `onSeatReleased` is idempotent (conditional claims); a waitlist failure never fails the cancel. */

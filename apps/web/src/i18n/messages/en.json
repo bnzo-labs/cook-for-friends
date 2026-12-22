@@ -544,7 +544,12 @@
           "credit": "You will receive a credit of {amount} ({percent}) to use on a future booking.",
           "none": "This cancellation does not qualify for a refund or credit."
         },
-        "credit_emailed": "The credit code is sent to you by email. It is not shown here.",
+        "credit_emailed": "The credit code will also be sent to you by email.",
+        "credit_title": "Seat cancelled",
+        "credit_details": "Your {amount} credit expires on {date}.",
+        "copy_code": "Copy code",
+        "copied": "Code copied",
+        "copy_failed": "Couldn’t copy. Select the code and copy it manually.",
         "credit_terms": "Keep this code private: whoever holds it can use it. It is valid once, for 12 months. If your next order costs less than the credit, the unused balance is lost.",
         "none_hint": "There are less than {hours} h left before the session. You can still cancel to free the seat.",
         "deadline": "This outcome applies until {date}.",

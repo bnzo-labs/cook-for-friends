@@ -125,22 +125,42 @@ test.describe("cancel seat", () => {
     await expect(trigger).toBeFocused()
   })
 
-  test("credit tier (48 h): credit wording, code emailed not shown; row becomes cancelled", async ({ page }) => {
-    const w = await seedSeat(48)
-    await signIn(page, w.buyer.id, "en")
-    await page.goto(P.sessions.en)
-    const row = page.locator(`[data-enrollment-id="${w.own.id}"][data-seat-row]`)
-    await row.locator("[data-cancel-trigger]").click()
-    const dialog = page.locator("[data-cancel-dialog]")
-    await expect(dialog.locator("[data-cancel-outcome]")).toContainText(/credit of \$50\.00/i)
-    await expect(dialog).toContainText(/sent to you by email/i)
-    await dialog.locator("[data-cancel-confirm]").click()
-    await expect(page.getByText(/credit code is sent to you by email/i)).toBeVisible()
-    // router.refresh() after cancel takes variable time on CI; 15 s covers slow runners.
-    await expect(row).toHaveAttribute("data-status", "cancelled", { timeout: 15_000 })
-    await expect(row.locator("[data-cancel-trigger]")).toHaveCount(0)
-    await expect(page.locator("body")).not.toContainText(/CFF-CR-/)
-  })
+  for (const locale of ["fr", "en"] as const) {
+    test(`credit tier (48 h): buyer can copy the issued code (${locale})`, async ({ page, context }, testInfo) => {
+      const w = await seedSeat(48)
+      await context.grantPermissions(["clipboard-read", "clipboard-write"])
+      await signIn(page, w.buyer.id, locale)
+      await page.goto(P.sessions[locale])
+      const row = page.locator(`[data-enrollment-id="${w.own.id}"][data-seat-row]`)
+      await row.locator("[data-cancel-trigger]").click()
+      const dialog = page.locator("[data-cancel-dialog]")
+      const amount = locale === "fr" ? /50,00\s*\$/ : /\$50\.00/
+      await expect(dialog.locator("[data-cancel-outcome]")).toContainText(amount)
+      await expect(dialog).not.toContainText(/CFF-CR-/)
+      const response = page.waitForResponse(r => r.request().method() === "POST" && r.url().endsWith(`/api/enrollments/${w.own.id}/cancel`))
+      await dialog.locator("[data-cancel-confirm]").click()
+      const { data } = await (await response).json()
+      expect(data.creditCode).toMatch(/^CFF-CR-[A-Z0-9]{8}$/)
+      await expect(dialog.locator("code")).toHaveText(data.creditCode)
+      await expect(dialog).toContainText(amount)
+      const expiry = new Intl.DateTimeFormat(`${locale}-CA`, { dateStyle: "long", timeZone: "America/Toronto" })
+      await expect(dialog).toContainText(expiry.format(new Date(data.creditExpiresAt)))
+      for (const width of [390, 1440]) {
+        await page.setViewportSize({ width, height: 900 })
+        await testInfo.attach(`credit-${locale}-${width}.png`, {
+          body: await page.screenshot({ animations: "disabled" }),
+          contentType: "image/png",
+        })
+      }
+      await dialog.getByRole("button", { name: locale === "fr" ? "Copier le code" : "Copy code" }).click()
+      await expect(dialog).toContainText(locale === "fr" ? "Code copié" : "Code copied")
+      expect(await page.evaluate(() => navigator.clipboard.readText())).toBe(data.creditCode)
+      await page.keyboard.press("Escape")
+      await expect(row).toHaveAttribute("data-status", "cancelled", { timeout: 15_000 })
+      await expect(row.locator("[data-cancel-trigger]")).toHaveCount(0)
+      await expect(page.locator("body")).not.toContainText(/CFF-CR-/)
+    })
+  }
 
   test("no-refund tier (< 24 h): says so, still cancellable", async ({ page }) => {
     const w = await seedSeat(10)
