@@ -1,6 +1,4 @@
-"use client"
-
-import type { DefaultCellComponentProps } from "payload"
+import type { DefaultServerCellComponentProps } from "payload"
 
 /**
  * SeatsMiniBarCell — renders "confirmed/capacity" with a mini progress bar.
@@ -11,7 +9,7 @@ import type { DefaultCellComponentProps } from "payload"
  *
  * Usage: set as the Cell component for the `capacity` field in sessions.
  */
-export function SeatsMiniBarCell({ cellData }: DefaultCellComponentProps) {
+export function SeatsMiniBarCell({ cellData, i18n }: DefaultServerCellComponentProps) {
   const capacity = typeof cellData === "number" ? cellData : 0
 
   return (
@@ -23,7 +21,7 @@ export function SeatsMiniBarCell({ cellData }: DefaultCellComponentProps) {
         whiteSpace: "nowrap",
       }}
     >
-      {capacity} pl.
+      {capacity} {i18n.language === "en" ? (capacity === 1 ? "seat" : "seats") : "pl."}
     </span>
   )
 }

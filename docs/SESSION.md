@@ -6,6 +6,10 @@ Newest first. Each entry: what was done, what is blocked, next step.
 
 ---
 
+## 2026-12-23 — W4-28 admin language
+
+List cells now use the admin language for statuses, dates, capacity and currency. Session filters match the configured statuses. The course price label remains separate work. Unit checks passed. CI still needs to verify both languages and capture list and detail screenshots at 390 and 1440 px.
+
 ## 2026-12-22 — W4-29 delayed waitlist delivery
 
 A paused runner alone does not explain a lost invite. Paths below are relative to `apps/web/src/`.

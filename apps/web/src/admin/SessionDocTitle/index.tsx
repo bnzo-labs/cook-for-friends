@@ -85,6 +85,7 @@ export async function SessionDocTitle({ data, i18n, payload }: UIFieldServerProp
 
   return (
     <div
+      data-testid="session-doc-title"
       style={{
         fontFamily: '"Fredoka", system-ui, sans-serif',
         fontWeight: 600,

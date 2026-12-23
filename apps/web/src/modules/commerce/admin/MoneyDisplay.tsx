@@ -1,6 +1,6 @@
 import type { NumberFieldServerComponent } from "payload"
 
-/** Server-side copy of `MoneyCell.formatCents` (a "use client" module cannot be called from here). */
+/** Formats the read-only amount in the edit view. */
 function formatCents(value: unknown, locale: string): string {
   if (typeof value !== "number" || !Number.isFinite(value)) return "—"
   return new Intl.NumberFormat(locale, { style: "currency", currency: "CAD" }).format(value / 100)
