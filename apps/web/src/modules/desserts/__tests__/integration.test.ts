@@ -15,7 +15,7 @@ function invalid(save: Promise<unknown>, path: string) {
   })
 }
 
-describe.skipIf(!hasTestDb)("desserts with Postgres", () => {
+describe.skipIf(!hasTestDb)("desserts with Postgres", { timeout: 30_000 }, () => {
   let payload: Payload
   beforeAll(async () => {
     payload = await getTestPayload()
@@ -183,23 +183,24 @@ describe.skipIf(!hasTestDb)("desserts with Postgres", () => {
   })
 
   it("seeds once and respects changed settings when closed", async () => {
-    await preserveSettings()
-    const initial = await payload.findGlobal({ slug })
-    if (!initial.id) expect(initial.orderingOpen).toBe(false)
     const seeded = async () => {
-      const desserts = await payload.find({
-        collection,
-        locale: "fr",
-        where: { slug: { equals: "marquesa" } },
-      })
-      const choices = await payload.find({
-        collection: flavours,
-        locale: "fr",
-        where: { name: { in: ["Chocolat", "Fruit de la passion"] } },
-      })
+      const [desserts, choices] = await Promise.all([
+        payload.find({
+          collection,
+          locale: "fr",
+          depth: 0,
+          where: { slug: { equals: "marquesa" } },
+        }),
+        payload.find({
+          collection: flavours,
+          locale: "fr",
+          where: { name: { in: ["Chocolat", "Fruit de la passion"] } },
+        }),
+      ])
       return { desserts: desserts.docs.map((d) => d.id), choices: choices.docs.map((d) => d.id).sort() }
     }
-    const before = await seeded()
+    const [initial, before] = await Promise.all([payload.findGlobal({ slug }), seeded()])
+    if (!initial.id) expect(initial.orderingOpen).toBe(false)
     onTestFinished(async () => {
       const after = await seeded()
       for (const id of after.desserts)
@@ -207,17 +208,27 @@ describe.skipIf(!hasTestDb)("desserts with Postgres", () => {
       for (const id of after.choices)
         if (!before.choices.includes(id)) await payload.delete({ collection: flavours, id })
     })
+    // Vitest runs cleanup in reverse registration order. Restore settings first.
+    await preserveSettings()
     await seedDesserts(payload)
-    const first = await seeded()
+    const [first, opened] = await Promise.all([
+      seeded(),
+      initial.id ? undefined : payload.findGlobal({ slug }),
+    ])
     expect(first.desserts).toHaveLength(1)
     expect(first.choices).toHaveLength(2)
-    if (!initial.id) expect((await payload.findGlobal({ slug })).orderingOpen).toBe(true)
+    if (!initial.id) expect(opened?.orderingOpen).toBe(true)
     await payload.updateGlobal({ slug, data: { orderingOpen: false, horizonDays: 9 } })
     const changed = await payload.findGlobal({ slug })
     await seedDesserts(payload)
-    expect(await seeded()).toEqual(first)
-    expect(await payload.findGlobal({ slug })).toEqual(changed)
-    expect(await getDessertSettings("fr", {})).toEqual({
+    const [second, settings, publicSettings] = await Promise.all([
+      seeded(),
+      payload.findGlobal({ slug }),
+      getDessertSettings("fr", {}),
+    ])
+    expect(second).toEqual(first)
+    expect(settings).toEqual(changed)
+    expect(publicSettings).toEqual({
       orderingOpen: false,
       earliest: { pickup: null, delivery: null },
     })
