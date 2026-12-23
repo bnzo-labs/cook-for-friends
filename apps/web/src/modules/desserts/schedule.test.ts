@@ -1,6 +1,6 @@
 import { expect, it } from "vitest"
 import type { DessertSetting, Dessert } from "@/payload-types"
-import { checkDays, checkWindows, defaults, prepareSettings } from "./collections/settings"
+import { checkDays, checkWindows, defaults, prepareSettings, validateInteger } from "./collections/settings"
 import { availableDates, inDeliveryArea } from "./schedule"
 import { publicSettings, publicDessert } from "./view"
 
@@ -138,4 +138,12 @@ it("converts dollar edits and refuses negative fees or a partial update opening 
   expect(() =>
     prepareSettings({ orderingOpen: true }, { ...settings, orderingOpen: false, pickupDays: [] }),
   ).toThrow()
+})
+
+it.each([365, 8760, 1000])("accepts whole numbers through %i inclusive", (max) => {
+  const validate = validateInteger(max, false)
+  expect(validate(0)).toBe(true)
+  expect(validate(max)).toBe(true)
+  for (const value of [max + 1, -1, 0.5, null]) expect(validate(value)).toContain(String(max))
+  expect(validateInteger(max, true)(null)).toBe(true)
 })

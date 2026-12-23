@@ -1,4 +1,4 @@
-import { ValidationError, type CollectionConfig, type Field } from "payload"
+import { APIError, ValidationError, type CollectionConfig, type Field } from "payload"
 import { applyDollarMirror } from "@/lib/dollars"
 import { isAdmin, isStaffOrAdmin } from "@/modules/identity"
 import { t, group, amount } from "./common"
@@ -17,6 +17,28 @@ export const flavours: CollectionConfig = {
   lockDocuments: false,
   labels: { singular: t("Saveur", "Flavour", "Sabor"), plural: t("Saveurs", "Flavours", "Sabores") },
   admin: { group, useAsTitle: "name" },
+  hooks: {
+    beforeDelete: [
+      async ({ id, req }) => {
+        const { totalDocs } = await req.payload.count({
+          collection: "desserts",
+          where: { "variants.flavour": { equals: id } },
+          overrideAccess: true,
+          req,
+        })
+        if (totalDocs) {
+          throw new APIError(
+            "Un dessert utilise cette saveur. Désactivez-la plutôt. / " +
+              "A dessert uses this flavour. Turn it off instead. / " +
+              "Un postre usa este sabor. Desactívalo en lugar de eliminarlo.",
+            409,
+            null,
+            true,
+          )
+        }
+      },
+    ],
+  },
   fields: [
     { name: "name", type: "text", required: true, localized: true, label: t("Nom", "Name", "Nombre") },
     active,

@@ -60,10 +60,59 @@ function schedule(method: "delivery" | "pickup"): Field[] {
       },
       defaultValue: ({ locale }) => defaults(method, locale ?? "fr"),
       fields: [
-        { name: "key", type: "text", required: true, label: t("Clé unique", "Unique key", "Clave única") },
-        { name: "label", type: "text", required: true, localized: true, label: t("Nom", "Label", "Nombre") },
-        { name: "start", type: "text", required: true, label: t("Début", "Start", "Inicio") },
-        { name: "end", type: "text", required: true, label: t("Fin", "End", "Fin") },
+        {
+          name: "key",
+          type: "text",
+          required: true,
+          label: t("Clé unique", "Unique key", "Clave única"),
+          admin: {
+            description: t(
+              "Choisissez une clé unique. Ne la modifiez plus après la première commande.",
+              "Choose a unique key. Keep it unchanged after the first order.",
+              "Elige una clave única. No la cambies después del primer pedido.",
+            ),
+          },
+        },
+        {
+          name: "label",
+          type: "text",
+          required: true,
+          localized: true,
+          label: t("Nom", "Label", "Nombre"),
+          admin: {
+            description: t(
+              "Nom que verront les clients, par exemple Matin.",
+              "Name customers will see, such as Morning.",
+              "Nombre que verán los clientes, por ejemplo Mañana.",
+            ),
+          },
+        },
+        {
+          name: "start",
+          type: "text",
+          required: true,
+          label: t("Début", "Start", "Inicio"),
+          admin: {
+            description: t(
+              "Heure de début, par exemple 09:00.",
+              "Start time, for example 09:00.",
+              "Hora de inicio, por ejemplo 09:00.",
+            ),
+          },
+        },
+        {
+          name: "end",
+          type: "text",
+          required: true,
+          label: t("Fin", "End", "Fin"),
+          admin: {
+            description: t(
+              "Heure de fin, par exemple 17:00.",
+              "End time, for example 17:00.",
+              "Hora de fin, por ejemplo 17:00.",
+            ),
+          },
+        },
       ],
     },
   ]
@@ -72,7 +121,8 @@ function schedule(method: "delivery" | "pickup"): Field[] {
 export function checkWindows(path: string, rows: ReturnType<typeof defaults>) {
   const errors: { path: string; message: string }[] = []
   rows.forEach(({ key, start, end }, i) => {
-    const fail = (field: string, message: string) => errors.push({ path: [path, i, field].join("."), message })
+    const fail = (field: string, message: string) =>
+      errors.push({ path: [path, i, field].join("."), message })
     const prior = rows.slice(0, i)
     if (prior.some((row) => row.key === key)) fail("key", "Clé en double / Duplicate key / Clave duplicada")
     const time = /^([01]\d|2[0-3]):[0-5]\d$/
@@ -87,9 +137,17 @@ export function checkWindows(path: string, rows: ReturnType<typeof defaults>) {
   return errors
 }
 
+export function validateInteger(max: number, optional: boolean) {
+  return (value: unknown) =>
+    (optional && value == null) ||
+    (Number.isSafeInteger(value) && Number(value) >= 0 && Number(value) <= max) ||
+    `Entier de 0 à ${max} / Enter a whole number from 0 to ${max} / Introduce un entero de 0 a ${max}`
+}
+
 function integer(
   name: string,
   defaultValue: number,
+  max: number,
   label: ReturnType<typeof t>,
   description: ReturnType<typeof t>,
 ): Field {
@@ -101,17 +159,17 @@ function integer(
     defaultValue,
     required: !optional,
     min: 0,
+    max,
     admin: { description },
-    validate: (value: unknown) =>
-      (optional && value == null) ||
-      (Number.isSafeInteger(value) && Number(value) >= 0) ||
-      "Entier positif ou nul / Enter a nonnegative integer / Introduce un entero no negativo",
+    validate: validateInteger(max, optional),
   }
 }
 
 export function checkDays(path: string, days: unknown, open: boolean) {
   if (days == null || (Array.isArray(days) && !days.length)) {
-    return open ? [{ path, message: "Choisissez un jour / Choose at least one day / Elige al menos un día" }] : []
+    return open
+      ? [{ path, message: "Choisissez un jour / Choose at least one day / Elige al menos un día" }]
+      : []
   }
   if (!Array.isArray(days) || days.some((day) => !weekdays.some((option) => option.value === day))) {
     return [{ path, message: "Jour invalide / Invalid weekday / Día no válido" }]
@@ -128,7 +186,8 @@ export function prepareSettings(data: SettingsInput, originalDoc?: SettingsInput
   )
   for (const path of ["deliveryDays", "pickupDays"] as const) {
     // Payload applies defaults to omitted fields on the first save.
-    if (path in merged || originalDoc?.id) errors.push(...checkDays(path, merged[path], !!merged.orderingOpen))
+    if (path in merged || originalDoc?.id)
+      errors.push(...checkDays(path, merged[path], !!merged.orderingOpen))
   }
   if (errors.length) throw new ValidationError({ errors })
   return applyDollarMirror(data, originalDoc, [
@@ -216,6 +275,7 @@ export const settings: GlobalConfig = {
     integer(
       "noticeHours",
       48,
+      8760,
       t("Préavis", "Notice", "Antelación"),
       t(
         "Heures avant le début du créneau.",
@@ -226,8 +286,13 @@ export const settings: GlobalConfig = {
     integer(
       "ordersPerWindow",
       10,
+      1000,
       t("Commandes par créneau", "Orders per window", "Pedidos por franja"),
-      t("Laissez vide pour un nombre illimité.", "Leave blank for no limit.", "Deja en blanco para no limitar."),
+      t(
+        "Laissez vide pour un nombre illimité.",
+        "Leave blank for no limit.",
+        "Deja en blanco para no limitar.",
+      ),
     ),
     ...amount(
       "minimumOrder",
@@ -238,6 +303,7 @@ export const settings: GlobalConfig = {
     integer(
       "horizonDays",
       30,
+      365,
       t("Horizon de réservation", "Booking horizon", "Plazo de reserva"),
       t(
         "Jours à partir d’aujourd’hui, dernier jour inclus.",
@@ -270,6 +336,7 @@ export const settings: GlobalConfig = {
     integer(
       "refundNoticeHours",
       48,
+      8760,
       t("Annulation", "Cancellation", "Cancelación"),
       t(
         "Heures requises pour un remboursement complet, sinon aucun.",
