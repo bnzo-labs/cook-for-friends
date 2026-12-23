@@ -1,4 +1,33 @@
 {
+  "quotes": {
+    "intro": "Décrivez le gâteau que vous imaginez.",
+    "confirmation": "Nous avons reçu votre demande. Nous vous répondrons avec un devis.",
+    "subject": "Votre demande de gâteau",
+    "events": {
+      "birthday": "Anniversaire",
+      "wedding": "Mariage",
+      "baptism": "Baptême",
+      "other": "Autre"
+    },
+    "errors": {
+      "name": "Indiquez votre nom (200 caractères maximum).",
+      "phone": "Indiquez votre numéro de téléphone (64 caractères maximum).",
+      "email": "Indiquez une adresse courriel valide.",
+      "eventType": "Choisissez un type d’événement disponible.",
+      "eventTypeOther": "Limitez les précisions à 500 caractères.",
+      "guests": "Indiquez un nombre entier de personnes supérieur à zéro.",
+      "idea": "Décrivez votre idée en 3 000 caractères maximum.",
+      "locale": "Choisissez le français ou l’anglais.",
+      "closed": "Le formulaire est fermé.",
+      "invalid": "Vérifiez les champs obligatoires.",
+      "other": "Précisez le type d’événement.",
+      "date": "Choisissez une date valide qui respecte le préavis minimum.",
+      "count": "Réduisez le nombre de photos.",
+      "size": "La demande dépasse 4 Mo.",
+      "image": "Utilisez une image JPEG, PNG ou WebP valide.",
+      "limited": "Trop de demandes. Réessayez plus tard."
+    }
+  },
   "common": {
     "site_name": "Cook for Friends",
     "tagline": "Cours de pâtisserie à Montréal",

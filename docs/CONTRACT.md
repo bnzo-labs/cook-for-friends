@@ -30,6 +30,7 @@ All app code lives in `apps/web/src/`. A module = one folder in `apps/web/src/mo
 | `scheduling` | `waitlist-entries`, `reminder-deliveries` (CCR-W3-5) | `src/modules/scheduling/**`, `src/app/api/{waitlist,enrollments}/**` | backend-engineer / Sonnet |
 | `learning` | `lesson-progress`, `certificates`, `comments` | `src/modules/learning/**`, `src/app/api/{progress,certificates,comments,materials}/**` (materials route moved from catalog, CCR-W3-6) | backend-engineer / Sonnet |
 | `video` | — | `src/modules/video/**`, `src/app/api/video/**` | backend-engineer / Sonnet |
+| `quotes` | `cake-requests`, `cake-request-photos`, global `cake-form-settings` | `src/modules/quotes/**`, `src/app/api/cake-requests/**` | backend-engineer |
 | `notifications` | — | `src/modules/notifications/**` (React Email templates, `.ics`, send) | backend-engineer / Sonnet |
 | `ui` | — | `src/styles/**`, `src/components/ui/**` (shadcn), `src/components/layout/**` | frontend-architect / Sonnet |
 | `storefront` | — | `src/app/(frontend)/[locale]/(site)/**`, `src/components/storefront/**`, `src/app/sitemap.ts`, `src/app/robots.ts` | frontend-architect / Sonnet |
@@ -131,9 +132,18 @@ type ApiResponse<T> = { ok: true; data: T } | { ok: false; error: { code: Module
 | `certificates` | `customer`, `course`, `verificationCode` UNIQUE (10 chars Crockford base32), `issuedAt`, `locale`, `customerNameSnapshot`, `courseTitleSnapshot { fr, en }`. UNIQUE `(customer, course)` |
 | `comments` | `lesson`, `customer`, `body` (plain text ≤ 2000), `status: 'pending'\|'approved'\|'rejected'`, `moderatedBy → users?`, `parent → comments?` (one level) |
 
+### 3.6a quotes
+
+- `cake-requests` stores name, phone, email, eventType (settings key), eventTypeOther?, eventDate (YYYY-MM-DD), guests (positive integer), idea (1–3000 characters), photos[] → cake-request-photos, locale, status (new, quoted, won, lost), internalNotes? and hidden ownerSent/customerSent delivery markers.
+- `cake-request-photos` holds private uploads under the matching R2 prefix. JPEG, PNG and WebP inputs are re-encoded as WebP without metadata.
+- `cake-form-settings` defaults to disabled. Fields are enabled, notifyEmail? (falls back to site contactEmail), eventTypes[] { key, label L }, minNoticeDays (7), maxPhotos (3, cap 5), intro L and confirmationText L.
+
 ### 3.7 Access control matrix (Payload `access`)
 | Collection | Public | Customer | Staff | Admin |
 |-----------|--------|----------|-------|-------|
+| cake-requests | form only | form only | read, update status and internal notes | staff + delete |
+| cake-request-photos | — | — | read including file URL | read, delete |
+| cake-form-settings | — | — | read | read, update |
 | courses, sessions, products, pages, media (images) | read published | read published | CRUD | CRUD |
 | lessons, materials | — (only via module functions) | — (only via module functions) | CRUD | CRUD |
 | customers | — | read/update self (no email change in MVP) | read, update | CRUD |
@@ -305,11 +315,30 @@ export function getLessonPlayback(i: { customerId: ID; lessonId: ID }): Promise<
 //   entitlement required; isPreview lessons → any signed-in customer (Q13); TTL 3600 s; none → UPSTREAM 'video'.
 //   VIDEO_PROVIDER: mux | bunny (adapter not built) | fake (non-prod; needs VIDEO_FAKE_ALLOWED=true) | none.
 
+// @/modules/quotes
+export const quotesCollections: CollectionConfig[]
+export const quotesGlobals: GlobalConfig[]
+export const quotesJobTasks: TaskConfig[] // cake-request-notify { requestId } queued in the request transaction
+// Server-only projection. The global stays staff-only. Never returns notifyEmail or row IDs.
+export function getCakeFormView(locale: 'fr' | 'en'): Promise<
+  | { enabled: false; contactEmail: string | null }
+  | { enabled: true; contactEmail: string | null; eventTypes: { key: string; label: string }[]
+      minNoticeDays: number; maxPhotos: number; intro: string | null; confirmationText: string }
+>
+export function handleCakeRequest(request: Request): Promise<Response>
+export function seedCakeForm(payload: Payload): Promise<void>
+export const photoPrefix: string
+
 // @/modules/notifications
 export type EmailTemplate =
   | 'magic-link' | 'order-confirmation' | 'enrollment-confirmation' | 'reminder'
   | 'waitlist-seat-available' | 'cancellation-confirmation' | 'refund-issued'
   | 'oversell-refund' | 'certificate-issued' | 'comment-approved'
+  | 'cake-request-owner' | 'cake-request-received'
+// cake-request-owner receives the submitted fields and adminUrl. Spanish, photos attached, replyTo = customer.
+// The job formats the calendar date in Spanish and uses Spanish names for active default keys,
+// the localized settings label for custom events and the stored key for removed events.
+// cake-request-received receives name and localized confirmationText (FR or EN).
 // CCR-W3-3 (W3-08): EmailData for the remaining templates (URLs built by the sender, absolute + localized):
 //   'reminder': { attendeeFirstName?: string; courseTitle: string; sessionStartsAt: ISODate; sessionEndsAt: ISODate; location: Location
 //                 hoursBefore: number; accountUrl: string; contactEmail?: string }        // .ics via enqueueEmail({ ics })
@@ -320,7 +349,7 @@ export type EmailTemplate =
 //   'certificate-issued': { customerFirstName?: string; courseTitle: string; verificationCode: string; downloadUrl: string; verifyUrl: string }
 //   'comment-approved': { customerFirstName?: string; courseTitle: string; lessonTitle: string; lessonUrl: string }
 //   'order-confirmation' and 'enrollment-confirmation' gain optional `accountUrl: string` (login page link, never a token).
-export function sendEmail<T extends EmailTemplate>(i: { template: T; to: string; locale: Locale; data: EmailData[T]; attachments?: Attachment[]; idempotencyKey: string }): Promise<Result<{ id: string }>>
+export function sendEmail<T extends EmailTemplate>(i: { template: T; to: string; locale: Locale; data: EmailData[T]; attachments?: Attachment[]; replyTo?: string; idempotencyKey: string }): Promise<Result<{ id: string }>>
 export function buildIcs(i: { uid: string; title: string; description: string; location: string; startsAt: Date; endsAt: Date; url: string }): string
 // CCR-W2-3 (additive):
 export type IcsInput = { uid: string; title: string; description: string; location: string; startsAt: ISODate; endsAt: ISODate; url: string }
@@ -360,6 +389,7 @@ export type EmailData = {
 | `POST /api/checkout` | commerce | public (cart token cookie), Origin check, 10/IP/h (`consumeRateLimit` namespace `checkout`) | `{ lines: CartLine[] /* exactly 1 */, locale, email? /* required when quantity > 1 */ }` → `{ checkoutUrl, holdExpiresAt }` \| `400 VALIDATION` (issues with paths e.g. `lines.0.attendees.1.email`) \| `409 SOLD_OUT` (`details: { available }`, informational) \| `429` |
 | `POST /api/checkout/release` | commerce | public (cart token cookie), Origin check | → `200 { released }` (no cookie → `0`); releases the cart's active holds and expires their open Checkout sessions (CCR-W2-4) |
 | `POST /api/stripe/webhook` | commerce | Stripe signature | raw body → `200` (also on duplicate) |
+| `POST /api/cake-requests` | quotes | public, Origin check, 5/IP/h + 3/email/h | multipart ≤ 4 MiB including framing. Required name (≤200), phone (≤64), email (≤254), eventType (≤200), eventDate (Montréal calendar), guests, idea, locale. Include eventTypeOther (≤500) for other, optional repeated photos, leave website empty. → 200 `{ ok: true }` (also for trap), 400 invalid, 403 closed or forbidden, 413 too large, 429 throttled. Errors include `error.messageKey`. Field validation also returns `error.details: { path: string, messageKey: string }[]`, one entry per invalid multipart field (including `photos`), with FR and EN keys under `quotes.errors`. |
 | `POST /api/waitlist` | scheduling | public, Origin check, 5/IP/h + 3/email/h | `{ sessionId, email, locale }` → `200 { ok: true }` always on valid input |
 | `POST /api/enrollments/:id/cancel` | scheduling | customer (**buyer** of the seat's order) or staff, Origin check | → `{ outcome, amount }` \| `403/404` \| `409 CONFLICT` \| `502 UPSTREAM` (retryable) |
 | `POST /api/enrollments/:id/attendance` | scheduling | staff, Origin check | `{ attendance }` → `200` \| `409` — CCR-W3-5 |
@@ -443,3 +473,5 @@ Internal jobs (Payload Jobs Queue, task slugs): `stripe-sync-course`, `stripe-sy
 | 2026-11-08 | 1.3 | **Pending Erick approval** — Wave 3 plan. CCR-W3-1 catalog seams (`listCoursesByIds`, `getCourseLessonsContent`, `getLessonVideoRef`, `recordLessonVideo`, `getMaterialDownload`, `listSessionsStartingBetween`; `lessons.video.{uploadId,status}`, provider `fake`). CCR-W3-2 identity `updateCustomerProfile`, localized magic-link URL. CCR-W3-3 notifications `EmailData` for 5 W3 templates + `accountUrl`. CCR-W3-4 commerce seats (`executeSeatCancellation`, `issueCreditCode` impl, `getEnrollmentView`, `listCustomerEnrollments`, `listCustomerOrders`, `setEnrollmentAttendance`, `AttendeeRow.locale`, buyer read of guest seats). CCR-W3-5 scheduling (`reminder-deliveries`, `cancelEnrollment.actorId`, `previewCancellation`, attendance route, `waitlist-notify` slug dropped). CCR-W3-6 learning (`/api/materials/:id` moved from catalog, player/progress/certificate/comment views, `issue-certificate` slug dropped). CCR-W3-7 video (provider interface + `fake`, `verifyWebhook`, webhook/upload routes, preview rule). CCR-W3-8 platform (DEP-W3 pins `@mux/mux-node@15.5.0`, `@mux/mux-player-react@3.14.1`, `@react-pdf/renderer@4.9.0`, `@aws-sdk/client-s3` + `@aws-sdk/s3-request-presigner` at lockfile-resolved versions; `lib/r2.ts`; env `VIDEO_FAKE_ALLOWED`, `SEO_INDEXABLE_HOSTS`). One migration `w3_schema` owned by W3-07 (§1, §3.1, §3.5, §3.7, §4, §5.1, §6) | architect |
 | 2026-11-16 | 1.4 | **Pending orchestrator review** — W4-07 (additive only). scheduling: `schedulingJobTasks` (job `session-cancel`, queued by the catalog `sessions` afterChange hook by slug when a staff user saves status `cancelled`), `cancelSessionSeats({ sessionId, actorId })` (every seat: full refund of `getSeatCancellationCap` via `executeSeatCancellation`, sequential, resumable), `previewStaffCancellation({ enrollmentId })` → `{ allowed, reason?, policy, full, retry }`, `cancelEnrollment.mode?: 'policy' \| 'full'` (full = staff only). §5.1 `GET /api/enrollments/:id/cancel` (staff preview) and `POST` body `{ mode? }`. notifications `cancellation-confirmation` data `reason?: 'session-cancelled'`. Admin-only virtual fields `courses.priceDollars`, `discount-codes.{percentValue,amountDollars}` (no column). Migration `20261116_022748_w4_07_session_cancel_job` (jobs task_slug enums) | backend-engineer |
 | 2026-11-17 | 1.4 | **Pending orchestrator review** — W4-08 (additive only). notifications `EmailData['waitlist-seat-available']` gains optional `removeUrl` (signed remove link). scheduling: `POST /api/waitlist/remove {token}` (Origin check, 10/IP/h, idempotent), page `/waitlist/remove` (fr `/liste-attente/retrait`), exports `removeWaitlistEntryByToken`, `signWaitlistRemoveToken`, `verifyWaitlistRemoveToken`. No schema change. | backend-engineer |
+| 2026-12-23 | 1.5 | W5-10 adds quotes collections, settings, submission route and notification job, two email templates and optional replyTo (§1, §3, §4, §5.1). | backend-engineer |
+| 2026-12-23 | 1.5 | W5-10 adds the localized cake form view, field errors and Spanish event display (§4, §5.1). | backend-engineer |

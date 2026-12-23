@@ -4,7 +4,7 @@
  * presignR2Get: short-lived presigned GET URL for a private-bucket object.
  * Signing is offline (no network call).
  */
-import { GetObjectCommand, S3Client } from "@aws-sdk/client-s3"
+import { DeleteObjectCommand, GetObjectCommand, S3Client } from "@aws-sdk/client-s3"
 import { getSignedUrl } from "@aws-sdk/s3-request-presigner"
 
 import { env } from "@/lib/env"
@@ -66,4 +66,9 @@ export async function presignR2Get(
   const issuedAt = Date.now()
   const url = await getSignedUrl(getClient(), command, { expiresIn: ttl })
   return { url, expiresAt: new Date(issuedAt + ttl * 1000).toISOString() }
+}
+
+/** Compensate for an upload when the surrounding database transaction rolls back. */
+export async function deleteR2Object(key: string): Promise<void> {
+  await getClient().send(new DeleteObjectCommand({ Bucket: env.R2_BUCKET, Key: key }))
 }

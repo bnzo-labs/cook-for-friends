@@ -15,6 +15,8 @@ export type EmailTemplate =
   | "oversell-refund"
   | "certificate-issued"
   | "comment-approved"
+  | "cake-request-owner"
+  | "cake-request-received"
 
 type Location = {
   name: string
@@ -52,6 +54,8 @@ export type IcsInput = {
  * sender: absolute + localized. Templates never build URLs.
  */
 export type EmailData = {
+  "cake-request-owner": { name: string; phone: string; email: string; eventType: string; eventTypeOther?: string | null; eventDate: string; guests: number; idea: string; locale: string; adminUrl: string }
+  "cake-request-received": { name: string; confirmationText: string }
   "magic-link": {
     link: string
     expiresInMinutes: number

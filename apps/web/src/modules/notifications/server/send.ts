@@ -14,6 +14,7 @@ import type { EmailTemplate, EmailData, Attachment } from "../types"
 import { validateTemplateData } from "./validate"
 import { getEmailTransport } from "./transport"
 
+import { renderCakeOwner, renderCakeReceived } from "../templates/cake-request"
 import { renderMagicLink } from "../templates/magic-link"
 import { renderOrderConfirmation } from "../templates/order-confirmation"
 import { renderEnrollmentConfirmation } from "../templates/enrollment-confirmation"
@@ -42,6 +43,10 @@ async function renderTemplate<T extends EmailTemplate>(
   data: EmailData[T],
 ): Promise<{ subject: string; html: string; text: string }> {
   switch (template) {
+    case "cake-request-owner":
+      return renderCakeOwner(data as EmailData["cake-request-owner"])
+    case "cake-request-received":
+      return renderCakeReceived(locale, data as EmailData["cake-request-received"])
     case "magic-link":
       return renderMagicLink(locale, data as EmailData["magic-link"])
     case "order-confirmation":
@@ -80,6 +85,7 @@ export async function sendEmail<T extends EmailTemplate>(i: {
   locale: Locale
   data: EmailData[T]
   attachments?: Attachment[]
+  replyTo?: string
   idempotencyKey: string
 }): Promise<Result<{ id: string }>> {
   const issues = validateTemplateData(i.template, i.data)
@@ -116,6 +122,7 @@ export async function sendEmail<T extends EmailTemplate>(i: {
     const transport = getEmailTransport()
     const result = await transport({
       to: i.to,
+      ...(i.replyTo ? { replyTo: i.replyTo } : {}),
       subject: rendered.subject,
       html: rendered.html,
       text: rendered.text,

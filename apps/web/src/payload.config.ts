@@ -21,6 +21,7 @@ import { commerceCollections, commerceJobTasks } from "./modules/commerce"
 import { schedulingCollections, schedulingJobTasks } from "./modules/scheduling"
 import { learningCollections } from "./modules/learning"
 import { videoCollections } from "./modules/video"
+import { quotesCollections, quotesGlobals, quotesJobTasks, photoPrefix } from "./modules/quotes"
 import { notificationsCollections, notificationsJobTasks } from "./modules/notifications"
 
 const dirname = path.dirname(fileURLToPath(import.meta.url))
@@ -61,17 +62,18 @@ export default buildConfig({
     ...learningCollections,
     ...videoCollections,
     ...notificationsCollections,
+    ...quotesCollections,
   ],
 
   // Globals (catalog owns site-settings + cancellation-policy)
-  globals: [...catalogGlobals],
+  globals: [...catalogGlobals, ...quotesGlobals],
 
   // -------------------------------------------------------------------------
   // Jobs Queue — modules export `<module>JobTasks`. No autoRun (serverless):
   // the Cloudflare cron worker drives GET /api/cron/jobs. Run endpoint is staff only.
   // -------------------------------------------------------------------------
   jobs: {
-    tasks: [...notificationsJobTasks, ...commerceJobTasks, ...schedulingJobTasks],
+    tasks: [...notificationsJobTasks, ...commerceJobTasks, ...schedulingJobTasks, ...quotesJobTasks],
     access: { run: jobsRunAccess },
   },
 
@@ -151,6 +153,7 @@ export default buildConfig({
       collections: {
         // `media` is owned by the catalog module (W1-02).
         media: { disableLocalStorage: true },
+        "cake-request-photos": { disableLocalStorage: true, prefix: photoPrefix },
       },
       bucket: env.R2_BUCKET,
       config: {

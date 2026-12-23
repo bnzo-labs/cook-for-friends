@@ -1,4 +1,33 @@
 {
+  "quotes": {
+    "intro": "Describe the cake you have in mind.",
+    "confirmation": "We received your request. We’ll reply with a quote.",
+    "subject": "Your cake request",
+    "events": {
+      "birthday": "Birthday",
+      "wedding": "Wedding",
+      "baptism": "Baptism",
+      "other": "Other"
+    },
+    "errors": {
+      "name": "Enter your name (up to 200 characters).",
+      "phone": "Enter your phone number (up to 64 characters).",
+      "email": "Enter a valid email address.",
+      "eventType": "Select an available event type.",
+      "eventTypeOther": "Use up to 500 characters for event details.",
+      "guests": "Enter a whole number of guests greater than zero.",
+      "idea": "Describe your idea in up to 3,000 characters.",
+      "locale": "Select French or English.",
+      "closed": "The form is closed.",
+      "invalid": "Check the required fields.",
+      "other": "Specify the other event type.",
+      "date": "Choose a valid date that meets the minimum notice.",
+      "count": "Please send fewer photos.",
+      "size": "The request exceeds 4 MB.",
+      "image": "Use a valid JPEG, PNG or WebP image.",
+      "limited": "Too many requests. Try again later."
+    }
+  },
   "common": {
     "site_name": "Cook for Friends",
     "tagline": "Pastry and baking classes in Montreal",

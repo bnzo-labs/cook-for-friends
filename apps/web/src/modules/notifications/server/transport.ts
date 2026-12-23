@@ -11,6 +11,7 @@ import type { Attachment } from "../types"
 /** Abstract send interface. */
 export type SendInput = {
   to: string
+  replyTo?: string
   subject: string
   html: string
   text: string
@@ -27,14 +28,14 @@ export type EmailTransport = (input: SendInput) => Promise<SendResult>
 // ---------------------------------------------------------------------------
 
 function buildProductionTransport(): EmailTransport {
-  return async ({ to, subject, html, text, attachments, idempotencyKey }) => {
+  return async ({ to, replyTo: override, subject, html, text, attachments, idempotencyKey }) => {
     // Lazy import so tests never load the Resend SDK or touch process.env.RESEND_API_KEY
     const { Resend } = await import("resend")
     const { env } = await import("@/lib/env")
 
     const resend = new Resend(env.RESEND_API_KEY)
     const from = `${env.EMAIL_FROM_NAME} <${env.EMAIL_FROM}>`
-    const replyTo = env.EMAIL_REPLY_TO || undefined
+    const replyTo = override || env.EMAIL_REPLY_TO || undefined
 
     const result = await resend.emails.send(
       {
