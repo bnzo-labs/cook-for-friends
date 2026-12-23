@@ -10,6 +10,7 @@
 import { randomBytes } from "node:crypto"
 import { getPayload, type Payload } from "payload"
 
+import { seedDesserts } from "../modules/desserts"
 import { seedCakeForm } from "../modules/quotes"
 import config from "../payload.config"
 import {
@@ -317,6 +318,7 @@ export async function seed(payload: Payload): Promise<void> {
   await seedHome(payload)
   await seedGlobals(payload)
   await seedCakeForm(payload)
+  await seedDesserts(payload)
   payload.logger.info("seed: done")
 }
 

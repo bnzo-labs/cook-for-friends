@@ -1,0 +1,296 @@
+import { ValidationError, type Field, type GlobalConfig } from "payload"
+import { applyDollarMirror } from "@/lib/dollars"
+import { isAdmin, isStaffOrAdmin } from "@/modules/identity"
+import { amount, group, t } from "./common"
+
+const weekdays = [
+  t("Dimanche", "Sunday", "Domingo"),
+  t("Lundi", "Monday", "Lunes"),
+  t("Mardi", "Tuesday", "Martes"),
+  t("Mercredi", "Wednesday", "Miércoles"),
+  t("Jeudi", "Thursday", "Jueves"),
+  t("Vendredi", "Friday", "Viernes"),
+  t("Samedi", "Saturday", "Sábado"),
+].map((label, i) => ({ label, value: String(i) }))
+
+export function defaults(method: "pickup" | "delivery", locale: string) {
+  const en = locale === "en"
+  return method === "pickup"
+    ? [{ key: "pickup", label: en ? "Pickup" : "Cueillette", start: "10:00", end: "17:00" }]
+    : [
+        { key: "morning", label: en ? "Morning" : "Matin", start: "09:00", end: "12:00" },
+        { key: "afternoon", label: en ? "Afternoon" : "Après-midi", start: "13:00", end: "17:00" },
+      ]
+}
+
+function schedule(method: "delivery" | "pickup"): Field[] {
+  const delivery = method === "delivery"
+  return [
+    {
+      name: method + "Days",
+      type: "select",
+      hasMany: true,
+      options: weekdays,
+      defaultValue: ["4", "5", "6", "0"],
+      label: delivery
+        ? t("Jours de livraison", "Delivery days", "Días de entrega")
+        : t("Jours de cueillette", "Pickup days", "Días de recogida"),
+      admin: {
+        description: t(
+          "Choisissez les jours offerts chaque semaine.",
+          "Choose the days offered each week.",
+          "Elige los días disponibles cada semana.",
+        ),
+      },
+    },
+    {
+      name: method + "Windows",
+      type: "array",
+      required: true,
+      minRows: 1,
+      label: delivery
+        ? t("Heures de livraison", "Delivery windows", "Franjas de entrega")
+        : t("Heures de cueillette", "Pickup windows", "Franjas de recogida"),
+      admin: {
+        description: t(
+          "Heure de Montréal, format HH:MM, sans chevauchement.",
+          "Use Montréal time, HH:MM, without overlaps.",
+          "Usa la hora de Montreal, HH:MM, sin solapamientos.",
+        ),
+      },
+      defaultValue: ({ locale }) => defaults(method, locale ?? "fr"),
+      fields: [
+        { name: "key", type: "text", required: true, label: t("Clé unique", "Unique key", "Clave única") },
+        { name: "label", type: "text", required: true, localized: true, label: t("Nom", "Label", "Nombre") },
+        { name: "start", type: "text", required: true, label: t("Début", "Start", "Inicio") },
+        { name: "end", type: "text", required: true, label: t("Fin", "End", "Fin") },
+      ],
+    },
+  ]
+}
+
+export function checkWindows(path: string, rows: ReturnType<typeof defaults>) {
+  const errors: { path: string; message: string }[] = []
+  rows.forEach(({ key, start, end }, i) => {
+    const fail = (field: string, message: string) => errors.push({ path: [path, i, field].join("."), message })
+    const prior = rows.slice(0, i)
+    if (prior.some((row) => row.key === key)) fail("key", "Clé en double / Duplicate key / Clave duplicada")
+    const time = /^([01]\d|2[0-3]):[0-5]\d$/
+    for (const [field, value] of Object.entries({ start, end })) {
+      if (!time.test(value)) fail(field, "Heure invalide / Invalid time / Hora no válida (HH:MM)")
+    }
+    if (end <= start)
+      fail("end", "Fin après le début / End must follow start / El fin debe ser posterior al inicio")
+    else if (prior.some((row) => start < row.end && row.start < end))
+      fail("start", "Créneaux superposés / Overlapping windows / Franjas superpuestas")
+  })
+  return errors
+}
+
+function integer(
+  name: string,
+  defaultValue: number,
+  label: ReturnType<typeof t>,
+  description: ReturnType<typeof t>,
+): Field {
+  const optional = name === "ordersPerWindow"
+  return {
+    name,
+    type: "number",
+    label,
+    defaultValue,
+    required: !optional,
+    min: 0,
+    admin: { description },
+    validate: (value: unknown) =>
+      (optional && value == null) ||
+      (Number.isSafeInteger(value) && Number(value) >= 0) ||
+      "Entier positif ou nul / Enter a nonnegative integer / Introduce un entero no negativo",
+  }
+}
+
+export function checkDays(path: string, days: unknown, open: boolean) {
+  if (days == null || (Array.isArray(days) && !days.length)) {
+    return open ? [{ path, message: "Choisissez un jour / Choose at least one day / Elige al menos un día" }] : []
+  }
+  if (!Array.isArray(days) || days.some((day) => !weekdays.some((option) => option.value === day))) {
+    return [{ path, message: "Jour invalide / Invalid weekday / Día no válido" }]
+  }
+  return []
+}
+
+type SettingsInput = Partial<import("@/payload-types").DessertSetting>
+
+export function prepareSettings(data: SettingsInput, originalDoc?: SettingsInput) {
+  const merged = { ...originalDoc, ...data }
+  const errors = (["deliveryWindows", "pickupWindows"] as const).flatMap((path) =>
+    checkWindows(path, merged[path] ?? []),
+  )
+  for (const path of ["deliveryDays", "pickupDays"] as const) {
+    // Payload applies defaults to omitted fields on the first save.
+    if (path in merged || originalDoc?.id) errors.push(...checkDays(path, merged[path], !!merged.orderingOpen))
+  }
+  if (errors.length) throw new ValidationError({ errors })
+  return applyDollarMirror(data, originalDoc, [
+    ["deliveryFeeDollars", "deliveryFee"],
+    ["minimumOrderDollars", "minimumOrder"],
+  ])
+}
+
+export const settings: GlobalConfig = {
+  slug: "dessert-settings",
+  label: t("Réglages des desserts", "Dessert settings", "Ajustes de postres"),
+  admin: { group },
+  access: { read: isStaffOrAdmin, update: isAdmin },
+  hooks: {
+    beforeValidate: [
+      ({ data, originalDoc }) => {
+        return prepareSettings(data ?? {}, originalDoc)
+      },
+    ],
+  },
+  fields: [
+    {
+      name: "orderingOpen",
+      type: "checkbox",
+      defaultValue: false,
+      label: t("Commandes ouvertes", "Ordering open", "Pedidos abiertos"),
+      admin: {
+        description: t(
+          "Activez après vérification des réglages.",
+          "Enable after reviewing settings.",
+          "Activa después de revisar los ajustes.",
+        ),
+      },
+    },
+    ...schedule("delivery"),
+    {
+      name: "showHours",
+      type: "checkbox",
+      defaultValue: false,
+      label: t("Afficher les heures", "Show hours", "Mostrar horas"),
+      admin: {
+        description: t(
+          "Ajoute les heures au nom du créneau.",
+          "Show times alongside window names.",
+          "Muestra las horas junto al nombre de la franja.",
+        ),
+      },
+    },
+    {
+      name: "deliveryArea",
+      type: "text",
+      hasMany: true,
+      defaultValue: ["H"],
+      label: t("Zone de livraison", "Delivery area", "Zona de entrega"),
+      admin: {
+        description: t(
+          "Ajoutez chaque préfixe postal accepté.",
+          "Add each accepted postal prefix.",
+          "Añade cada prefijo postal aceptado.",
+        ),
+      },
+    },
+    ...amount(
+      "deliveryFee",
+      t("Frais de livraison", "Delivery fee", "Coste de entrega"),
+      t("Dollars par livraison.", "Dollars per delivery.", "Dólares por entrega."),
+      1000,
+    ),
+    ...schedule("pickup"),
+    {
+      name: "pickupAddress",
+      type: "text",
+      localized: true,
+      required: true,
+      defaultValue: ({ locale }) => (locale === "en" ? "Address to be confirmed" : "Adresse à confirmer"),
+      label: t("Adresse de cueillette", "Pickup address", "Dirección de recogida"),
+      admin: {
+        description: t(
+          "Lieu de remise des commandes.",
+          "Where customers collect orders.",
+          "Lugar de recogida de pedidos.",
+        ),
+      },
+    },
+    integer(
+      "noticeHours",
+      48,
+      t("Préavis", "Notice", "Antelación"),
+      t(
+        "Heures avant le début du créneau.",
+        "Hours before the window starts.",
+        "Horas antes del inicio de la franja.",
+      ),
+    ),
+    integer(
+      "ordersPerWindow",
+      10,
+      t("Commandes par créneau", "Orders per window", "Pedidos por franja"),
+      t("Laissez vide pour un nombre illimité.", "Leave blank for no limit.", "Deja en blanco para no limitar."),
+    ),
+    ...amount(
+      "minimumOrder",
+      t("Commande minimale", "Minimum order", "Pedido mínimo"),
+      t("Montant en dollars avant frais.", "Dollars before fees.", "Dólares antes de gastos."),
+      0,
+    ),
+    integer(
+      "horizonDays",
+      30,
+      t("Horizon de réservation", "Booking horizon", "Plazo de reserva"),
+      t(
+        "Jours à partir d’aujourd’hui, dernier jour inclus.",
+        "Days from today, including the final day.",
+        "Días desde hoy, último día incluido.",
+      ),
+    ),
+    {
+      name: "closedDates",
+      type: "text",
+      hasMany: true,
+      label: t("Fermetures", "Closed dates", "Fechas de cierre"),
+      admin: {
+        description: t(
+          "Dates sans service, AAAA-MM-JJ.",
+          "Dates without service, YYYY-MM-DD.",
+          "Fechas sin servicio, AAAA-MM-DD.",
+        ),
+      },
+      validate: (values) =>
+        !values ||
+        values.every(
+          (v) =>
+            /^\d{4}-\d\d-\d\d$/.test(v) &&
+            Number.isFinite(Date.parse(v)) &&
+            new Date(v).toISOString().startsWith(v),
+        ) ||
+        "Date invalide / Invalid date / Fecha no válida (YYYY-MM-DD)",
+    },
+    integer(
+      "refundNoticeHours",
+      48,
+      t("Annulation", "Cancellation", "Cancelación"),
+      t(
+        "Heures requises pour un remboursement complet, sinon aucun.",
+        "Hours required for a full refund, otherwise none.",
+        "Horas para el reembolso total, después no hay reembolso.",
+      ),
+    ),
+    ...["dessertTaxCategory", "deliveryTaxCategory"].map((name): Field => ({
+      name,
+      type: "text",
+      label:
+        name === "dessertTaxCategory"
+          ? t("Catégorie fiscale des desserts", "Dessert tax category", "Categoría fiscal de postres")
+          : t("Catégorie fiscale de livraison", "Delivery tax category", "Categoría fiscal de entrega"),
+      admin: {
+        description: t(
+          "Laissez vide jusqu’à confirmation.",
+          "Leave blank until confirmed.",
+          "Deja en blanco hasta confirmar.",
+        ),
+      },
+    })),
+  ],
+}

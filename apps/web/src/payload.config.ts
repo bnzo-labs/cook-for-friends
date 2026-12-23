@@ -21,6 +21,7 @@ import { commerceCollections, commerceJobTasks } from "./modules/commerce"
 import { schedulingCollections, schedulingJobTasks } from "./modules/scheduling"
 import { learningCollections } from "./modules/learning"
 import { videoCollections } from "./modules/video"
+import { dessertsCollections, dessertsGlobals } from "./modules/desserts"
 import { quotesCollections, quotesGlobals, quotesJobTasks, photoPrefix } from "./modules/quotes"
 import { notificationsCollections, notificationsJobTasks } from "./modules/notifications"
 
@@ -63,10 +64,11 @@ export default buildConfig({
     ...videoCollections,
     ...notificationsCollections,
     ...quotesCollections,
+    ...dessertsCollections,
   ],
 
   // Globals (catalog owns site-settings + cancellation-policy)
-  globals: [...catalogGlobals, ...quotesGlobals],
+  globals: [...catalogGlobals, ...quotesGlobals, ...dessertsGlobals],
 
   // -------------------------------------------------------------------------
   // Jobs Queue — modules export `<module>JobTasks`. No autoRun (serverless):

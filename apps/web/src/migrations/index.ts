@@ -9,6 +9,7 @@ import * as migration_20261109_070649_w3_schema from './20261109_070649_w3_schem
 import * as migration_20261114_130258_w4_security from './20261114_130258_w4_security';
 import * as migration_20261116_022748_w4_07_session_cancel_job from './20261116_022748_w4_07_session_cancel_job';
 import * as migration_20261223_123743_quotes_cake_requests from './20261223_123743_quotes_cake_requests';
+import * as migration_20261223_145326_desserts_catalogue_schedule from './20261223_145326_desserts_catalogue_schedule';
 
 export const migrations = [
   {
@@ -64,6 +65,11 @@ export const migrations = [
   {
     up: migration_20261223_123743_quotes_cake_requests.up,
     down: migration_20261223_123743_quotes_cake_requests.down,
-    name: '20261223_123743_quotes_cake_requests'
+    name: '20261223_123743_quotes_cake_requests',
+  },
+  {
+    up: migration_20261223_145326_desserts_catalogue_schedule.up,
+    down: migration_20261223_145326_desserts_catalogue_schedule.down,
+    name: '20261223_145326_desserts_catalogue_schedule'
   },
 ];
