@@ -38,11 +38,11 @@ export const Orders: CollectionConfig = {
       required: true,
       unique: true,
       index: true,
-      label: { fr: "Numéro", en: "Number" },
+      label: { fr: "Numéro", en: "Number", es: "Número" },
       admin: { description: "CFF-000123" },
     },
     { name: "customer", type: "relationship", relationTo: "customers", index: true, label: { fr: "Client (acheteur)", en: "Customer (buyer)" } },
-    { name: "email", type: "email", required: true, index: true, label: { fr: "Courriel", en: "Email" } },
+    { name: "email", type: "email", required: true, index: true, label: { fr: "Courriel", en: "Email", es: "Correo" } },
     {
       name: "locale",
       type: "select",
@@ -92,7 +92,7 @@ export const Orders: CollectionConfig = {
     moneyField({ name: "discountTotal", required: true, defaultValue: 0, label: { fr: "Rabais", en: "Discount" } }),
     moneyField({ name: "taxGst", required: true, defaultValue: 0, label: { fr: "TPS", en: "GST" } }),
     moneyField({ name: "taxQst", required: true, defaultValue: 0, label: { fr: "TVQ", en: "QST" } }),
-    moneyField({ name: "total", required: true, defaultValue: 0, label: { fr: "Total", en: "Total" } }),
+    moneyField({ name: "total", required: true, defaultValue: 0, label: { fr: "Total", en: "Total", es: "Total" } }),
     {
       name: "currency",
       type: "select",
@@ -106,7 +106,7 @@ export const Orders: CollectionConfig = {
     { name: "stripeInvoiceId", type: "text", label: { fr: "Stripe : facture", en: "Stripe invoice" } },
     { name: "invoicePdfUrl", type: "text", label: { fr: "Lien du reçu (PDF)", en: "Receipt link (PDF)" } },
     { name: "promotionCode", type: "text", label: { fr: "Code promo utilisé", en: "Promotion code" } },
-    { name: "paidAt", type: "date", label: { fr: "Payée le", en: "Paid at" } },
+    { name: "paidAt", type: "date", label: { fr: "Payée le", en: "Paid at", es: "Fecha de pago" }, admin: { components: { Cell: "/admin/cells/DateCell#DateCell" } } },
     {
       name: "refunds",
       type: "array",

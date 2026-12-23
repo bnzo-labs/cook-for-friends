@@ -25,9 +25,9 @@ const COLLECTION_META: Record<
     titles: { es: "Sesiones", en: "Sessions" },
     newLabel: { es: "+ Nueva sesión", en: "+ New session" },
     statusPills: [
-      { value: "draft", label: { es: "Borrador", en: "Draft" } },
-      { value: "published", label: { es: "Publicado", en: "Published" } },
-      { value: "cancelled", label: { es: "Cancelado", en: "Cancelled" } },
+      { value: "scheduled", label: { es: "Programada", en: "Scheduled" } },
+      { value: "cancelled", label: { es: "Cancelada", en: "Cancelled" } },
+      { value: "completed", label: { es: "Completada", en: "Completed" } },
     ],
   },
   orders: {

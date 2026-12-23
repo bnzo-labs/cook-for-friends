@@ -1,6 +1,4 @@
-"use client"
-
-import type { DefaultCellComponentProps } from "payload"
+import type { DefaultServerCellComponentProps } from "payload"
 
 type StatusConfig = { bg: string; fg: string; es: string; en: string }
 
@@ -28,7 +26,7 @@ const STATUS_MAP: Record<string, StatusConfig> = {
  * StatusPillCell — colored pill for status columns in list views.
  * Shared across courses, sessions, and orders collections.
  */
-export function StatusPillCell({ cellData }: DefaultCellComponentProps) {
+export function StatusPillCell({ cellData, i18n }: DefaultServerCellComponentProps) {
   const value = typeof cellData === "string" ? cellData : ""
   const cfg: StatusConfig = STATUS_MAP[value] ?? {
     bg: "#e8e8e8", fg: "#555555", es: value, en: value,
@@ -49,7 +47,7 @@ export function StatusPillCell({ cellData }: DefaultCellComponentProps) {
         letterSpacing: "0.01em",
       }}
     >
-      {cfg.es}
+      {i18n.language === "en" ? cfg.en : cfg.es}
     </span>
   )
 }

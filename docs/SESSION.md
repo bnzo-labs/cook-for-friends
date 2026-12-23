@@ -6,6 +6,10 @@ Newest first. Each entry: what was done, what is blocked, next step.
 
 ---
 
+## 2026-12-23 — W4-28 admin language
+
+List cells now use the admin language for statuses, dates, capacity and currency. Session filters match the configured statuses. The course price label remains separate work. Unit checks passed. CI still needs to verify both languages and capture list and detail screenshots at 390 and 1440 px.
+
 ## 2026-12-21 — W4-27 portal cancellation credit
 
 The buyer’s confirmation shows the issued code, amount and expiry in French and English. Closing the dialog refreshes the seat list. The scheduling integration test compares the response with the queued email. The browser test attaches both locales at 390 and 1440 px. Database and browser checks await CI.

@@ -125,7 +125,7 @@ export const Sessions: CollectionConfig = {
       name: "startsAt",
       type: "date",
       required: true,
-      label: { fr: "Début", en: "Inicio", es: "Inicio" },
+      label: { fr: "Début", en: "Start", es: "Inicio" },
       admin: {
         date: { pickerAppearance: "dayAndTime" },
         description: {
@@ -140,7 +140,7 @@ export const Sessions: CollectionConfig = {
       name: "endsAt",
       type: "date",
       required: true,
-      label: { fr: "Fin", en: "Fin", es: "Fin" },
+      label: { fr: "Fin", en: "End", es: "Fin" },
       admin: {
         date: { pickerAppearance: "dayAndTime" },
         description: {
