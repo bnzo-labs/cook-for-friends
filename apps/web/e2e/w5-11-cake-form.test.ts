@@ -77,7 +77,7 @@ async function storedObjects(prefix: string): Promise<{ key: string; size: numbe
   }
 }
 
-/** Width and height from the first JPEG found in `buf` (multipart body or file). */
+/** Width and height of a JPEG file. */
 function jpegSize(buf: Buffer): { width: number; height: number } | null {
   let i = buf.indexOf(Buffer.from([0xff, 0xd8, 0xff]))
   if (i < 0) return null
@@ -186,14 +186,18 @@ for (const locale of ["fr", "en"] as const) {
 
     test("a large photo is shrunk in the browser to a JPEG of at most 1600 px", async ({ page }) => {
       await ownAddress(page)
+      // Playwright can't read a request body that holds a file, so note the form's photos as they are sent.
+      await page.addInitScript(() => {
+        const send = window.fetch
+        window.fetch = (input, init) => {
+          if (init?.body instanceof FormData) Object.assign(window, { sentPhotos: init.body.getAll("photos") })
+          return send(input, init)
+        }
+      })
       await page.goto(PATH[locale])
       const big = await bigJpeg(page, 4000, 3000)
       expect(jpegSize(big)).toEqual({ width: 4000, height: 3000 })
 
-      let body: Buffer | null = null
-      page.on("request", (r) => {
-        if (r.method() === "POST" && r.url().includes("/api/cake-requests")) body = r.postDataBuffer()
-      })
       await page.locator("#cake-event-type").selectOption("birthday")
       await fill(page)
       await page.locator("#cake-photos").setInputFiles({ name: "huge.jpg", mimeType: "image/jpeg", buffer: big })
@@ -201,14 +205,18 @@ for (const locale of ["fr", "en"] as const) {
       await page.getByRole("button", { name: m.form.submit }).click()
       await expect(page.locator("[data-cake-sent]")).toBeVisible({ timeout: 20_000 })
 
-      expect(body, "request body captured").not.toBeNull()
-      const sent = body as unknown as Buffer
-      const size = jpegSize(sent)
-      expect(size, "a JPEG is in the request").not.toBeNull()
-      expect(Math.max(size!.width, size!.height)).toBeLessThanOrEqual(1600)
-      expect(Math.max(size!.width, size!.height)).toBeGreaterThan(1000)
-      expect(sent.length).toBeLessThan(big.length)
-      expect(sent.toString("latin1")).toMatch(/Content-Type: image\/jpeg/i)
+      const photos = await page.evaluate(async () => {
+        const files = (window as unknown as { sentPhotos: File[] }).sentPhotos
+        return Promise.all(
+          files.map(async (file) => {
+            const { width, height } = await createImageBitmap(file)
+            return { type: file.type, size: file.size, width, height }
+          }),
+        )
+      })
+      expect(photos).toHaveLength(1)
+      expect(photos[0]).toMatchObject({ type: "image/jpeg", width: 1600, height: 1200 })
+      expect(photos[0]!.size).toBeLessThan(big.length)
     })
 
     test("a photo refusal from the server puts focus on the photo control, even with the limit reached", async ({ page }) => {
