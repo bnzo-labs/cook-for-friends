@@ -87,6 +87,7 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
     ...entriesFor(staticPaths("/")),
     ...entriesFor(staticPaths("/courses")),
     ...entriesFor(staticPaths("/products")),
+    ...entriesFor(staticPaths("/cakes/quote")),
   ]
 
   for (const doc of courses.docs) {

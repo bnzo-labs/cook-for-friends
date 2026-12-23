@@ -19,6 +19,7 @@ export const routing = defineRouting({
     "/courses/[slug]": { fr: "/cours/[slug]", en: "/courses/[slug]" },
     "/products": { fr: "/produits", en: "/products" },
     "/products/[slug]": { fr: "/produits/[slug]", en: "/products/[slug]" },
+    "/cakes/quote": { fr: "/gateaux/soumission", en: "/cakes/quote" },
     "/cart": { fr: "/panier", en: "/cart" },
     "/checkout/success": { fr: "/commande/merci", en: "/checkout/success" },
     "/checkout/cancelled": { fr: "/commande/annulee", en: "/checkout/cancelled" },

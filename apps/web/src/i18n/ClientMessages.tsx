@@ -33,6 +33,7 @@ const scopes = {
     },
   }),
   waitlist: ({ storefront }: typeof catalog) => ({ storefront: { waitlist: storefront.waitlist } }),
+  cakeQuote: ({ quotes }: typeof catalog) => ({ quotes: { form: quotes.form, errors: quotes.errors } }),
   remove: ({ storefront }: typeof catalog) => ({ storefront: { waitlist: { remove: storefront.waitlist.remove } } }),
 }
 
