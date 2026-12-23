@@ -48,6 +48,7 @@ export function CakeQuoteForm({
   const sentRef = useRef<HTMLHeadingElement>(null)
   // A ref guards against two quick submits before React re-renders the disabled button.
   const submitting = useRef(false)
+  const restart = useRef(false)
   const [phase, setPhase] = useState<Phase>("idle")
   const [eventType, setEventType] = useState("")
   const [refusal, setRefusal] = useState<Refusal>({ fields: {}, general: null })
@@ -67,6 +68,11 @@ export function CakeQuoteForm({
 
   useEffect(() => {
     if (phase === "sent") sentRef.current?.focus()
+    // "Make another request" removes the focused button: put focus on the first field.
+    if (phase === "idle" && restart.current) {
+      restart.current = false
+      formRef.current?.querySelector<HTMLElement>("#cake-name")?.focus()
+    }
   }, [phase])
 
   const error = (field: Field) => {
@@ -137,6 +143,7 @@ export function CakeQuoteForm({
           className="self-start"
           onClick={() => {
             setEventType("")
+            restart.current = true
             setPhase("idle")
           }}
         >

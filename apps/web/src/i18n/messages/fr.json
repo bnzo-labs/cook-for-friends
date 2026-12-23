@@ -29,6 +29,7 @@
       "idea_help": "Saveurs, thème, couleurs, allergies, budget…",
       "photos": "Photos d’inspiration",
       "photos_help": "Jusqu’à {max, plural, one {# photo} other {# photos}}. Prenez une photo ou choisissez-en dans votre galerie.",
+      "photos_add": "Ajouter des photos",
       "photos_processing": "Préparation de la photo…",
       "photos_too_many": "Vous pouvez joindre jusqu’à {max, plural, one {# photo} other {# photos}}.",
       "photos_unreadable": "Impossible d’ouvrir « {name} ». Essayez une photo JPEG, PNG ou WebP.",

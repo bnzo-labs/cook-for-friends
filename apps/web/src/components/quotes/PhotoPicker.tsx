@@ -2,7 +2,7 @@
 
 import type { ChangeEvent } from "react"
 import { useTranslations } from "next-intl"
-import { X } from "@phosphor-icons/react/dist/ssr"
+import { Camera, X } from "@phosphor-icons/react/dist/ssr"
 
 import { FormField } from "@/components/portal/FormField"
 import { cn } from "@/lib/utils"
@@ -21,7 +21,6 @@ export interface PhotoPickerProps {
 export function PhotoPicker({ max, list, error, onPick }: PhotoPickerProps) {
   const t = useTranslations("quotes.form")
   const { photos, processing, notice } = list
-  const full = photos.length + processing >= max
 
   function onChange(event: ChangeEvent<HTMLInputElement>) {
     const files = Array.from(event.target.files ?? [])
@@ -36,21 +35,31 @@ export function PhotoPicker({ max, list, error, onPick }: PhotoPickerProps) {
     <div className="flex flex-col gap-3">
       <FormField id="cake-photos" label={t("photos")} help={t("photos_help", { max })} error={error}>
         {(c) => (
-          <input
-            {...c}
-            name="photos"
-            type="file"
-            accept="image/*"
-            multiple
-            disabled={full}
-            onChange={onChange}
-            className={cn(
-              "block w-full min-w-0 rounded-control border border-border bg-surface p-2 text-base text-fg",
-              "file:mr-3 file:min-h-9 file:rounded-control file:border-0 file:bg-surface-muted file:px-3 file:text-sm file:font-medium file:text-fg",
-              "focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-focus",
-              "aria-invalid:border-danger disabled:cursor-not-allowed disabled:opacity-60",
-            )}
-          />
+          <div className="flex">
+            {/* The real input stays in the page (keyboard, screen reader) and is only hidden visually.
+                It is never disabled: a full list shows a message instead, so focus always has a target. */}
+            <input
+              {...c}
+              name="photos"
+              type="file"
+              accept="image/*"
+              multiple
+              onChange={onChange}
+              className="peer sr-only"
+            />
+            <label
+              htmlFor={c.id}
+              className={cn(
+                "inline-flex min-h-11 cursor-pointer items-center justify-center gap-2 rounded-control border border-border bg-surface-muted px-4 text-base font-medium text-fg",
+                "transition-[border-color] duration-(--duration-fast) ease-out hover:border-fg-subtle",
+                "peer-focus-visible:outline-2 peer-focus-visible:outline-offset-2 peer-focus-visible:outline-focus",
+                "peer-aria-invalid:border-danger peer-aria-invalid:peer-focus-visible:outline-danger",
+              )}
+            >
+              <Camera className="size-5" aria-hidden="true" />
+              {t("photos_add")}
+            </label>
+          </div>
         )}
       </FormField>
 

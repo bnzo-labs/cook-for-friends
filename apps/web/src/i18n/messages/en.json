@@ -29,6 +29,7 @@
       "idea_help": "Flavours, theme, colours, allergies, budget…",
       "photos": "Inspiration photos",
       "photos_help": "Up to {max, plural, one {# photo} other {# photos}}. Take a photo or pick one from your gallery.",
+      "photos_add": "Add photos",
       "photos_processing": "Preparing the photo…",
       "photos_too_many": "You can attach up to {max, plural, one {# photo} other {# photos}}.",
       "photos_unreadable": "Can’t open “{name}”. Try a JPEG, PNG or WebP photo.",

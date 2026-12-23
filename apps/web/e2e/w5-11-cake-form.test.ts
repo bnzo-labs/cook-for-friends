@@ -1,5 +1,7 @@
 import { test, expect, type Page, type TestInfo } from "./fixtures"
 import AxeBuilder from "@axe-core/playwright"
+import { mkdir, writeFile } from "node:fs/promises"
+import path from "node:path"
 
 import en from "../src/i18n/messages/en.json"
 import fr from "../src/i18n/messages/fr.json"
@@ -7,8 +9,11 @@ import { getTestPayload } from "../test/integration"
 
 /**
  * W5-11 cake quote form (FR + EN). Needs the CI database: the seed turns the form on, and the
- * "off" test flips the setting (then restores it), so this file runs serially.
- * Screenshots (empty, error, sent at 390 and 1440 px) are attached to the Playwright report.
+ * "off" test flips the setting (then restores it). CI runs one worker (playwright.config.ts), so
+ * tests never overlap and one failure doesn't skip the rest. Don't enable `fullyParallel` here.
+ * Photo uploads go through the real storage code to the E2E job's fake S3 (test/e2e-s3).
+ * Screenshots (empty, error, sent, closed at 390 and 1440 px) are attached to the Playwright
+ * report and, with W511_SCREENSHOTS=1, written to e2e/__screenshots__/w5-11 (CI artifact).
  */
 
 type Loc = "fr" | "en"
@@ -17,6 +22,7 @@ const PRODUCTS: Record<Loc, string> = { fr: "/fr/produits", en: "/en/products" }
 const MESSAGES = { fr, en }
 const TAGS = ["wcag2a", "wcag2aa", "wcag21aa", "wcag22aa"]
 const WIDTHS = [390, 1440]
+const SHOT_DIR = path.join(process.cwd(), "e2e", "__screenshots__", "w5-11")
 // 1x1 PNG
 const PNG = Buffer.from(
   "iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNkYPhfDwAChwGA60e6kgAAAABJRU5ErkJggg==",
@@ -39,10 +45,12 @@ async function capture(page: Page, info: TestInfo, label: string) {
     const result = await new AxeBuilder({ page }).withTags(TAGS).analyze()
     const bad = result.violations.filter((v) => v.impact === "serious" || v.impact === "critical")
     expect(bad.map((v) => `${v.id}: ${v.nodes[0]?.html}`), `axe ${label} @${width}`).toEqual([])
-    await info.attach(`${label}-${width}`, {
-      body: await page.screenshot({ fullPage: true }),
-      contentType: "image/png",
-    })
+    const body = await page.screenshot({ fullPage: true })
+    await info.attach(`${label}-${width}`, { body, contentType: "image/png" })
+    if (process.env.W511_SCREENSHOTS === "1") {
+      await mkdir(SHOT_DIR, { recursive: true })
+      await writeFile(path.join(SHOT_DIR, `${label}-${width}.png`), body)
+    }
   }
   await page.setViewportSize({ width: 1280, height: 900 })
 }
@@ -56,7 +64,57 @@ async function fill(page: Page, over: Partial<Record<"name" | "email" | "date", 
   await page.locator("#cake-idea").fill("A two-tier cake with fresh berries.")
 }
 
-test.describe.configure({ mode: "serial" })
+/** Fake S3 control plane (started by the E2E job). Absent on a plain local run. */
+const S3_CONTROL = process.env.E2E_FAKE_S3_CONTROL_URL ?? "http://127.0.0.1:12114"
+
+async function storedObjects(prefix: string): Promise<{ key: string; size: number; contentType: string }[] | null> {
+  try {
+    const res = await fetch(`${S3_CONTROL}/__e2e/objects?prefix=${encodeURIComponent(prefix)}`)
+    return ((await res.json()) as { data: { key: string; size: number; contentType: string }[] }).data
+  } catch {
+    if (process.env.CI) throw new Error("fake S3 control plane is not reachable")
+    return null
+  }
+}
+
+/** Width and height from the first JPEG found in `buf` (multipart body or file). */
+function jpegSize(buf: Buffer): { width: number; height: number } | null {
+  let i = buf.indexOf(Buffer.from([0xff, 0xd8, 0xff]))
+  if (i < 0) return null
+  i += 2
+  while (i + 9 < buf.length) {
+    if (buf[i] !== 0xff) return null
+    const marker = buf[i + 1] ?? 0
+    if (marker >= 0xc0 && marker <= 0xcf && marker !== 0xc4 && marker !== 0xc8 && marker !== 0xcc) {
+      return { height: buf.readUInt16BE(i + 5), width: buf.readUInt16BE(i + 7) }
+    }
+    i += 2 + buf.readUInt16BE(i + 2)
+  }
+  return null
+}
+
+/** A large JPEG drawn in the browser (no binary fixture in the repo). */
+async function bigJpeg(page: Page, width: number, height: number): Promise<Buffer> {
+  const bytes = await page.evaluate(
+    async ([w = 0, h = 0]) => {
+      const canvas = document.createElement("canvas")
+      canvas.width = w
+      canvas.height = h
+      const ctx = canvas.getContext("2d")!
+      const grad = ctx.createLinearGradient(0, 0, w, h)
+      grad.addColorStop(0, "#c0392b")
+      grad.addColorStop(1, "#2980b9")
+      ctx.fillStyle = grad
+      ctx.fillRect(0, 0, w, h)
+      ctx.fillStyle = "#fff"
+      ctx.fillRect(w / 4, h / 4, w / 2, h / 2)
+      const blob: Blob = await new Promise((resolve) => canvas.toBlob((b) => resolve(b!), "image/jpeg", 0.9))
+      return Array.from(new Uint8Array(await blob.arrayBuffer()))
+    },
+    [width, height],
+  )
+  return Buffer.from(bytes)
+}
 
 for (const locale of ["fr", "en"] as const) {
   const m = MESSAGES[locale].quotes
@@ -102,6 +160,90 @@ for (const locale of ["fr", "en"] as const) {
       expect(found.totalDocs).toBe(1)
       expect(found.docs[0]).toMatchObject({ eventType: "other", eventTypeOther: "Retirement party", locale })
       expect(found.docs[0]?.photos).toHaveLength(1)
+
+      // The photo really reached storage (fake S3 keeps the uploaded bytes).
+      const photoRef = found.docs[0]!.photos![0]!
+      const photo = await payload.findByID({
+        collection: "cake-request-photos",
+        id: typeof photoRef === "object" ? photoRef.id : photoRef,
+        overrideAccess: true,
+        depth: 0,
+      })
+      expect(photo.filename).toBeTruthy()
+      const stored = await storedObjects("")
+      if (stored) {
+        const object = stored.find((o) => o.key.endsWith(photo.filename as string))
+        expect(object, `stored object for ${photo.filename}`).toBeTruthy()
+        expect(object!.size).toBeGreaterThan(0)
+        expect(object!.contentType).toMatch(/^image\//)
+      }
+
+      // "Make another request": focus goes to the first field, not the page body.
+      await sent.getByRole("button", { name: m.form.sent_again }).click()
+      await expect(page.locator("form[data-cake-form]")).toBeVisible()
+      await expect(page.locator("#cake-name")).toBeFocused()
+    })
+
+    test("a large photo is shrunk in the browser to a JPEG of at most 1600 px", async ({ page }) => {
+      await ownAddress(page)
+      await page.goto(PATH[locale])
+      const big = await bigJpeg(page, 4000, 3000)
+      expect(jpegSize(big)).toEqual({ width: 4000, height: 3000 })
+
+      let body: Buffer | null = null
+      page.on("request", (r) => {
+        if (r.method() === "POST" && r.url().includes("/api/cake-requests")) body = r.postDataBuffer()
+      })
+      await page.locator("#cake-event-type").selectOption("birthday")
+      await fill(page)
+      await page.locator("#cake-photos").setInputFiles({ name: "huge.jpg", mimeType: "image/jpeg", buffer: big })
+      await expect(page.locator("[data-photo-list] img")).toHaveCount(1)
+      await page.getByRole("button", { name: m.form.submit }).click()
+      await expect(page.locator("[data-cake-sent]")).toBeVisible({ timeout: 20_000 })
+
+      expect(body, "request body captured").not.toBeNull()
+      const sent = body as unknown as Buffer
+      const size = jpegSize(sent)
+      expect(size, "a JPEG is in the request").not.toBeNull()
+      expect(Math.max(size!.width, size!.height)).toBeLessThanOrEqual(1600)
+      expect(Math.max(size!.width, size!.height)).toBeGreaterThan(1000)
+      expect(sent.length).toBeLessThan(big.length)
+      expect(sent.toString("latin1")).toMatch(/Content-Type: image\/jpeg/i)
+    })
+
+    test("a photo refusal from the server puts focus on the photo control, even with the limit reached", async ({ page }) => {
+      const payload = await getTestPayload()
+      const settings = await payload.findGlobal({ slug: "cake-form-settings", depth: 0, overrideAccess: true })
+      const max = Math.max(1, Math.min(5, settings.maxPhotos ?? 3))
+      await page.route("**/api/cake-requests", (route) =>
+        route.fulfill({
+          status: 422,
+          contentType: "application/json",
+          body: JSON.stringify({
+            error: {
+              messageKey: "quotes.errors.invalid",
+              details: [{ path: "photos", messageKey: "quotes.errors.image" }],
+            },
+          }),
+        }),
+      )
+      await page.goto(PATH[locale])
+      await page.locator("#cake-event-type").selectOption("birthday")
+      await fill(page)
+      const files = Array.from({ length: max }, (_, i) => ({ name: `p${i}.png`, mimeType: "image/png", buffer: PNG }))
+      await page.locator("#cake-photos").setInputFiles(files)
+      await expect(page.locator("[data-photo-list] img")).toHaveCount(max)
+
+      await page.getByRole("button", { name: m.form.submit }).click()
+      await expect(page.locator("#cake-photos-error")).toHaveText(m.errors.image)
+      const input = page.locator("#cake-photos")
+      await expect(input).toBeEnabled()
+      await expect(input).toBeFocused()
+      await expect(input).toHaveAttribute("aria-invalid", "true")
+      // Our own, translated button; no browser "no file chosen" text.
+      await expect(page.locator('label[for="cake-photos"]').filter({ hasText: m.form.photos_add })).toBeVisible()
+      const box = await page.locator('label[for="cake-photos"]').filter({ hasText: m.form.photos_add }).boundingBox()
+      expect(box!.height).toBeGreaterThanOrEqual(44)
     })
 
     test("shows a refusal next to its field, keeps what was typed, then succeeds", async ({ page }, info) => {
