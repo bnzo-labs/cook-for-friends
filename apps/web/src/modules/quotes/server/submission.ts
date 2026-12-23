@@ -54,32 +54,55 @@ export async function multipart(request: Request) {
   }
 }
 
+export type Detail = { path: string; messageKey: string }
+export const detail = (path: string, key = path): Detail => ({ path, messageKey: "quotes.errors." + key })
+
 export function validate(
   form: FormData,
   settings: Pick<CakeFormSetting, "eventTypes" | "minNoticeDays" | "maxPhotos">,
   now = new Date(),
 ) {
-  const parsed = schema.safeParse(Object.fromEntries(form))
-  if (!parsed.success) return parsed.error.issues[0]?.path[0] === "eventDate" ? "date" : "invalid"
-  const data = parsed.data
-  if (!settings.eventTypes.some((t) => t.key === data.eventType)) return "invalid"
-  if (data.eventType === "other" && !data.eventTypeOther) return "other"
+  const raw = Object.fromEntries(form)
+  const parsed = schema.safeParse(raw)
+  const issues = new Map<string, Detail>()
+  let reason = ""
+  function add(path: string, key = path, summary = "invalid") {
+    reason ||= summary
+    if (!issues.has(path)) issues.set(path, detail(path, key))
+  }
+  if (!parsed.success) {
+    for (const issue of parsed.error.issues) {
+      const path = String(issue.path[0])
+      if (path === "eventDate") add(path, "date", "date")
+      else add(path)
+    }
+  }
+  const type = typeof raw.eventType === "string" ? raw.eventType.trim() : ""
+  if (!settings.eventTypes.some((t) => t.key === type)) add("eventType")
+  else if (type === "other" && !(typeof raw.eventTypeOther === "string" && raw.eventTypeOther.trim()))
+    add("eventTypeOther", "other", "other")
   // Compare calendar dates, without counting 24-hour intervals across DST.
   const today = new Intl.DateTimeFormat("en-CA", { timeZone: "America/Toronto", dateStyle: "short" }).format(
     now,
   )
-  if (Date.parse(data.eventDate) < Date.parse(today) + settings.minNoticeDays * 86400000) return "date"
+  if (
+    typeof raw.eventDate === "string" &&
+    Date.parse(raw.eventDate) < Date.parse(today) + settings.minNoticeDays * 86400000
+  )
+    add("eventDate", "date", "date")
   const files: File[] = []
   for (const [key, value] of form) {
     if (typeof value === "string") {
-      if (key === "photos") return "image"
+      if (key === "photos") add("photos", "image", "image")
       continue
     }
-    if (key !== "photos") return "image"
-    if (value.name || value.size) files.push(value)
+    if (key !== "photos") add("photos", "image", "image")
+    else if (value.name || value.size) files.push(value)
   }
-  if (files.length > Math.min(5, settings.maxPhotos)) return "count"
-  return { data, files }
+  if (files.length > Math.min(5, settings.maxPhotos)) add("photos", "count", "count")
+  if (!parsed.success || reason)
+    return { reason, details: [...issues.values()], files: issues.has("photos") ? [] : files }
+  return { data: parsed.data, files }
 }
 
 export async function cleanPhoto(file: File) {

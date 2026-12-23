@@ -3,7 +3,7 @@ import { beforeAll, describe, it, expect, afterEach } from "vitest"
 import { getTestPayload, hasTestDb, uid, asUser } from "../../../../test/integration"
 import { makeCustomer, makeStaff } from "../../../../test/fixtures"
 import { buildTestTransport, setEmailTransportForTests } from "@/modules/notifications"
-import { handleCakeRequest, seedCakeForm } from "../index"
+import { getCakeFormView, handleCakeRequest, seedCakeForm } from "../index"
 import sharp from "sharp"
 import { save } from "../server/submit"
 import { cleanPhoto } from "../server/submission"
@@ -56,6 +56,10 @@ describe.skipIf(!hasTestDb)("cake requests with Postgres", () => {
     await payload.updateGlobal({ slug, data: { enabled: false } })
     try {
       await seedCakeForm(payload)
+      expect(await getCakeFormView("fr")).toEqual({
+        enabled: false,
+        contactEmail: expect.toBeOneOf([null, expect.any(String)]),
+      })
       expect((await submit()).status).toBe(403)
     } finally {
       await payload.updateGlobal({ slug, data: { enabled: true } })
@@ -76,6 +80,22 @@ describe.skipIf(!hasTestDb)("cake requests with Postgres", () => {
   ])("rejects invalid %s with localized key", async (key, value, reason) => {
     const response = await submit({ [key]: value })
     expect((await response.json()).error.messageKey).toBe("quotes.errors." + reason)
+  })
+  it("returns localized public choices and all field errors including disguised images", async () => {
+    const view = await getCakeFormView("en")
+    expect(view).not.toHaveProperty("notifyEmail")
+    expect(view).toMatchObject({
+      enabled: true,
+      eventTypes: expect.arrayContaining([{ key: "birthday", label: "Birthday" }]),
+    })
+    const response = await submit({ phone: "", email: "invalid" }, uid(), 1)
+    expect(response.status).toBe(400)
+    expect((await response.json()).error.details).toEqual(
+      ["phone", "email", "photos"].map((path) => ({
+        path,
+        messageKey: "quotes.errors." + (path === "photos" ? "image" : path),
+      })),
+    )
   })
   it("enforces rate and image limits", async () => {
     const ip = uid()
@@ -131,6 +151,9 @@ describe.skipIf(!hasTestDb)("cake requests with Postgres", () => {
     await notify(payload, doc.id)
     await notify(payload, doc.id)
     expect(captured).toHaveLength(2)
+    const owner = captured.find((m) => m.replyTo)?.html
+    expect(owner).toContain("Otro")
+    expect(owner).toContain("domingo, 12 de abril de 2099")
     expect(captured).toContainEqual(expect.objectContaining({ to: "quotes@example.com", replyTo: email }))
     expect(captured).toContainEqual(expect.objectContaining({ to: email, subject: "Your cake request" }))
     const user = asUser(await makeStaff(payload, "staff"), "users")

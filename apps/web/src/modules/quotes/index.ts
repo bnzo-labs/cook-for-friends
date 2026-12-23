@@ -7,3 +7,4 @@ export const quotesJobTasks: TaskConfig[] = [notifyTask]
 export { photoPrefix }
 export { handleCakeRequest } from "./server/submit"
 export { seedCakeForm } from "./server/seed"
+export { getCakeFormView } from "./server/view"

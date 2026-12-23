@@ -10,6 +10,14 @@
       "other": "Other"
     },
     "errors": {
+      "name": "Enter your name (up to 200 characters).",
+      "phone": "Enter your phone number (up to 64 characters).",
+      "email": "Enter a valid email address.",
+      "eventType": "Select an available event type.",
+      "eventTypeOther": "Use up to 500 characters for event details.",
+      "guests": "Enter a whole number of guests greater than zero.",
+      "idea": "Describe your idea in up to 3,000 characters.",
+      "locale": "Select French or English.",
       "closed": "The form is closed.",
       "invalid": "Check the required fields.",
       "other": "Specify the other event type.",

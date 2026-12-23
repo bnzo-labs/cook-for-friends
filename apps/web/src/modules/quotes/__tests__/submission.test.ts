@@ -29,7 +29,7 @@ function form() {
 it.each(Object.keys(fields))("requires %s", (key) => {
   const f = form()
   f.delete(key)
-  expect(typeof validate(f, settings, now)).toBe("string")
+  expect(validate(f, settings, now).details).toContainEqual(expect.objectContaining({ path: key }))
 })
 it.each([
   ["eventType", "other", "other"],
@@ -45,21 +45,21 @@ it.each([
 ])("rejects %s=%s", (key, value, reason) => {
   const f = form()
   f.set(key, value)
-  expect(validate(f, settings, now)).toBe(reason)
+  expect(validate(f, settings, now).reason).toBe(reason)
 })
 it("uses Montréal calendar days at midnight across DST", () => {
   expect(validate(form(), settings, now)).toMatchObject({ data: { guests: 3 } })
-  expect(validate(form(), settings, new Date("2027-03-14T05:00:00Z"))).toBe("date")
+  expect(validate(form(), settings, new Date("2027-03-14T05:00:00Z")).reason).toBe("date")
 })
 it("applies configured and absolute limits", () => {
   const f = form()
   for (let i = 0; i < 2; i++) f.append("photos", new Blob(["x"]))
-  expect(validate(f, settings, now)).toBe("count")
-  expect(typeof validate(f, { ...settings, maxPhotos: 2 }, now)).toBe("object")
+  expect(validate(f, settings, now).reason).toBe("count")
+  expect(validate(f, { ...settings, maxPhotos: 2 }, now).files).toHaveLength(2)
   for (let i = 0; i < 4; i++) f.append("photos", new Blob(["x"]))
-  expect(validate(f, { ...settings, maxPhotos: 10 }, now)).toBe("count")
+  expect(validate(f, { ...settings, maxPhotos: 10 }, now).reason).toBe("count")
   f.set("idea", "x".repeat(3001))
-  expect(validate(f, settings, now)).toBe("invalid")
+  expect(validate(f, settings, now).reason).toBe("invalid")
 })
 it("counts multipart overhead even without Content-Length", async () => {
   const f = form()
@@ -81,4 +81,30 @@ it.each(["jpeg", "png", "webp"] as const)("decodes %s and removes metadata", asy
 })
 it.each(["<svg/>", "not an image", "GIF89a", "\xff\xd8\xff"])("rejects disguised bytes", async (data) => {
   await expect(cleanPhoto(new File([data], "photo.jpg", { type: "image/jpeg" }))).rejects.toThrow()
+})
+
+it("collects independent field, notice, other and photo errors together", () => {
+  const f = new FormData()
+  f.set("locale", "en")
+  f.set("eventType", " other ")
+  f.set("eventDate", "2027-03-19")
+  f.set("photos", "bad")
+  const result = validate(f, settings, now)
+  expect(result.reason).toBe("invalid")
+  expect(result.details).toEqual(
+    expect.arrayContaining([
+      ...["name", "phone", "email", "guests", "idea"].map((path) => ({
+        path,
+        messageKey: "quotes.errors." + path,
+      })),
+      { path: "eventTypeOther", messageKey: "quotes.errors.other" },
+      { path: "eventDate", messageKey: "quotes.errors.date" },
+      { path: "photos", messageKey: "quotes.errors.image" },
+    ]),
+  )
+  f.set("eventType", "missing")
+  expect(validate(f, settings, now).details).toContainEqual({
+    path: "eventType",
+    messageKey: "quotes.errors.eventType",
+  })
 })

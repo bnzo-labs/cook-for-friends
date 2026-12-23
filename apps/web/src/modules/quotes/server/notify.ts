@@ -1,7 +1,24 @@
 import type { Payload, TaskConfig } from "payload"
 import { getSiteSettings } from "@/modules/catalog"
 import { sendEmail, type Attachment } from "@/modules/notifications"
+import { logFailure } from "./log"
 import { photoPrefix } from "../collections/schema"
+
+const spanish = new Map([
+  ["birthday", "Cumpleaños"],
+  ["wedding", "Boda"],
+  ["baptism", "Bautizo"],
+  ["other", "Otro"],
+])
+const spanishDate = new Intl.DateTimeFormat("es-ES", { dateStyle: "full", timeZone: "UTC" })
+
+export function ownerEvent(key: string, date: string, types: { key: string; label: string }[]) {
+  const type = types.find((row) => row.key === key)
+  return {
+    eventType: type ? (spanish.get(key) ?? type.label) : key,
+    eventDate: spanishDate.format(new Date(date)),
+  }
+}
 
 async function attachment(filename: string): Promise<Attachment> {
   const { presignR2Get } = await import("@/lib/r2")
@@ -47,12 +64,13 @@ export async function notify(payload: Payload, id: number) {
         to,
         replyTo: email,
         attachments,
-        data: { ...doc, adminUrl },
+        data: { ...doc, ...ownerEvent(doc.eventType, doc.eventDate, settings.eventTypes), adminUrl },
         idempotencyKey: "cake-request-owner-" + id,
       })
-      if (!result.ok) throw new Error("Owner notification failed")
+      if (!result.ok) throw result.error
       await payload.update({ collection: "cake-requests", id, data: { ownerSent: true } })
-    } catch {
+    } catch (error) {
+      logFailure("notify.owner", error, id)
       failed = true
     }
   }
@@ -65,9 +83,10 @@ export async function notify(payload: Payload, id: number) {
         data: { name, confirmationText: settings.confirmationText },
         idempotencyKey: "cake-request-received-" + id,
       })
-      if (!result.ok) throw new Error("Confirmation failed")
+      if (!result.ok) throw result.error
       await payload.update({ collection: "cake-requests", id, data: { customerSent: true } })
-    } catch {
+    } catch (error) {
+      logFailure("notify.customer", error, id)
       failed = true
     }
   }

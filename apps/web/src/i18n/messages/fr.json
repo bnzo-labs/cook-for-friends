@@ -10,6 +10,14 @@
       "other": "Autre"
     },
     "errors": {
+      "name": "Indiquez votre nom (200 caractères maximum).",
+      "phone": "Indiquez votre numéro de téléphone (64 caractères maximum).",
+      "email": "Indiquez une adresse courriel valide.",
+      "eventType": "Choisissez un type d’événement disponible.",
+      "eventTypeOther": "Limitez les précisions à 500 caractères.",
+      "guests": "Indiquez un nombre entier de personnes supérieur à zéro.",
+      "idea": "Décrivez votre idée en 3 000 caractères maximum.",
+      "locale": "Choisissez le français ou l’anglais.",
       "closed": "Le formulaire est fermé.",
       "invalid": "Vérifiez les champs obligatoires.",
       "other": "Précisez le type d’événement.",

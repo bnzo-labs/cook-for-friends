@@ -319,6 +319,12 @@ export function getLessonPlayback(i: { customerId: ID; lessonId: ID }): Promise<
 export const quotesCollections: CollectionConfig[]
 export const quotesGlobals: GlobalConfig[]
 export const quotesJobTasks: TaskConfig[] // cake-request-notify { requestId } queued in the request transaction
+// Server-only projection. The global stays staff-only. Never returns notifyEmail or row IDs.
+export function getCakeFormView(locale: 'fr' | 'en'): Promise<
+  | { enabled: false; contactEmail: string | null }
+  | { enabled: true; contactEmail: string | null; eventTypes: { key: string; label: string }[]
+      minNoticeDays: number; maxPhotos: number; intro: string | null; confirmationText: string }
+>
 export function handleCakeRequest(request: Request): Promise<Response>
 export function seedCakeForm(payload: Payload): Promise<void>
 export const photoPrefix: string
@@ -330,6 +336,8 @@ export type EmailTemplate =
   | 'oversell-refund' | 'certificate-issued' | 'comment-approved'
   | 'cake-request-owner' | 'cake-request-received'
 // cake-request-owner receives the submitted fields and adminUrl. Spanish, photos attached, replyTo = customer.
+// The job formats the calendar date in Spanish and uses Spanish names for active default keys,
+// the localized settings label for custom events and the stored key for removed events.
 // cake-request-received receives name and localized confirmationText (FR or EN).
 // CCR-W3-3 (W3-08): EmailData for the remaining templates (URLs built by the sender, absolute + localized):
 //   'reminder': { attendeeFirstName?: string; courseTitle: string; sessionStartsAt: ISODate; sessionEndsAt: ISODate; location: Location
@@ -381,7 +389,7 @@ export type EmailData = {
 | `POST /api/checkout` | commerce | public (cart token cookie), Origin check, 10/IP/h (`consumeRateLimit` namespace `checkout`) | `{ lines: CartLine[] /* exactly 1 */, locale, email? /* required when quantity > 1 */ }` → `{ checkoutUrl, holdExpiresAt }` \| `400 VALIDATION` (issues with paths e.g. `lines.0.attendees.1.email`) \| `409 SOLD_OUT` (`details: { available }`, informational) \| `429` |
 | `POST /api/checkout/release` | commerce | public (cart token cookie), Origin check | → `200 { released }` (no cookie → `0`); releases the cart's active holds and expires their open Checkout sessions (CCR-W2-4) |
 | `POST /api/stripe/webhook` | commerce | Stripe signature | raw body → `200` (also on duplicate) |
-| `POST /api/cake-requests` | quotes | public, Origin check, 5/IP/h + 3/email/h | multipart ≤ 4 MiB including framing. Required name (≤200), phone (≤64), email (≤254), eventType (≤200), eventDate (Montréal calendar), guests, idea, locale. Include eventTypeOther (≤500) for other, optional repeated photos, leave website empty. → 200 `{ ok: true }` (also for trap), 400 invalid, 403 closed or forbidden, 413 too large, 429 throttled. Errors include `error.messageKey`. |
+| `POST /api/cake-requests` | quotes | public, Origin check, 5/IP/h + 3/email/h | multipart ≤ 4 MiB including framing. Required name (≤200), phone (≤64), email (≤254), eventType (≤200), eventDate (Montréal calendar), guests, idea, locale. Include eventTypeOther (≤500) for other, optional repeated photos, leave website empty. → 200 `{ ok: true }` (also for trap), 400 invalid, 403 closed or forbidden, 413 too large, 429 throttled. Errors include `error.messageKey`. Field validation also returns `error.details: { path: string, messageKey: string }[]`, one entry per invalid multipart field (including `photos`), with FR and EN keys under `quotes.errors`. |
 | `POST /api/waitlist` | scheduling | public, Origin check, 5/IP/h + 3/email/h | `{ sessionId, email, locale }` → `200 { ok: true }` always on valid input |
 | `POST /api/enrollments/:id/cancel` | scheduling | customer (**buyer** of the seat's order) or staff, Origin check | → `{ outcome, amount }` \| `403/404` \| `409 CONFLICT` \| `502 UPSTREAM` (retryable) |
 | `POST /api/enrollments/:id/attendance` | scheduling | staff, Origin check | `{ attendance }` → `200` \| `409` — CCR-W3-5 |
@@ -466,3 +474,4 @@ Internal jobs (Payload Jobs Queue, task slugs): `stripe-sync-course`, `stripe-sy
 | 2026-11-16 | 1.4 | **Pending orchestrator review** — W4-07 (additive only). scheduling: `schedulingJobTasks` (job `session-cancel`, queued by the catalog `sessions` afterChange hook by slug when a staff user saves status `cancelled`), `cancelSessionSeats({ sessionId, actorId })` (every seat: full refund of `getSeatCancellationCap` via `executeSeatCancellation`, sequential, resumable), `previewStaffCancellation({ enrollmentId })` → `{ allowed, reason?, policy, full, retry }`, `cancelEnrollment.mode?: 'policy' \| 'full'` (full = staff only). §5.1 `GET /api/enrollments/:id/cancel` (staff preview) and `POST` body `{ mode? }`. notifications `cancellation-confirmation` data `reason?: 'session-cancelled'`. Admin-only virtual fields `courses.priceDollars`, `discount-codes.{percentValue,amountDollars}` (no column). Migration `20261116_022748_w4_07_session_cancel_job` (jobs task_slug enums) | backend-engineer |
 | 2026-11-17 | 1.4 | **Pending orchestrator review** — W4-08 (additive only). notifications `EmailData['waitlist-seat-available']` gains optional `removeUrl` (signed remove link). scheduling: `POST /api/waitlist/remove {token}` (Origin check, 10/IP/h, idempotent), page `/waitlist/remove` (fr `/liste-attente/retrait`), exports `removeWaitlistEntryByToken`, `signWaitlistRemoveToken`, `verifyWaitlistRemoveToken`. No schema change. | backend-engineer |
 | 2026-12-23 | 1.5 | W5-10 adds quotes collections, settings, submission route and notification job, two email templates and optional replyTo (§1, §3, §4, §5.1). | backend-engineer |
+| 2026-12-23 | 1.5 | W5-10 adds the localized cake form view, field errors and Spanish event display (§4, §5.1). | backend-engineer |

@@ -8,10 +8,16 @@ import {
   jsonResponse,
 } from "@/modules/identity"
 import { photoPrefix } from "../collections/schema"
-import { cleanPhoto, multipart, validate, type Submission } from "./submission"
+import { logFailure } from "./log"
+import { detail, type Detail, cleanPhoto, multipart, validate, type Submission } from "./submission"
 
 type Photo = Awaited<ReturnType<typeof cleanPhoto>>
-export async function save(payload: Payload, data: Submission, files: Photo[]) {
+export async function save(
+  payload: Payload,
+  data: Submission,
+  files: Photo[],
+  context: { requestId?: number } = {},
+) {
   const transactionID = await payload.db.beginTransaction()
   if (transactionID == null) throw new Error("Transaction unavailable")
   const keys: string[] = []
@@ -29,6 +35,7 @@ export async function save(payload: Payload, data: Submission, files: Photo[]) {
       req,
       depth: 0,
     })
+    context.requestId = doc.id
     await payload.jobs.queue({ task: "cake-request-notify", input: { requestId: doc.id }, req })
     await payload.db.commitTransaction(transactionID)
   } catch (error) {
@@ -38,7 +45,8 @@ export async function save(payload: Payload, data: Submission, files: Photo[]) {
       if (keys.length) {
         const { deleteR2Object } = await import("@/lib/r2")
         const results = await Promise.allSettled(keys.map(deleteR2Object))
-        if (results.some((r) => r.status === "rejected")) console.error("[quotes] photo cleanup failed")
+        for (const result of results)
+          if (result.status === "rejected") logFailure("save.cleanup", result.reason, context.requestId)
       }
     }
     throw error
@@ -46,8 +54,11 @@ export async function save(payload: Payload, data: Submission, files: Photo[]) {
 }
 
 const success = () => jsonResponse(200, { ok: true })
-const invalid = (reason: string, status = 400) =>
-  jsonResponse(status, { ok: false, error: { code: "VALIDATION", messageKey: "quotes.errors." + reason } })
+const invalid = (reason: string, status = 400, details?: Detail[]) =>
+  jsonResponse(status, {
+    ok: false,
+    error: { code: "VALIDATION", messageKey: "quotes.errors." + reason, details },
+  })
 async function limit(scope: "ip" | "email", key: string) {
   const result = await consumeRateLimit({
     scope,
@@ -65,28 +76,38 @@ async function limit(scope: "ip" | "email", key: string) {
 }
 export async function handleCakeRequest(request: Request) {
   if (!isAllowedOrigin(request)) return forbiddenOrigin()
+  const context: { requestId?: number } = {}
+  let step = "settings"
   try {
     const payload = await getPayload()
     const settings = await payload.findGlobal({ slug: "cake-form-settings", depth: 0 })
     if (!settings.enabled) return invalid("closed", 403)
+    step = "multipart"
     const form = await multipart(request)
     if (typeof form === "string") return invalid(form, form === "size" ? 413 : 400)
     if (form.getAll("website").some(Boolean)) return success()
+    step = "limit.ip"
     const ip = await limit("ip", clientIp(request.headers))
     if (ip) return ip
+    step = "validate"
     const parsed = validate(form, settings)
-    if (typeof parsed === "string") return invalid(parsed)
-    const email = await limit("email", parsed.data.email)
-    if (email) return email
+    if (parsed.data) {
+      step = "limit.email"
+      const email = await limit("email", parsed.data.email)
+      if (email) return email
+    }
     const files: Photo[] = []
     try {
       for (const file of parsed.files) files.push(await cleanPhoto(file))
     } catch {
-      return invalid("image")
+      return invalid(parsed.reason || "image", 400, [...(parsed.details ?? []), detail("photos", "image")])
     }
-    await save(payload, parsed.data, files)
+    if (!parsed.data) return invalid(parsed.reason, 400, parsed.details)
+    step = "save"
+    await save(payload, parsed.data, files, context)
     return success()
-  } catch {
+  } catch (error) {
+    logFailure(step, error, context.requestId)
     return jsonResponse(500, { ok: false, error: { code: "UPSTREAM", messageKey: "common.error_generic" } })
   }
 }

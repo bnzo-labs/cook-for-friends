@@ -1,4 +1,4 @@
-import type { CollectionConfig, GlobalConfig } from "payload"
+import type { CollectionConfig, GlobalConfig, NumberFieldSingleValidation } from "payload"
 import { denyAll, isAdmin, isStaffOrAdmin } from "@/modules/identity"
 import fr from "@/i18n/messages/fr.json"
 import en from "@/i18n/messages/en.json"
@@ -137,23 +137,50 @@ export const requests: CollectionConfig = {
   },
 }
 const copy = (locale: unknown) => (locale === "en" ? en.quotes : fr.quotes)
-const integer = (max: number) => (value: number | null | undefined) =>
-  (typeof value === "number" && Number.isInteger(value) && value >= 0 && value <= max) ||
-  "Enter a whole number between 0 and " + max
+const integer =
+  (max: number): NumberFieldSingleValidation =>
+  (value, { req }) => {
+    if (typeof value === "number" && Number.isInteger(value) && value >= 0 && value <= max) return true
+    const lang = req.i18n.language
+    if (lang === "es") return "Ingresa un número entero entre 0 y " + max
+    if (lang === "en") return "Enter a whole number between 0 and " + max
+    return "Saisissez un nombre entier entre 0 et " + max
+  }
+const help = (fr: string, en: string, es: string) => ({ description: label(fr, en, es) })
 export const settings: GlobalConfig = {
   slug: "cake-form-settings",
   label: label("Formulaire de gâteau", "Cake form", "Formulario de pasteles"),
   admin: { group },
   access: { read: isStaffOrAdmin, update: isAdmin },
   fields: [
-    { name: "enabled", type: "checkbox", defaultValue: false, label: label("Activé", "Enabled", "Activo") },
+    {
+      name: "enabled",
+      admin: help(
+        "Désactivé, le formulaire est fermé aux clients.",
+        "When off, the form is closed to customers.",
+        "Si está desactivado, el formulario queda cerrado al público.",
+      ),
+      type: "checkbox",
+      defaultValue: false,
+      label: label("Activé", "Enabled", "Activo"),
+    },
     {
       name: "notifyEmail",
+      admin: help(
+        "Laissez vide pour utiliser le courriel de contact du site.",
+        "Leave blank to use the site contact email.",
+        "Deja en blanco para usar el correo de contacto del sitio.",
+      ),
       type: "email",
       label: label("Courriel de notification", "Notification email", "Correo de avisos"),
     },
     {
       name: "eventTypes",
+      admin: help(
+        "Ajoutez les choix proposés aux clients.",
+        "Add the choices customers can select.",
+        "Añade las opciones que pueden elegir los clientes.",
+      ),
       type: "array",
       required: true,
       minRows: 1,
@@ -161,9 +188,25 @@ export const settings: GlobalConfig = {
       defaultValue: ({ locale }) =>
         Object.entries(copy(locale).events).map(([key, label]) => ({ key, label })),
       fields: [
-        { name: "key", type: "text", maxLength: 200, required: true, label: label("Clé", "Key", "Clave") },
+        {
+          name: "key",
+          admin: help(
+            "Gardez cette clé unique et stable. La clé « other » demande des précisions au client.",
+            "Keep this key unique and stable. The key “other” asks customers for details.",
+            "Usa una clave única y estable. La clave «other» pide detalles al cliente.",
+          ),
+          type: "text",
+          maxLength: 200,
+          required: true,
+          label: label("Clé", "Key", "Clave"),
+        },
         {
           name: "label",
+          admin: help(
+            "Nom affiché dans la langue du client.",
+            "Name shown in the customer’s language.",
+            "Nombre que se muestra en el idioma del cliente.",
+          ),
           type: "text",
           localized: true,
           required: true,
@@ -173,6 +216,11 @@ export const settings: GlobalConfig = {
     },
     {
       name: "minNoticeDays",
+      admin: help(
+        "Jours requis avant l’événement, selon l’heure de Montréal.",
+        "Days required before the event, using Montréal time.",
+        "Días necesarios antes del evento, según la hora de Montreal.",
+      ),
       type: "number",
       min: 0,
       required: true,
@@ -182,6 +230,11 @@ export const settings: GlobalConfig = {
     },
     {
       name: "maxPhotos",
+      admin: help(
+        "De 0 à 5 photos par demande. Zéro désactive les photos.",
+        "Allow 0 to 5 photos per request. Zero disables photos.",
+        "Permite de 0 a 5 fotos por solicitud. Cero desactiva las fotos.",
+      ),
       type: "number",
       min: 0,
       max: 5,
@@ -192,6 +245,7 @@ export const settings: GlobalConfig = {
     },
     {
       name: "intro",
+      admin: help("Texte au-dessus du formulaire.", "Text above the form.", "Texto encima del formulario."),
       type: "textarea",
       localized: true,
       defaultValue: ({ locale }) => copy(locale).intro,
@@ -199,6 +253,11 @@ export const settings: GlobalConfig = {
     },
     {
       name: "confirmationText",
+      admin: help(
+        "Message affiché après l’envoi et envoyé par courriel.",
+        "Message shown after submission and sent by email.",
+        "Mensaje que se muestra al enviar la solicitud y se envía por correo.",
+      ),
       type: "textarea",
       localized: true,
       required: true,
