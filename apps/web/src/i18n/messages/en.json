@@ -1,4 +1,25 @@
 {
+  "quotes": {
+    "intro": "Describe the cake you have in mind.",
+    "confirmation": "We received your request. We’ll reply with a quote.",
+    "subject": "Your cake request",
+    "events": {
+      "birthday": "Birthday",
+      "wedding": "Wedding",
+      "baptism": "Baptism",
+      "other": "Other"
+    },
+    "errors": {
+      "closed": "The form is closed.",
+      "invalid": "Check the required fields.",
+      "other": "Specify the other event type.",
+      "date": "Choose a valid date that meets the minimum notice.",
+      "count": "Please send fewer photos.",
+      "size": "The request exceeds 4 MB.",
+      "image": "Use a valid JPEG, PNG or WebP image.",
+      "limited": "Too many requests. Try again later."
+    }
+  },
   "common": {
     "site_name": "Cook for Friends",
     "tagline": "Pastry and baking classes in Montreal",

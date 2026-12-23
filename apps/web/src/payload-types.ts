@@ -90,6 +90,8 @@ export interface Config {
     'lesson-progress': LessonProgress;
     certificates: Certificate;
     comments: Comment;
+    'cake-request-photos': CakeRequestPhoto;
+    'cake-requests': CakeRequest;
     'payload-kv': PayloadKv;
     'payload-jobs': PayloadJob;
     'payload-locked-documents': PayloadLockedDocument;
@@ -120,6 +122,8 @@ export interface Config {
     'lesson-progress': LessonProgressSelect<false> | LessonProgressSelect<true>;
     certificates: CertificatesSelect<false> | CertificatesSelect<true>;
     comments: CommentsSelect<false> | CommentsSelect<true>;
+    'cake-request-photos': CakeRequestPhotosSelect<false> | CakeRequestPhotosSelect<true>;
+    'cake-requests': CakeRequestsSelect<false> | CakeRequestsSelect<true>;
     'payload-kv': PayloadKvSelect<false> | PayloadKvSelect<true>;
     'payload-jobs': PayloadJobsSelect<false> | PayloadJobsSelect<true>;
     'payload-locked-documents': PayloadLockedDocumentsSelect<false> | PayloadLockedDocumentsSelect<true>;
@@ -133,10 +137,12 @@ export interface Config {
   globals: {
     'site-settings': SiteSetting;
     'cancellation-policy': CancellationPolicy;
+    'cake-form-settings': CakeFormSetting;
   };
   globalsSelect: {
     'site-settings': SiteSettingsSelect<false> | SiteSettingsSelect<true>;
     'cancellation-policy': CancellationPolicySelect<false> | CancellationPolicySelect<true>;
+    'cake-form-settings': CakeFormSettingsSelect<false> | CakeFormSettingsSelect<true>;
   };
   locale: 'fr' | 'en';
   widgets: {
@@ -149,6 +155,7 @@ export interface Config {
       'stripe-sync-course': TaskStripeSyncCourse;
       'stripe-sync-discount': TaskStripeSyncDiscount;
       'session-cancel': TaskSessionCancel;
+      'cake-request-notify': TaskCakeRequestNotify;
       inline: {
         input: unknown;
         output: unknown;
@@ -199,12 +206,19 @@ export interface CustomerAuthOperations {
  */
 export interface Course {
   id: number;
+  status: 'draft' | 'published' | 'archived';
+  stripeProductId?: string | null;
+  stripePriceId?: string | null;
+  stripeSyncStatus?: ('pending' | 'synced' | 'error') | null;
+  stripeSyncError?: string | null;
   title: string;
   /**
    * End of the page URL, e.g. homemade-croissants
    */
   slug: string;
-  format: 'in_person' | 'online';
+  /**
+   * Short description shown in course cards and search results.
+   */
   summary?: string | null;
   description?: {
     root: {
@@ -221,6 +235,7 @@ export interface Course {
     };
     [k: string]: unknown;
   } | null;
+  format: 'in_person' | 'online';
   level?: ('beginner' | 'intermediate' | 'advanced') | null;
   durationMinutes?: number | null;
   /**
@@ -228,24 +243,31 @@ export interface Course {
    */
   price: number;
   /**
-   * In Canadian dollars, before tax. E.g. 45 or 45.50. GST and QST are added at checkout.
+   * In Canadian dollars, before tax. E.g. 45 or 45.50.
    */
   priceDollars?: string | null;
+  /**
+   * Issue a downloadable certificate when the student completes all lessons.
+   */
+  certificateEnabled?: boolean | null;
+  /**
+   * Main course image shown at the top of the course page.
+   */
   heroImage?: (number | null) | Media;
   gallery?: (number | Media)[] | null;
+  /**
+   * Visible only for online courses. Drag to reorder.
+   */
   lessons?: (number | Lesson)[] | null;
+  /**
+   * Downloadable files available to enrolled students.
+   */
   materials?: (number | Material)[] | null;
-  status: 'draft' | 'published' | 'archived';
-  stripeProductId?: string | null;
-  stripePriceId?: string | null;
-  stripeSyncStatus?: ('pending' | 'synced' | 'error') | null;
-  stripeSyncError?: string | null;
   seo?: {
     title?: string | null;
     description?: string | null;
     image?: (number | null) | Media;
   };
-  certificateEnabled?: boolean | null;
   updatedAt: string;
   createdAt: string;
   _status?: ('draft' | 'published') | null;
@@ -327,21 +349,39 @@ export interface Material {
 export interface Session {
   id: number;
   course: number | Course;
+  /**
+   * Montreal local time (UTC−5 winter / UTC−4 summer). Enter the class time as it will appear to participants.
+   */
   startsAt: string;
+  /**
+   * End time, same timezone as start.
+   */
   endsAt: string;
+  /**
+   * Maximum seats available. Registrations stop once this limit is reached.
+   */
+  capacity: number;
+  /**
+   * Saving as "Cancelled" cancels every seat and fully refunds each participant (email sent). Cannot be undone.
+   */
+  status: 'scheduled' | 'cancelled' | 'completed';
+  /**
+   * Venue details shown to participants in confirmation emails and on the course page.
+   */
   location?: {
     name?: string | null;
     address?: string | null;
     city?: string | null;
     postalCode?: string | null;
+    /**
+     * Full Google Maps URL for the venue.
+     */
     mapsUrl?: string | null;
   };
   level?: ('beginner' | 'intermediate' | 'advanced') | null;
-  capacity: number;
   /**
-   * Saving as “Cancelled” cancels every seat and fully refunds each participant (email sent). Cannot be undone.
+   * Internal notes for this session. Not visible to participants.
    */
-  status: 'scheduled' | 'cancelled' | 'completed';
   notes?: string | null;
   updatedAt: string;
   createdAt: string;
@@ -781,6 +821,49 @@ export interface Comment {
 }
 /**
  * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "cake-request-photos".
+ */
+export interface CakeRequestPhoto {
+  id: number;
+  prefix?: string | null;
+  _objectKey?: string | null;
+  updatedAt: string;
+  createdAt: string;
+  url?: string | null;
+  thumbnailURL?: string | null;
+  filename?: string | null;
+  mimeType?: string | null;
+  filesize?: number | null;
+  width?: number | null;
+  height?: number | null;
+  focalX?: number | null;
+  focalY?: number | null;
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "cake-requests".
+ */
+export interface CakeRequest {
+  id: number;
+  name: string;
+  phone: string;
+  email: string;
+  eventType: string;
+  eventTypeOther?: string | null;
+  eventDate: string;
+  guests: number;
+  idea: string;
+  photos?: (number | CakeRequestPhoto)[] | null;
+  locale: 'fr' | 'en';
+  status: 'new' | 'quoted' | 'won' | 'lost';
+  internalNotes?: string | null;
+  ownerSent?: boolean | null;
+  customerSent?: boolean | null;
+  updatedAt: string;
+  createdAt: string;
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
  * via the `definition` "payload-kv".
  */
 export interface PayloadKv {
@@ -848,7 +931,13 @@ export interface PayloadJob {
     | {
         executedAt: string;
         completedAt: string;
-        taskSlug: 'inline' | 'send-email' | 'stripe-sync-course' | 'stripe-sync-discount' | 'session-cancel';
+        taskSlug:
+          | 'inline'
+          | 'send-email'
+          | 'stripe-sync-course'
+          | 'stripe-sync-discount'
+          | 'session-cancel'
+          | 'cake-request-notify';
         taskID: string;
         input?:
           | {
@@ -881,7 +970,16 @@ export interface PayloadJob {
         id?: string | null;
       }[]
     | null;
-  taskSlug?: ('inline' | 'send-email' | 'stripe-sync-course' | 'stripe-sync-discount' | 'session-cancel') | null;
+  taskSlug?:
+    | (
+        | 'inline'
+        | 'send-email'
+        | 'stripe-sync-course'
+        | 'stripe-sync-discount'
+        | 'session-cancel'
+        | 'cake-request-notify'
+      )
+    | null;
   queue?: string | null;
   waitUntil?: string | null;
   processing?: boolean | null;
@@ -1040,24 +1138,25 @@ export interface PayloadMigration {
  * via the `definition` "courses_select".
  */
 export interface CoursesSelect<T extends boolean = true> {
-  title?: T;
-  slug?: T;
-  format?: T;
-  summary?: T;
-  description?: T;
-  level?: T;
-  durationMinutes?: T;
-  price?: T;
-  priceDollars?: T;
-  heroImage?: T;
-  gallery?: T;
-  lessons?: T;
-  materials?: T;
   status?: T;
   stripeProductId?: T;
   stripePriceId?: T;
   stripeSyncStatus?: T;
   stripeSyncError?: T;
+  title?: T;
+  slug?: T;
+  summary?: T;
+  description?: T;
+  format?: T;
+  level?: T;
+  durationMinutes?: T;
+  price?: T;
+  priceDollars?: T;
+  certificateEnabled?: T;
+  heroImage?: T;
+  gallery?: T;
+  lessons?: T;
+  materials?: T;
   seo?:
     | T
     | {
@@ -1065,7 +1164,6 @@ export interface CoursesSelect<T extends boolean = true> {
         description?: T;
         image?: T;
       };
-  certificateEnabled?: T;
   updatedAt?: T;
   createdAt?: T;
   _status?: T;
@@ -1078,6 +1176,8 @@ export interface SessionsSelect<T extends boolean = true> {
   course?: T;
   startsAt?: T;
   endsAt?: T;
+  capacity?: T;
+  status?: T;
   location?:
     | T
     | {
@@ -1088,8 +1188,6 @@ export interface SessionsSelect<T extends boolean = true> {
         mapsUrl?: T;
       };
   level?: T;
-  capacity?: T;
-  status?: T;
   notes?: T;
   updatedAt?: T;
   createdAt?: T;
@@ -1531,6 +1629,47 @@ export interface CommentsSelect<T extends boolean = true> {
 }
 /**
  * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "cake-request-photos_select".
+ */
+export interface CakeRequestPhotosSelect<T extends boolean = true> {
+  prefix?: T;
+  _objectKey?: T;
+  updatedAt?: T;
+  createdAt?: T;
+  url?: T;
+  thumbnailURL?: T;
+  filename?: T;
+  mimeType?: T;
+  filesize?: T;
+  width?: T;
+  height?: T;
+  focalX?: T;
+  focalY?: T;
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "cake-requests_select".
+ */
+export interface CakeRequestsSelect<T extends boolean = true> {
+  name?: T;
+  phone?: T;
+  email?: T;
+  eventType?: T;
+  eventTypeOther?: T;
+  eventDate?: T;
+  guests?: T;
+  idea?: T;
+  photos?: T;
+  locale?: T;
+  status?: T;
+  internalNotes?: T;
+  ownerSent?: T;
+  customerSent?: T;
+  updatedAt?: T;
+  createdAt?: T;
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
  * via the `definition` "payload-kv_select".
  */
 export interface PayloadKvSelect<T extends boolean = true> {
@@ -1643,6 +1782,26 @@ export interface CancellationPolicy {
 }
 /**
  * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "cake-form-settings".
+ */
+export interface CakeFormSetting {
+  id: number;
+  enabled?: boolean | null;
+  notifyEmail?: string | null;
+  eventTypes: {
+    key: string;
+    label: string;
+    id?: string | null;
+  }[];
+  minNoticeDays: number;
+  maxPhotos: number;
+  intro?: string | null;
+  confirmationText: string;
+  updatedAt?: string | null;
+  createdAt?: string | null;
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
  * via the `definition` "site-settings_select".
  */
 export interface SiteSettingsSelect<T extends boolean = true> {
@@ -1677,6 +1836,28 @@ export interface CancellationPolicySelect<T extends boolean = true> {
         id?: T;
       };
   customerCanSelfCancel?: T;
+  updatedAt?: T;
+  createdAt?: T;
+  globalType?: T;
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "cake-form-settings_select".
+ */
+export interface CakeFormSettingsSelect<T extends boolean = true> {
+  enabled?: T;
+  notifyEmail?: T;
+  eventTypes?:
+    | T
+    | {
+        key?: T;
+        label?: T;
+        id?: T;
+      };
+  minNoticeDays?: T;
+  maxPhotos?: T;
+  intro?: T;
+  confirmationText?: T;
   updatedAt?: T;
   createdAt?: T;
   globalType?: T;
@@ -1750,6 +1931,16 @@ export interface TaskSessionCancel {
   input: {
     sessionId: number;
     actorId: number;
+  };
+  output?: unknown;
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "TaskCake-request-notify".
+ */
+export interface TaskCakeRequestNotify {
+  input: {
+    requestId: number;
   };
   output?: unknown;
 }
