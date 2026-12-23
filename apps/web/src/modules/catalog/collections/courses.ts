@@ -212,7 +212,7 @@ export const Courses: CollectionConfig = {
               label: { fr: "Durée (minutes)", en: "Duration (min)", es: "Duración (min)" },
               validate: (v: unknown) => validateInteger(0)(v),
             },
-            /* price (cents) — hidden virtual; priceDollars is the editable field */
+            /* price (cents) — hidden stored field; priceDollars is the editable field */
             moneyField({
               name: "price",
               required: true,
@@ -223,10 +223,11 @@ export const Courses: CollectionConfig = {
               name: "priceDollars",
               cents: "price",
               required: true,
-              label: { fr: "Precio", en: "Precio" },
+              label: { fr: "Prix", en: "Price", es: "Precio" },
               description: {
                 fr: "En dollars canadiens, avant taxes. Ex. : 45 ou 45,50.",
                 en: "In Canadian dollars, before tax. E.g. 45 or 45.50.",
+                es: "En dólares canadienses, antes de impuestos. Ej.: 45 o 45,50.",
               },
             }),
             {

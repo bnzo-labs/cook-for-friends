@@ -10,6 +10,16 @@ Newest first. Each entry: what was done, what is blocked, next step.
 
 The buyer’s confirmation shows the issued code, amount and expiry in French and English. Closing the dialog refreshes the seat list. The scheduling integration test compares the response with the queued email. The browser test attaches both locales at 390 and 1440 px. Database and browser checks await CI.
 
+---
+
+## 2026-12-21 — W4-26 admin course price
+
+Payload defaults virtual fields to read-only. The catalog dollar field now explicitly allows edits and keeps all three label translations. Added configuration assertions and a database test for draft creation, publication and price edits.
+
+Database and browser checks remain pending. Run the integration suite in CI and verify decimal-comma entry in the admin.
+
+---
+
 ## 2026-12-21 — W4-25 locale slug switch + branded image fallback
 
 **Done**
