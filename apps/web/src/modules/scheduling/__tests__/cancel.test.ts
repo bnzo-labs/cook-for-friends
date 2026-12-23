@@ -1,7 +1,7 @@
 /**
  * W3-05 integration (real Postgres via TEST_DATABASE_URL): per-seat cancellation policy,
  * emails, waitlist hand-off. Stripe = recording fake at the commerce port; email = queued
- * `send-email` jobs (inspected, not delivered).
+ * `send-email` jobs or a recording transport.
  */
 import type { Payload } from "payload"
 import type Stripe from "stripe"
@@ -91,6 +91,46 @@ describe.skipIf(!hasTestDb)("W3-05 cancelEnrollment / previewCancellation (integ
       const entry = await payload.findByID({ collection: "waitlist-entries", id, depth: 0, overrideAccess: true })
       expect(entry.status).toBe(i < 3 ? "notified" : "waiting")
       expect(await jobsFor(payload, `waitlist-${id}`)).toHaveLength(i < 3 ? 1 : 0)
+    }
+  })
+
+  it("delivers one waitlist invite when jobs resume 93 minutes after a sold-out seat is cancelled", async () => {
+    const { buildTestTransport, setEmailTransportForTests } = await import("../../notifications")
+    const { captured, transport } = buildTestTransport()
+    const o = await paidOrder(payload, commerce, fake, { quantity: 1, capacity: 1, startsInHours: 100 })
+    const sessionId = o.session.id
+    const email = `waiting-${uid()}@example.com`
+    expect(await commerce.getAvailableSeats(sessionId)).toBe(0)
+    expect(await scheduling.joinWaitlist({ sessionId, email, locale: "fr" })).toMatchObject({ ok: true })
+
+    setEmailTransportForTests(transport)
+    try {
+      const result = await scheduling.cancelEnrollment({ enrollmentId: o.seats[0]!.id, by: "customer", actorId: o.buyerId })
+      expect(result.ok).toBe(true)
+      expect(await commerce.getAvailableSeats(sessionId)).toBe(1)
+      const entries = await payload.find({
+        collection: "waitlist-entries",
+        where: { session: { equals: sessionId } },
+        depth: 0,
+        overrideAccess: true,
+      })
+      expect(entries.docs).toMatchObject([{ email, status: "notified" }])
+      const idempotencyKey = `waitlist-${entries.docs[0]!.id}`
+      const jobs = await jobsFor(payload, idempotencyKey)
+      expect(jobs).toHaveLength(1)
+      expect(inputOf(jobs[0]!)).toMatchObject({ template: "waitlist-seat-available", to: email })
+      expect(captured).toHaveLength(0)
+
+      // Use the cron runner's normal eligibility checks, scoped to this test's job.
+      vi.setSystemTime(Date.now() + 93 * 60_000)
+      const where = { id: { equals: jobs[0]!.id } }
+      await payload.jobs.run({ limit: 50, where })
+      expect(captured).toMatchObject([{ to: email, idempotencyKey }])
+      await payload.jobs.run({ limit: 50, where })
+      expect(captured).toHaveLength(1)
+    } finally {
+      vi.useRealTimers()
+      setEmailTransportForTests(null)
     }
   })
 

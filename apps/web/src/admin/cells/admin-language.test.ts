@@ -18,7 +18,7 @@ function fieldsByName(fields: Field[]): Field[] {
 
 it.each([
   [Sessions, { course: "Course", startsAt: "Start", endsAt: "End", capacity: "Capacity" }, ["Scheduled", "Cancelled", "Completed"]],
-  [Courses, { title: "Title", format: "Format" }, ["Draft", "Published", "Archived"]],
+  [Courses, { title: "Title", format: "Format", priceDollars: "Price" }, ["Draft", "Published", "Archived"]],
   [Orders, { number: "Number", email: "Email", total: "Total", paidAt: "Paid at" }, ["Pending", "Paid", "Refunded", "Partially refunded", "Cancelled"]],
 ] as const)("uses English labels and status options for $0.slug", (collection, labels, options) => {
   const fields = fieldsByName(collection.fields)

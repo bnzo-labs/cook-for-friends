@@ -27,6 +27,8 @@ describe("W4-07 commerce admin: FR labels, dollars", () => {
   it("discount amount entered in dollars when kind = amount; percent stays an integer", () => {
     const f = new Map(named(DiscountCodes.fields).map((x) => [x.name, x]))
     expect(f.get("amountDollars")?.virtual).toBe(true)
+    expect(f.get("amountDollars")?.type).toBe("text")
+    expect(f.get("amountDollars")?.admin?.readOnly).toBe(false)
     const showDollars = f.get("amountDollars")?.admin?.condition as (d: unknown, s: { kind?: string }) => boolean
     const showValue = f.get("percentValue")?.admin?.condition as (d: unknown, s: { kind?: string }) => boolean
     expect(f.get("value")?.admin?.hidden).toBe(true)
@@ -41,6 +43,7 @@ describe("W4-07 commerce admin: FR labels, dollars", () => {
   it("discount beforeValidate: dollars → cents only for kind amount", async () => {
     const hook = DiscountCodes.hooks!.beforeValidate![0]! as (a: { data: Record<string, unknown>; originalDoc?: Record<string, unknown> }) => unknown
     expect(await hook({ data: { kind: "amount", amountDollars: 12.5 } })).toEqual({ kind: "amount", value: 1250 })
+    expect(await hook({ data: { kind: "amount", amountDollars: "12,50" } })).toEqual({ kind: "amount", value: 1250 })
     expect(await hook({ data: { kind: "percent", value: 20, amountDollars: 0.2 }, originalDoc: { kind: "percent", value: 20 } })).toEqual({
       kind: "percent",
       value: 20,
