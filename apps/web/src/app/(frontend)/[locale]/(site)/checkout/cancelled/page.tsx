@@ -1,3 +1,4 @@
+import { ClientMessages } from "@/i18n/ClientMessages"
 import { getTranslations } from "next-intl/server"
 import { Link } from "@/i18n/navigation"
 import { assertLocale } from "@/i18n/locale"
@@ -28,7 +29,9 @@ export default async function CheckoutCancelledPage({
       <Container width="prose">
         <div className="flex flex-col items-start gap-5">
           <h1 className="font-display text-3xl font-semibold text-fg">{t("cancelled_heading")}</h1>
-          <ReleaseOnMount />
+          <ClientMessages locale={locale} scope="cancelled">
+            <ReleaseOnMount />
+          </ClientMessages>
           <Button asChild size="lg">
             <Link href="/courses">{t("cancelled_back")}</Link>
           </Button>

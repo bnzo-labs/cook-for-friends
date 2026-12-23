@@ -16,9 +16,8 @@ export async function SiteFooter({ locale }: { locale: string }) {
           <Image
             src="/brand/logo-horizontal-color.png"
             alt={t("brand")}
-            width={640}
-            height={280}
-            sizes="200px"
+            width={192}
+            height={84}
             className="h-20 w-auto self-start"
           />
           <p className="max-w-[40ch] text-fg-muted">{t("footer.tagline")}</p>

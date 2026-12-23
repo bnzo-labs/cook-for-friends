@@ -1,3 +1,5 @@
+import { ClientMessages } from "@/i18n/ClientMessages"
+import { Toaster } from "@/components/ui/sonner"
 import { getTranslations } from "next-intl/server"
 
 import { AccountNav } from "@/components/portal"
@@ -23,7 +25,13 @@ export default async function AccountLayout({
 }) {
   const locale = assertLocale((await params).locale)
   const customer = await getCurrentCustomer(await headers())
-  if (!customer) return <>{children}</>
+  const content = (
+    <ClientMessages locale={locale} scope="account">
+      {children}
+      <Toaster />
+    </ClientMessages>
+  )
+  if (!customer) return content
   const t = await getTranslations({ locale, namespace: "portal.nav" })
   const name = [customer.firstName, customer.lastName].filter(Boolean).join(" ").trim()
 
@@ -52,7 +60,7 @@ export default async function AccountLayout({
             }}
           />
         </aside>
-        <div className="min-w-0">{children}</div>
+        <div className="min-w-0">{content}</div>
       </div>
     </Container>
   )

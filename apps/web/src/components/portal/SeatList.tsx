@@ -1,3 +1,4 @@
+import { ClientMessages } from "@/i18n/ClientMessages"
 import type { Locale } from "@/modules/_shared"
 
 import type { SeatRow } from "./data"
@@ -14,11 +15,16 @@ export interface SeatListProps {
 }
 
 export function SeatList({ seats, locale, label, cancel, itemHeading }: SeatListProps) {
-  return (
+  const list = (
     <ol aria-label={label} className="divide-y divide-border border-y border-border">
       {seats.map((seat) => (
         <SeatCard key={String(seat.enrollmentId)} seat={seat} locale={locale} cancel={cancel} heading={itemHeading} />
       ))}
     </ol>
   )
+  return cancel ? (
+    <ClientMessages locale={locale} scope="sessions">
+      {list}
+    </ClientMessages>
+  ) : list
 }

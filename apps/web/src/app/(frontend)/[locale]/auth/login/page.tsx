@@ -1,3 +1,4 @@
+import { ClientMessages } from "@/i18n/ClientMessages"
 import { getTranslations } from "next-intl/server"
 
 import { LoginForm } from "@/components/portal"
@@ -33,7 +34,9 @@ export default async function LoginPage({
           </h1>
           <p className="text-fg-muted">{t("intro")}</p>
         </header>
-        <LoginForm locale={locale} next={next} />
+        <ClientMessages locale={locale} scope="login">
+          <LoginForm locale={locale} next={next} />
+        </ClientMessages>
       </Container>
     </Section>
   )

@@ -13,6 +13,10 @@ const nextConfig: NextConfig = {
   // which Node cannot load when the package is externalized (W1-02).
   serverExternalPackages: ["sharp"],
   images: {
+    // Include 1x and 2x candidates for the small brand marks and narrow grid cells.
+    // Keep candidate steps within 1.25x for responsive photos (photo-sizes.ts).
+    deviceSizes: [640, 750, 828, 960, 1080, 1200, 1440, 1680, 1920, 2048, 3840],
+    imageSizes: [32, 48, 64, 80, 96, 128, 160, 192, 224, 256, 320, 384, 480, 560],
     // Mux poster images only (CSP img-src mirrors this, see security-headers.ts).
     remotePatterns: [{ protocol: "https", hostname: "image.mux.com" }],
   },
