@@ -1,3 +1,4 @@
+import { photoSizes } from "@/components/storefront/photo-sizes"
 import { Suspense } from "react"
 import { connection } from "next/server"
 import { notFound, redirect } from "next/navigation"
@@ -92,18 +93,18 @@ async function LiveSessionList({
     <>
       {events.length > 0 && <JsonLd data={events} />}
       <SessionList
-      sessions={course.upcomingSessions}
-      locale={locale}
-      maxSeatsPerPurchase={settings.maxSeatsPerPurchase}
-      availability={Object.fromEntries(counts)}
-      labels={{
-        upcomingSessions: t("course_detail.upcoming_sessions"),
-        noSessions: t("course_detail.no_sessions"),
-        upToSeats: t("sessions.up_to_seats", { n: settings.maxSeatsPerPurchase }),
-        date: t("sessions.date"),
-        location: t("sessions.location"),
-      }}
-    />
+        sessions={course.upcomingSessions}
+        locale={locale}
+        maxSeatsPerPurchase={settings.maxSeatsPerPurchase}
+        availability={Object.fromEntries(counts)}
+        labels={{
+          upcomingSessions: t("course_detail.upcoming_sessions"),
+          noSessions: t("course_detail.no_sessions"),
+          upToSeats: t("sessions.up_to_seats", { n: settings.maxSeatsPerPurchase }),
+          date: t("sessions.date"),
+          location: t("sessions.location"),
+        }}
+      />
     </>
   )
 }
@@ -240,11 +241,12 @@ export default async function CourseDetailPage({
                     alt={course.title}
                     fill
                     priority
-                    sizes="(max-width: 1024px) 100vw, 420px"
+                    fetchPriority="high"
+                    sizes={photoSizes("calc(100vw - 32px)", { 640: "calc(100vw - 48px)", 1024: "420px" })}
                     className="object-cover"
                   />
                 ) : (
-                  <BrandImageFallback />
+                  <BrandImageFallback priority />
                 )}
               </div>
             </div>
@@ -310,7 +312,7 @@ export default async function CourseDetailPage({
                       src={img.url}
                       alt={img.alt ?? ""}
                       fill
-                      sizes="(max-width: 640px) 50vw, (max-width: 1024px) 33vw, 25vw"
+                      sizes={photoSizes("calc(50vw - 22px)", { 640: "calc((100vw - 72px) / 3)", 1024: "calc(min(25vw, 288px) - 25px)" })}
                       className="object-cover"
                     />
                   </div>

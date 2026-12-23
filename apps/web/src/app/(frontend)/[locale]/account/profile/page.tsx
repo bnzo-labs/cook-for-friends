@@ -1,3 +1,4 @@
+import { ClientMessages } from "@/i18n/ClientMessages"
 import { getTranslations } from "next-intl/server"
 
 import { PageHeader, ProfileForm, requirePortalCustomer } from "@/components/portal"
@@ -28,19 +29,21 @@ export default async function AccountProfilePage({
   return (
     <>
       <PageHeader title={t("title")} intro={t("intro")} />
-      <ProfileForm
-        savedFlash={sp.saved === "1"}
-        action={saveProfile}
-        values={{
-          email: customer.email,
-          firstName: customer.firstName ?? "",
-          lastName: customer.lastName ?? "",
-          phone: customer.phone ?? "",
-          dietaryNotes: customer.dietaryNotes ?? "",
-          preferredLocale: customer.preferredLocale,
-          marketingConsent: customer.marketingConsent,
-        }}
-      />
+      <ClientMessages locale={locale} scope="profile">
+        <ProfileForm
+          savedFlash={sp.saved === "1"}
+          action={saveProfile}
+          values={{
+            email: customer.email,
+            firstName: customer.firstName ?? "",
+            lastName: customer.lastName ?? "",
+            phone: customer.phone ?? "",
+            dietaryNotes: customer.dietaryNotes ?? "",
+            preferredLocale: customer.preferredLocale,
+            marketingConsent: customer.marketingConsent,
+          }}
+        />
+      </ClientMessages>
     </>
   )
 }

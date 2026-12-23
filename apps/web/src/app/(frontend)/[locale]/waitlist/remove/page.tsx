@@ -1,3 +1,4 @@
+import { ClientMessages } from "@/i18n/ClientMessages"
 import { getTranslations } from "next-intl/server"
 import type { Metadata } from "next"
 
@@ -35,7 +36,9 @@ export default async function WaitlistRemovePage({
           </h1>
           <p className="text-fg-muted">{t("intro")}</p>
         </header>
-        <WaitlistRemoveForm token={token} />
+        <ClientMessages locale={locale} scope="remove">
+          <WaitlistRemoveForm token={token} />
+        </ClientMessages>
       </Container>
     </Section>
   )

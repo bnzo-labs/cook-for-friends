@@ -1,3 +1,4 @@
+import { ClientMessages } from "@/i18n/ClientMessages"
 import { ArrowLeft } from "@phosphor-icons/react/dist/ssr"
 import { notFound } from "next/navigation"
 import { getTranslations } from "next-intl/server"
@@ -80,52 +81,54 @@ export default async function LessonPage({ params }: { params: Promise<Params> }
         </div>
       </header>
 
-      <LessonStage
-        key={String(current.id)}
-        lessonId={Number(current.id)}
-        courseSlug={player.slug}
-        title={current.title}
-        videoStatus={current.video?.status ?? null}
-        initialPositionSec={current.positionSec}
-        initialCompleted={current.completed}
-        nextLesson={nextLesson ? { id: Number(nextLesson.id), title: nextLesson.title } : null}
-        hasCertificate={player.certificate !== null}
-        aside={
-          <section className="flex flex-col gap-5 xl:sticky xl:top-(--sticky-top)" aria-labelledby="course-aside-heading">
-            <div className="flex flex-col gap-3 xl:px-3">
-              <h2 id="course-aside-heading" className="font-display text-lg font-medium leading-tight text-fg">
-                {player.title}
-              </h2>
-              <ProgressBar
-                completed={player.progress.completed}
-                total={player.progress.total}
-                label={t("progress_bar_label")}
-                valueText={t("progress_label", { completed: player.progress.completed, total: player.progress.total })}
+      <ClientMessages locale={locale} scope="lesson">
+        <LessonStage
+          key={String(current.id)}
+          lessonId={Number(current.id)}
+          courseSlug={player.slug}
+          title={current.title}
+          videoStatus={current.video?.status ?? null}
+          initialPositionSec={current.positionSec}
+          initialCompleted={current.completed}
+          nextLesson={nextLesson ? { id: Number(nextLesson.id), title: nextLesson.title } : null}
+          hasCertificate={player.certificate !== null}
+          aside={
+            <section className="flex flex-col gap-5 xl:sticky xl:top-(--sticky-top)" aria-labelledby="course-aside-heading">
+              <div className="flex flex-col gap-3 xl:px-3">
+                <h2 id="course-aside-heading" className="font-display text-lg font-medium leading-tight text-fg">
+                  {player.title}
+                </h2>
+                <ProgressBar
+                  completed={player.progress.completed}
+                  total={player.progress.total}
+                  label={t("progress_bar_label")}
+                  valueText={t("progress_label", { completed: player.progress.completed, total: player.progress.total })}
+                />
+              </div>
+              <LessonList
+                slug={player.slug}
+                lessons={player.lessons}
+                currentLessonId={String(current.id)}
+                labels={lessonListLabels(t)}
               />
-            </div>
-            <LessonList
-              slug={player.slug}
-              lessons={player.lessons}
-              currentLessonId={String(current.id)}
-              labels={lessonListLabels(t)}
-            />
-          </section>
-        }
-        footer={
-          <>
-            {player.certificate ? (
-              <CertificateCard certificate={player.certificate} locale={locale} action={nextLesson ? "secondary" : "primary"} />
-            ) : null}
-            <CommentsSection lessonId={current.id} customerId={customer.id} locale={locale} />
-          </>
-        }
-      >
-        {current.body ? (
-          <LexicalRenderer doc={current.body} className={cn("max-w-prose text-fg", textOnly && LEAD_TEXT)} />
-        ) : null}
-        {isEmpty ? <p className="max-w-prose text-fg-muted">{t("lesson_empty")}</p> : null}
-        <MaterialsList materials={current.materials} heading={t("materials_heading")} labels={materialsLabels(t)} />
-      </LessonStage>
+            </section>
+          }
+          footer={
+            <>
+              {player.certificate ? (
+                <CertificateCard certificate={player.certificate} locale={locale} action={nextLesson ? "secondary" : "primary"} />
+              ) : null}
+              <CommentsSection lessonId={current.id} customerId={customer.id} locale={locale} />
+            </>
+          }
+        >
+          {current.body ? (
+            <LexicalRenderer doc={current.body} className={cn("max-w-prose text-fg", textOnly && LEAD_TEXT)} />
+          ) : null}
+          {isEmpty ? <p className="max-w-prose text-fg-muted">{t("lesson_empty")}</p> : null}
+          <MaterialsList materials={current.materials} heading={t("materials_heading")} labels={materialsLabels(t)} />
+        </LessonStage>
+      </ClientMessages>
     </div>
   )
 }
