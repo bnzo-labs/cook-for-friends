@@ -216,3 +216,32 @@ test.describe("W4-20 admin polish screenshots", () => {
     await page.screenshot({ path: "e2e/__screenshots__/w4-20-courses-390.png", fullPage: true })
   })
 })
+
+test.describe("Session list and detail in both admin languages", () => {
+  test.skip(!E2E_STAFF_EMAIL || !E2E_STAFF_PASSWORD, "needs seeded staff creds")
+
+  for (const language of ["en", "es"] as const) {
+    const english = language === "en"
+    const weekday = english ? /\b(Mon|Tue|Wed|Thu|Fri|Sat|Sun)/i : /\b(lun|mar|mié|jue|vie|sáb|dom)/i
+    for (const viewport of [MOBILE, DESKTOP]) {
+      test(`${language} sessions at ${viewport.width}px`, async ({ page, baseURL }) => {
+        await page.setViewportSize(viewport)
+        await page.context().addCookies([{ name: "payload-lng", value: language, url: baseURL! }])
+        await login(page)
+        await page.goto("/admin/collections/sessions")
+        const list = page.locator("table")
+        await expect(list.locator("thead")).toContainText(english ? "Start" : "Inicio")
+        const row = list.locator("tbody tr").filter({ hasText: english ? "Scheduled" : "Programada" }).first()
+        await expect(row.locator(".cell-startsAt")).toContainText(weekday)
+        const prefix = `e2e/__screenshots__/w4-20-sessions-${language}-${viewport.width}`
+        await page.screenshot({ path: `${prefix}-list.png`, fullPage: true })
+
+        const link = row.locator('a[href*="/admin/collections/sessions/"]').first()
+        await link.click()
+        await expect(page.getByTestId("session-doc-title")).toContainText(weekday)
+        await expect(page.locator("#field-status")).toContainText(english ? "Scheduled" : "Programada")
+        await page.screenshot({ path: `${prefix}-detail.png`, fullPage: true })
+      })
+    }
+  }
+})

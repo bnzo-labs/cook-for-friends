@@ -1,12 +1,9 @@
-"use client"
-
-import type { DefaultCellComponentProps } from "payload"
+import type { DefaultServerCellComponentProps } from "payload"
 
 /**
  * DateCell — compact formatted date/time cell for list views.
- * Renders "mar 9 dic, 14:00" format (es-419 / America/Toronto).
  */
-export function DateCell({ cellData }: DefaultCellComponentProps) {
+export function DateCell({ cellData, i18n }: DefaultServerCellComponentProps) {
   if (!cellData || typeof cellData !== "string") return <span>—</span>
 
   let formatted = cellData
@@ -22,7 +19,7 @@ export function DateCell({ cellData }: DefaultCellComponentProps) {
         minute: "2-digit",
         hour12: false,
       }
-      formatted = new Intl.DateTimeFormat("es-419", opts).format(d)
+      formatted = new Intl.DateTimeFormat(i18n.language === "en" ? "en-CA" : "es-419", opts).format(d)
     }
   } catch {
     /* fall back to raw string */
