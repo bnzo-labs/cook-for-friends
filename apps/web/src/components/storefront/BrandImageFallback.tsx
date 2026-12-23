@@ -28,8 +28,8 @@ export function BrandImageFallback({
         priority={priority}
         loading={priority ? "eager" : "lazy"}
         fetchPriority={priority ? "high" : undefined}
-        width={80}
-        height={35}
+        width={128}
+        height={56}
         className="h-auto w-1/3 min-w-20 max-w-32 object-contain opacity-60"
       />
     </div>

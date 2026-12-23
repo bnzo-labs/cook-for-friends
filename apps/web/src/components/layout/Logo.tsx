@@ -15,8 +15,8 @@ export function Logo({ label, className }: LogoProps) {
       <Image
         src="/brand/logo-horizontal-color.png"
         alt=""
-        width={96}
-        height={42}
+        width={128}
+        height={56}
         className="h-11 w-auto md:h-14"
         priority
       />
