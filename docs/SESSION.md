@@ -6,6 +6,16 @@ Newest first. Each entry: what was done, what is blocked, next step.
 
 ---
 
+## 2026-12-22 — W4-29 delayed waitlist delivery
+
+A paused runner alone does not explain a lost invite. Paths below are relative to `apps/web/src/`.
+
+- Customer cancellation awaits seat release (`modules/scheduling/server/cancel.ts:298-309`). Selection runs inline. Zero quota, no remaining availability, an inactive or started session, or an existing confirmed seat can exclude a recipient. Exceptions are logged without scheduling another selection (`modules/scheduling/server/seat-released.ts:67-110`).
+- The conditional claim and email job share a transaction (`seat-released.ts:46-64`, `modules/notifications/server/enqueue.ts:27-39`). The job has no expiry. A subsequent sale does not suppress it. The entry records notification at enqueue time, so exhausted send retries can leave it marked notified without delivery (`modules/notifications/jobs/send-email.ts:42-52,93-110`).
+- Cron runs up to 50 jobs per call (`app/api/cron/jobs/route.ts:31-38`). Webhooks can also run 20 after responding (`modules/commerce/webhook/envelope.ts:72-91`). A successful cron response alone cannot establish delivery.
+
+Added a cancellation integration test covering a 93-minute pause and two runner passes. Database execution awaits CI. The specific failure remains unconfirmed without entry, job and delivery records. No runtime changes.
+
 ## 2026-12-21 — W4-27 portal cancellation credit
 
 The buyer’s confirmation shows the issued code, amount and expiry in French and English. Closing the dialog refreshes the seat list. The scheduling integration test compares the response with the queued email. The browser test attaches both locales at 390 and 1440 px. Database and browser checks await CI.
