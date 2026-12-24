@@ -12,7 +12,7 @@ export function amount(
   defaultValue?: number,
 ): Field[] {
   return [
-    dollarsField({ name: cents + "Dollars", cents, label, description, required: true }),
+    dollarsField({ name: cents + "Dollars", cents, label, description, required: true, defaultCents: defaultValue }),
     {
       name: cents,
       type: "number",

@@ -162,6 +162,17 @@ describe.skipIf(!hasTestDb)("desserts with Postgres", { timeout: 30_000 }, () =>
     }
   })
 
+  it("shows the default amounts in dollars before the first save, and keeps them when saved", async () => {
+    await preserveSettings()
+    const { drizzle, tables } = payload.db
+    await drizzle.delete(tables.dessert_settings!)
+    const opened = await payload.findGlobal({ slug })
+    expect(opened).toMatchObject({ deliveryFee: 1000, deliveryFeeDollars: "10", minimumOrderDollars: "0" })
+    // An amount sent in cents must win over the default.
+    await payload.updateGlobal({ slug, data: { deliveryFee: 550 } })
+    expect(await payload.findGlobal({ slug })).toMatchObject({ deliveryFee: 550, deliveryFeeDollars: "5.5" })
+  })
+
   it("refuses anonymous reads", async () => {
     for (const collection of [flavours, "desserts"] as const) {
       await expect(payload.find({ collection, overrideAccess: false })).rejects.toMatchObject({ status: 403 })
