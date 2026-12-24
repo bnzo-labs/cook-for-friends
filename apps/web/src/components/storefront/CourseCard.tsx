@@ -1,3 +1,4 @@
+import { photoSizes } from "@/components/storefront/photo-sizes"
 import Image from "next/image"
 import { Link } from "@/i18n/navigation"
 import { Badge } from "@/components/ui/badge"
@@ -76,11 +77,13 @@ export function CourseCard({
               alt={course.title}
               fill
               priority={priority}
-              sizes="(max-width: 640px) 100vw, (max-width: 1024px) 50vw, 33vw"
+              loading={priority ? "eager" : "lazy"}
+              fetchPriority={priority ? "high" : undefined}
+              sizes={photoSizes("calc(100vw - 34px)", { 640: "calc(50vw - 38px)", 1024: "calc((min(100vw, 1152px) - 118px) / 3)" })}
               className="object-cover transition-transform duration-[var(--duration-normal)] ease-out group-hover:scale-[1.02]"
             />
           ) : (
-            <BrandImageFallback />
+            <BrandImageFallback priority={priority} />
           )}
 
           {/* Format badge — overlaid on image */}

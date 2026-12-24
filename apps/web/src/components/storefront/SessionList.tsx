@@ -1,3 +1,4 @@
+import { ClientMessages } from "@/i18n/ClientMessages"
 import { getTranslations } from "next-intl/server"
 import { Link } from "@/i18n/navigation"
 import { Button } from "@/components/ui/button"
@@ -130,7 +131,9 @@ export async function SessionList({
                       <span className={soldOut ? "text-fg-muted" : "text-fg"}>{statusText}</span>
                     </span>
                     {soldOut && !hasStarted(session.startsAt) ? (
-                      <WaitlistMount sessionId={String(session.id)} dateLabel={dateStr} />
+                      <ClientMessages locale={locale} scope="waitlist">
+                        <WaitlistMount sessionId={String(session.id)} dateLabel={dateStr} />
+                      </ClientMessages>
                     ) : soldOut ? (
                       <Button disabled aria-label={`${t("sold_out")}, ${dateStr}`}>
                         {t("sold_out")}

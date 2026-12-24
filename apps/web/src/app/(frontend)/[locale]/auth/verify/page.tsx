@@ -1,3 +1,4 @@
+import { ClientMessages } from "@/i18n/ClientMessages"
 import { getTranslations } from "next-intl/server"
 
 import { VerifyForm } from "@/components/portal"
@@ -34,7 +35,9 @@ export default async function VerifyPage({
           </h1>
           <p className="text-fg-muted">{t("intro")}</p>
         </header>
-        <VerifyForm token={token} />
+        <ClientMessages locale={locale} scope="verify">
+          <VerifyForm token={token} />
+        </ClientMessages>
       </Container>
     </Section>
   )

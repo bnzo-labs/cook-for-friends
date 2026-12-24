@@ -1,3 +1,4 @@
+import { ClientMessages } from "@/i18n/ClientMessages"
 import { getTranslations } from "next-intl/server"
 import { Link } from "@/i18n/navigation"
 import { assertLocale } from "@/i18n/locale"
@@ -143,18 +144,20 @@ export default async function CartPage({
               ))}
             </dl>
           </section>
-          <BookingForm
-            locale={locale}
-            courseId={selection.courseId}
-            sessionId={selection.sessionId}
-            initialQuantity={initialQuantity}
-            maxQuantity={maxQuantity}
-            soldOut={selection.available <= 0}
-            unitPriceCents={selection.priceCents}
-            holdMinutes={settings.holdMinutes}
-            currencyLocale={locale === "fr" ? "fr-CA" : "en-CA"}
-            taxNote={taxNote}
-          />
+          <ClientMessages locale={locale} scope="cart">
+            <BookingForm
+              locale={locale}
+              courseId={selection.courseId}
+              sessionId={selection.sessionId}
+              initialQuantity={initialQuantity}
+              maxQuantity={maxQuantity}
+              soldOut={selection.available <= 0}
+              unitPriceCents={selection.priceCents}
+              holdMinutes={settings.holdMinutes}
+              currencyLocale={locale === "fr" ? "fr-CA" : "en-CA"}
+              taxNote={taxNote}
+            />
+          </ClientMessages>
         </div>
       </Container>
     </Section>

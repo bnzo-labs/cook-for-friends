@@ -1,3 +1,4 @@
+import { photoSizes } from "@/components/storefront/photo-sizes"
 import Image from "next/image"
 import { Section, Container } from "@/components/layout"
 import type { GalleryBlock as GalleryBlockType, Media } from "@/payload-types"
@@ -39,7 +40,7 @@ export function GalleryBlock({ block }: GalleryBlockProps) {
                   src={featured.url}
                   alt={featured.alt ?? ""}
                   fill
-                  sizes="(max-width: 640px) 100vw, (max-width: 1024px) 100vw, 66vw"
+                  sizes={photoSizes("calc(100vw - 32px)", { 640: "calc(100vw - 48px)", 1024: "calc((min(100vw, 1152px) * 2 - 144px) / 3)" })}
                   className="object-cover transition-transform duration-[var(--duration-normal)] ease-out hover:scale-[1.02]"
                 />
               </div>
@@ -56,7 +57,7 @@ export function GalleryBlock({ block }: GalleryBlockProps) {
                       src={img.url}
                       alt={img.alt ?? ""}
                       fill
-                      sizes="(max-width: 640px) 50vw, (max-width: 1024px) 50vw, 22vw"
+                      sizes={photoSizes("calc(50vw - 22px)", { 640: "calc(50vw - 30px)", 1024: "calc((min(100vw, 1152px) - 96px) / 3)" })}
                       className="object-cover transition-transform duration-[var(--duration-normal)] ease-out hover:scale-[1.02]"
                     />
                   </div>

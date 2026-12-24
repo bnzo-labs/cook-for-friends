@@ -1,3 +1,4 @@
+import { photoSizes } from "@/components/storefront/photo-sizes"
 import Image from "next/image"
 import { Link } from "@/i18n/navigation"
 import { Button } from "@/components/ui/button"
@@ -57,7 +58,8 @@ export function HeroBlock({ block }: HeroBlockProps) {
                 alt={imageMedia.alt ?? block.heading}
                 fill
                 priority
-                sizes="(max-width: 768px) 100vw, (max-width: 1280px) 40vw, 480px"
+                fetchPriority="high"
+                sizes={photoSizes("100vw", { 768: "40vw", 1024: "480px" })}
                 className="object-cover"
               />
             </div>

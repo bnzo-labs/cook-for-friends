@@ -1,10 +1,10 @@
-import { NextIntlClientProvider, hasLocale } from "next-intl"
-import { getMessages, getTranslations } from "next-intl/server"
+import { hasLocale } from "next-intl"
+import { getTranslations } from "next-intl/server"
 import { notFound } from "next/navigation"
 import { locales } from "@/i18n/locales"
 import { routing } from "@/i18n/routing"
 import { SiteFooter, SiteHeader } from "@/components/layout"
-import { Toaster } from "@/components/ui/sonner"
+import { ClientMessages } from "@/i18n/ClientMessages"
 import { RegisterSW } from "@/components/pwa"
 import { fontBody, fontDisplay } from "@/styles/fonts"
 import { cn } from "@/lib/utils"
@@ -33,13 +33,12 @@ export default async function LocaleLayout({
   const { locale } = await params
   if (!hasLocale(routing.locales, locale)) notFound()
 
-  const messages = await getMessages({ locale })
   const t = await getTranslations({ locale, namespace: "layout" })
 
   return (
     <html lang={locale} className={cn(fontDisplay.variable, fontBody.variable, "font-body")}>
       <body className="flex min-h-dvh flex-col">
-        <NextIntlClientProvider locale={locale} messages={messages}>
+        <ClientMessages locale={locale} scope="navigation">
           <a
             href="#main-content"
             className="sr-only focus:not-sr-only focus:fixed focus:left-4 focus:top-4 focus:z-50 focus:rounded-control focus:bg-primary focus:px-4 focus:py-3 focus:font-medium focus:text-primary-fg focus:shadow-raised"
@@ -51,9 +50,8 @@ export default async function LocaleLayout({
             {children}
           </main>
           <SiteFooter locale={locale} />
-          <Toaster />
           <RegisterSW />
-        </NextIntlClientProvider>
+        </ClientMessages>
       </body>
     </html>
   )

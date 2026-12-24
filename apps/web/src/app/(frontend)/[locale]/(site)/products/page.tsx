@@ -3,6 +3,9 @@ import { getPayload } from "@/lib/payload"
 import { assertLocale } from "@/i18n/locale"
 import { ProductCard, type ProductCardData } from "@/components/storefront/ProductCard"
 import { Section, Container } from "@/components/layout"
+import { Link } from "@/i18n/navigation"
+import { buttonVariants } from "@/components/ui/button"
+import { cn } from "@/lib/utils"
 import { buildPageMetadata, staticPaths } from "@/components/storefront/seo/metadata"
 import type { Metadata } from "next"
 import type { Media, Product } from "@/payload-types"
@@ -53,9 +56,10 @@ export default async function ProductsPage({
   const { locale: rawLocale } = await params
   const locale = assertLocale(rawLocale)
 
-  const [payload, t] = await Promise.all([
+  const [payload, t, tq] = await Promise.all([
     getPayload(),
     getTranslations({ locale, namespace: "storefront.products" }),
+    getTranslations({ locale, namespace: "quotes.page" }),
   ])
 
   const res = await payload.find({
@@ -78,6 +82,23 @@ export default async function ProductsPage({
           <h1 className="font-display text-2xl font-semibold leading-tight text-fg sm:text-hero">
             {t("heading")}
           </h1>
+        </Container>
+      </Section>
+
+      <Section spacing="tight" tone="muted" aria-labelledby="cake-quote-cta">
+        <Container className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
+          <div>
+            <h2 id="cake-quote-cta" className="font-display text-xl font-semibold text-fg">
+              {tq("cta_title")}
+            </h2>
+            <p className="text-fg-muted">{tq("cta_body")}</p>
+          </div>
+          <Link
+            href="/cakes/quote"
+            className={cn(buttonVariants({ variant: "cta" }), "self-start")}
+          >
+            {tq("cta_link")}
+          </Link>
         </Container>
       </Section>
 
