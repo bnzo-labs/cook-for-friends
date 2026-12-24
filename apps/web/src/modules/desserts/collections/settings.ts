@@ -203,12 +203,22 @@ export const settings: GlobalConfig = {
   access: { read: isStaffOrAdmin, update: isAdmin },
   hooks: {
     beforeValidate: [
-      ({ data, originalDoc }) => {
+      ({ data, originalDoc, req }) => {
+        if (data?.orderingOpen && !originalDoc?.id && !req.user && data.notifyEmail === undefined) {
+          data.notifyEmail = process.env.EMAIL_REPLY_TO || process.env.EMAIL_FROM
+        }
+        const current = { ...originalDoc, ...data }
+        if (current.orderingOpen && (typeof current.notifyEmail !== "string" || !current.notifyEmail.trim())) {
+          throw new ValidationError({
+            errors: [{ path: "notifyEmail", message: "Courriel requis / Email required / Correo obligatorio" }],
+          })
+        }
         return prepareSettings(data ?? {}, originalDoc)
       },
     ],
   },
   fields: [
+    { name: "notifyEmail", type: "email", label: t("Courriel de notification", "Notification email", "Correo de aviso") },
     {
       name: "orderingOpen",
       type: "checkbox",
