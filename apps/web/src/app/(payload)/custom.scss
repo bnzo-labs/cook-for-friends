@@ -465,6 +465,15 @@ input[type="checkbox"] {
     transform: none !important;
   }
 
+  /* Participants table: scroll in its own box so attendance and actions stay reachable.
+     The row menu opens in the row, because the box would cut off a floating one. */
+  .cff-attendees-scroll {
+    overflow-x: auto;
+  }
+  .cff-row-menu {
+    position: static !important;
+  }
+
   /* 100vw includes the scrollbar, so the closed nav made every page scroll sideways. */
   .nav {
     max-width: 100% !important;

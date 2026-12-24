@@ -107,88 +107,91 @@ function Table({
   showStatus?: boolean
 }) {
   return (
-    <table style={{ width: "100%", borderCollapse: "collapse" }} data-testid="attendees-table">
-      <thead>
-        <tr style={{ borderBottom: "1px solid var(--theme-elevation-150)" }}>
-          <th style={cell} scope="col">{t.participant}</th>
-          <th style={cell} scope="col">{t.dietary}</th>
-          <th style={cell} scope="col">{t.order}</th>
-          {!showStatus && <th style={cell} scope="col">{t.attendance}</th>}
-          {!showStatus && <th style={{ ...cell, width: 44 }} scope="col"><span className="sr-only">{t.actions}</span></th>}
-          {showStatus && <th style={cell} scope="col">Estado</th>}
-        </tr>
-      </thead>
-      <tbody>
-        {rows.map((r) => {
-          const initials = getInitials(r.firstName, r.lastName, r.email)
-          const fullName = [r.firstName, r.lastName].filter(Boolean).join(" ") || null
-          const isBuyerDiff = !r.isBuyer
-          const buyerDisplay = isBuyerDiff
-            ? [r.bookedBy.name, r.bookedBy.email].filter(Boolean).join(" · ")
-            : null
+    // Scrolls sideways on phones, see .cff-attendees-scroll in custom.scss.
+    <div role="region" aria-label={t.participant} tabIndex={0} className="cff-attendees-scroll">
+      <table style={{ width: "100%", borderCollapse: "collapse" }} data-testid="attendees-table">
+        <thead>
+          <tr style={{ borderBottom: "1px solid var(--theme-elevation-150)" }}>
+            <th style={cell} scope="col">{t.participant}</th>
+            <th style={cell} scope="col">{t.dietary}</th>
+            <th style={cell} scope="col">{t.order}</th>
+            {!showStatus && <th style={cell} scope="col">{t.attendance}</th>}
+            {!showStatus && <th style={{ ...cell, width: 44 }} scope="col"><span className="sr-only">{t.actions}</span></th>}
+            {showStatus && <th style={cell} scope="col">Estado</th>}
+          </tr>
+        </thead>
+        <tbody>
+          {rows.map((r) => {
+            const initials = getInitials(r.firstName, r.lastName, r.email)
+            const fullName = [r.firstName, r.lastName].filter(Boolean).join(" ") || null
+            const isBuyerDiff = !r.isBuyer
+            const buyerDisplay = isBuyerDiff
+              ? [r.bookedBy.name, r.bookedBy.email].filter(Boolean).join(" · ")
+              : null
 
-          return (
-            <tr key={String(r.enrollmentId)} data-testid="attendee-row" style={{ borderBottom: "1px solid var(--theme-elevation-100)" }}>
-              <td style={cell}>
-                <div style={{ display: "flex", alignItems: "center", gap: 10 }}>
-                  <Avatar initials={initials} />
-                  <div style={{ display: "flex", flexDirection: "column", gap: 2 }}>
-                    <span style={{ fontWeight: 600, fontSize: 14, lineHeight: 1.2 }}>
-                      {fullName ?? r.email ?? "—"}
-                      {!r.isBuyer && (
-                        <span
-                          style={{ marginLeft: 6, fontSize: 10, padding: "1px 6px", borderRadius: 3, background: "var(--theme-elevation-100)", fontWeight: 500, verticalAlign: "middle" }}
-                        >
-                          {t.guest}
+            return (
+              <tr key={String(r.enrollmentId)} data-testid="attendee-row" style={{ borderBottom: "1px solid var(--theme-elevation-100)" }}>
+                <td style={cell}>
+                  <div style={{ display: "flex", alignItems: "center", gap: 10 }}>
+                    <Avatar initials={initials} />
+                    <div style={{ display: "flex", flexDirection: "column", gap: 2 }}>
+                      <span style={{ fontWeight: 600, fontSize: 14, lineHeight: 1.2 }}>
+                        {fullName ?? r.email ?? "—"}
+                        {!r.isBuyer && (
+                          <span
+                            style={{ marginLeft: 6, fontSize: 10, padding: "1px 6px", borderRadius: 3, background: "var(--theme-elevation-100)", fontWeight: 500, verticalAlign: "middle" }}
+                          >
+                            {t.guest}
+                          </span>
+                        )}
+                      </span>
+                      {fullName && (
+                        <span style={{ fontSize: 12, color: "var(--cff-muted)", lineHeight: 1.2 }}>{r.email}</span>
+                      )}
+                      {buyerDisplay && (
+                        <span style={{ fontSize: 11, color: "var(--cff-muted)", lineHeight: 1.2 }}>
+                          {t.bookedBy}: {buyerDisplay}
                         </span>
                       )}
-                    </span>
-                    {fullName && (
-                      <span style={{ fontSize: 12, color: "var(--cff-muted)", lineHeight: 1.2 }}>{r.email}</span>
-                    )}
-                    {buyerDisplay && (
-                      <span style={{ fontSize: 11, color: "var(--cff-muted)", lineHeight: 1.2 }}>
-                        {t.bookedBy}: {buyerDisplay}
-                      </span>
-                    )}
+                    </div>
                   </div>
-                </div>
-              </td>
-              <td style={cell}>{r.dietaryNotes ?? "—"}</td>
-              <td style={cell}>{r.orderNumber || "—"}</td>
-              {!showStatus && (
-                <td style={cell}>
-                  <AttendanceControl
-                    enrollmentId={r.enrollmentId}
-                    initial={r.attendance}
-                    lang={lang}
-                    disabled={!attendanceEnabled}
-                    name={fullName ?? r.email ?? ""}
-                  />
                 </td>
-              )}
-              {!showStatus && (
-                <td style={{ ...cell, textAlign: "right" }}>
-                  <RowMenu
-                    enrollmentId={r.enrollmentId}
-                    name={fullName ?? r.email ?? ""}
-                    lang={lang}
-                    cancelLabel={t.cancelSeat}
-                  />
-                </td>
-              )}
-              {showStatus && (
-                <td style={cell}>
-                  <span style={{ fontSize: 12, color: "var(--theme-error-500)" }}>
-                    {r.enrollmentStatus === "refunded" ? t.refunded : t.cancelled}
-                  </span>
-                </td>
-              )}
-            </tr>
-          )
-        })}
-      </tbody>
-    </table>
+                <td style={cell}>{r.dietaryNotes ?? "—"}</td>
+                <td style={cell}>{r.orderNumber || "—"}</td>
+                {!showStatus && (
+                  <td style={cell}>
+                    <AttendanceControl
+                      enrollmentId={r.enrollmentId}
+                      initial={r.attendance}
+                      lang={lang}
+                      disabled={!attendanceEnabled}
+                      name={fullName ?? r.email ?? ""}
+                    />
+                  </td>
+                )}
+                {!showStatus && (
+                  <td style={{ ...cell, textAlign: "right" }}>
+                    <RowMenu
+                      enrollmentId={r.enrollmentId}
+                      name={fullName ?? r.email ?? ""}
+                      lang={lang}
+                      cancelLabel={t.cancelSeat}
+                    />
+                  </td>
+                )}
+                {showStatus && (
+                  <td style={cell}>
+                    <span style={{ fontSize: 12, color: "var(--theme-error-500)" }}>
+                      {r.enrollmentStatus === "refunded" ? t.refunded : t.cancelled}
+                    </span>
+                  </td>
+                )}
+              </tr>
+            )
+          })}
+        </tbody>
+      </table>
+    </div>
   )
 }
 

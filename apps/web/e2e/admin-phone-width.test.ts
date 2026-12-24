@@ -13,7 +13,16 @@ test.describe("admin on a phone", () => {
     await page.locator("form button[type=submit]").click()
     await page.waitForURL(/\/admin(\/)?$/, { timeout: 20_000 })
 
-    for (const path of ["/admin", "/admin/collections/courses", "/admin/globals/site-settings"]) {
+    const res = await page.request.get("/api/sessions?limit=1&depth=0")
+    const sessionId = (await res.json()).docs[0]?.id
+    expect(sessionId, "seeded session").toBeTruthy()
+
+    for (const path of [
+      "/admin",
+      "/admin/collections/courses",
+      `/admin/collections/sessions/${sessionId}`,
+      "/admin/globals/site-settings",
+    ]) {
       await page.goto(path)
       await expect(page.locator(".app-header .step-nav__last")).toBeVisible()
       for (const width of [320, 390]) {
