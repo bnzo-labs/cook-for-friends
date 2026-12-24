@@ -10,7 +10,7 @@ const OG_LOCALE: Record<Locale, string> = { fr: "fr_CA", en: "en_CA" }
 /** Public path (with locale prefix) of every locale for one resource. */
 export type LocalizedPaths = Record<Locale, string>
 
-type StaticRoute = "/" | "/courses" | "/products"
+type StaticRoute = "/" | "/courses" | "/products" | "/cakes/quote"
 type SlugRoute = "/courses/[slug]" | "/products/[slug]"
 
 /** Localized path of a static route in every locale. */

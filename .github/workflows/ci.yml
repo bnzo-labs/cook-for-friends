@@ -452,14 +452,23 @@ jobs:
         run: |
           # W4-01: signed-events mode has no Stripe key. Redirect the app's Stripe SDK to a
           # local fake Stripe wire so the real checkout/webhook/refund code runs.
+          PRELOAD=""
           if [ "$E2E_STRIPE_MODE" = "signed-events" ]; then
             nohup node test/e2e-stripe/fake-stripe-server.mjs > "$RUNNER_TEMP/fake-stripe.log" 2>&1 &
             for i in $(seq 1 20); do
               if curl -fsS -o /dev/null http://127.0.0.1:12112/__e2e/health; then break; fi
               sleep 1
             done
-            export NODE_OPTIONS="--require $PWD/test/e2e-stripe/stripe-redirect.cjs"
+            PRELOAD="--require $PWD/test/e2e-stripe/stripe-redirect.cjs"
           fi
+          # W5-11: in both Stripe modes, point the app's storage (R2) calls at an in-memory fake S3
+          # so the real photo upload code runs. E2E job only; the app code has no test switch.
+          nohup node test/e2e-s3/fake-s3-server.mjs > "$RUNNER_TEMP/fake-s3.log" 2>&1 &
+          for i in $(seq 1 20); do
+            if curl -fsS -o /dev/null http://127.0.0.1:12114/__e2e/health; then break; fi
+            sleep 1
+          done
+          export NODE_OPTIONS="$PRELOAD --require $PWD/test/e2e-s3/s3-redirect.cjs"
           nohup pnpm exec next start -p 3000 > "$RUNNER_TEMP/next-start.log" 2>&1 &
           for i in $(seq 1 60); do
             if curl -fsS -o /dev/null http://localhost:3000/fr; then echo "server up"; exit 0; fi
@@ -491,6 +500,7 @@ jobs:
           W304_SCREENSHOTS: "1"
           W305_SCREENSHOTS: "1"
           W424_SCREENSHOTS: "1"
+          W511_SCREENSHOTS: "1"
           # Native-ESM resolution shims for the Local API seeding done inside specs.
           NODE_OPTIONS: --import ./test/e2e-esm-register.mjs
         run: pnpm exec playwright test
@@ -556,6 +566,15 @@ jobs:
         with:
           name: w4-22-screenshots
           path: apps/web/e2e/__screenshots__/w4-22-*
+          if-no-files-found: ignore
+          retention-days: 14
+
+      - name: Upload W5-11 cake form screenshots
+        if: always() && steps.gate.outputs.enabled == 'true'
+        uses: actions/upload-artifact@v4
+        with:
+          name: w5-11-screenshots
+          path: apps/web/e2e/__screenshots__/w5-11
           if-no-files-found: ignore
           retention-days: 14
 

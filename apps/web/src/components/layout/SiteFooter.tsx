@@ -39,6 +39,14 @@ export async function SiteFooter({ locale }: { locale: string }) {
                   </Link>
                 </li>
               ))}
+              <li>
+                <Link
+                  href="/cakes/quote"
+                  className="rounded-sm text-fg transition-colors duration-(--duration-fast) hover:text-primary"
+                >
+                  {t("footer.cake_quote")}
+                </Link>
+              </li>
             </ul>
           </nav>
           <div>
