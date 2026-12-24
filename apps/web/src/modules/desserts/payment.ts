@@ -1,3 +1,4 @@
+import { readTaxes } from "@/lib/stripe-taxes"
 import { sql } from "@payloadcms/db-postgres/drizzle"
 import type Stripe from "stripe"
 import { getStripeClient } from "@/lib/stripe"
@@ -38,10 +39,33 @@ export function isDessertEvent(event: Stripe.Event) {
   return (event.data.object as { metadata?: Stripe.Metadata }).metadata?.kind === "dessert"
 }
 
+export async function refundOversell(intent: string, total: number): Promise<Stripe.Refund> {
+  const { refunds } = getStripeClient()
+  try {
+    return await refunds.create(
+      { payment_intent: intent, amount: total },
+      { idempotencyKey: "dessert-oversell-" + intent },
+    )
+  } catch (error) {
+    if ((error as { code?: string } | null)?.code !== "charge_already_refunded") throw error
+    // Stripe may have outlived both the rolled-back transaction and the idempotency key.
+    const { data } = await refunds.list({ payment_intent: intent, limit: 100 })
+    const existing = data.find((r) => r.status === "succeeded" || r.status === "pending")
+    if (!existing) throw error
+    return existing
+  }
+}
+
 export async function prepareDessertEvent(event: Stripe.Event) {
   const obj = event.data.object as Stripe.Charge | Stripe.Checkout.Session | Stripe.Invoice
   const id = Number(obj.metadata?.orderId)
   if (!Number.isSafeInteger(id) || id <= 0) throw new Error("Invalid dessert order reference")
+  const session = obj as Stripe.Checkout.Session
+  const taxes =
+    (event.type === "checkout.session.completed" || event.type === "checkout.session.async_payment_succeeded") &&
+    session.payment_status === "paid"
+      ? await readTaxes(session, getStripeClient)
+      : { gst: 0, qst: 0 }
   let refunds: Stripe.Refund[] = []
   if (event.type === "charge.refunded") {
     const charge = obj as Stripe.Charge
@@ -82,27 +106,30 @@ export async function prepareDessertEvent(event: Stripe.Event) {
       if (!added.length && (!full || order.status === "refunded")) return skipped
       return save({ refunds: [...rows, ...added], ...(full && { status: "refunded" }) })
     }
-    const session = obj as Stripe.Checkout.Session
-    if (!order.stripeCheckoutSessionId && order.status === "expired" && session.payment_status !== "paid")
-      return skipped
-    if (order.stripeCheckoutSessionId !== session.id) throw new Error("Dessert session mismatch")
+    if (order.stripeCheckoutSessionId !== session.id) {
+      if (session.payment_status === "paid") throw new Error("Dessert session mismatch")
+      if (order.stripeCheckoutSessionId) return skipped
+    }
     if (event.type === "checkout.session.expired" || event.type === "checkout.session.async_payment_failed") {
       return order.status === "pending" ? save({ status: "expired" }) : skipped
     }
+    if (!order.stripeCheckoutSessionId) return skipped
     const settled =
       session.payment_status === "paid" || (session.payment_status === "no_payment_required" && order.total === 0)
     if (!settled || !["pending", "expired"].includes(order.status)) return skipped
+    const intent = ref(session.payment_intent)
     const amounts = paymentAmounts(order.total, session)
     if (!amounts) {
       console.error("dessert.payment.mismatch", { orderId: id, eventId: event.id })
+      if (intent && !order.stripePaymentIntentId) await save({ stripePaymentIntentId: intent }, "skipped")
       return { ...skipped, note: "amount or currency mismatch" }
     }
-    const { total, tax } = amounts
-    const intent = ref(session.payment_intent)
+    const { total } = amounts
     if (!intent && total > 0) throw new Error("Missing dessert payment intent")
     const payment = {
       total,
-      taxes: tax,
+      taxGst: taxes.gst,
+      taxQst: taxes.qst,
       stripePaymentIntentId: intent,
       stripeInvoiceId: order.stripeInvoiceId ?? ref(session.invoice),
     }
@@ -113,10 +140,8 @@ export async function prepareDessertEvent(event: Stripe.Event) {
       const n = booked[order.method]?.[order.date]?.[order.window.key] ?? 0
       if (settings.ordersPerWindow != null && n >= settings.ordersPerWindow) {
         if (!total) return save({ ...payment, status: "cancelled" })
-        const refund = await getStripeClient().refunds.create(
-          { payment_intent: intent, amount: total },
-          { idempotencyKey: "dessert-oversell-" + intent },
-        )
+        if (!intent) throw new Error("Missing dessert payment intent")
+        const refund = await refundOversell(intent, total)
         if (refund.status === "failed" || refund.status === "canceled") throw new Error("Dessert refund failed")
         return save({ ...payment, status: "refunded", refunds: [refundRow(refund)] }, "refunded")
       }

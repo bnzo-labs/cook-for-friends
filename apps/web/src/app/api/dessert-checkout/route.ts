@@ -1,3 +1,4 @@
+import { errorIdentifiers } from "@/lib/log-error"
 import { createHash } from "node:crypto"
 import { cartCookieHeader, newCartToken, readCartToken } from "@/modules/commerce"
 import { CheckoutError, dessertCheckout } from "@/modules/desserts"
@@ -36,7 +37,7 @@ export async function POST(request: Request) {
   } catch (error) {
     if (error instanceof CheckoutError)
       return jsonResponse(error.status, { ok: false, error: { code: error.code } }, cookie)
-    console.error("dessert.checkout.failed")
+    console.error("dessert.checkout.failed", errorIdentifiers(error))
     return jsonResponse(500, { ok: false, error: { code: "UPSTREAM" } }, cookie)
   }
 }

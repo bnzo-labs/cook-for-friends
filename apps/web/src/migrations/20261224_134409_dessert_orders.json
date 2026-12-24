@@ -10627,8 +10627,14 @@
           "primaryKey": false,
           "notNull": true
         },
-        "taxes": {
-          "name": "taxes",
+        "tax_gst": {
+          "name": "tax_gst",
+          "type": "numeric",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "tax_qst": {
+          "name": "tax_qst",
           "type": "numeric",
           "primaryKey": false,
           "notNull": true

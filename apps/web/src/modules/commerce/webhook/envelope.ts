@@ -1,3 +1,4 @@
+import { errorIdentifiers } from "@/lib/log-error"
 import { isDessertEvent, prepareDessertEvent } from "@/modules/desserts"
 import { sql } from "@payloadcms/db-postgres/drizzle"
 import Stripe from "stripe"
@@ -138,7 +139,10 @@ export async function handleStripeEvent(rawBody: string, signature: string): Pro
   try {
     return { ok: true, data: await processStripeEvent(event) }
   } catch (error) {
-    if (isDessertEvent(event)) throw new Error("Dessert webhook failed for " + event.id)
+    if (isDessertEvent(event)) {
+      logEvent("error", "dessert.webhook.failed", { eventId: event.id, ...errorIdentifiers(error) })
+      throw new Error("Dessert webhook failed for " + event.id)
+    }
     logEvent("error", "webhook.handler.failed", { eventId: event.id, type: event.type, message: error instanceof Error ? error.message : String(error) })
     throw error
   }

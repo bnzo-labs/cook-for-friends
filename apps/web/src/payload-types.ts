@@ -943,7 +943,8 @@ export interface DessertOrder {
   address?: string | null;
   postalCode?: string | null;
   deliveryFee: number;
-  taxes: number;
+  taxGst: number;
+  taxQst: number;
   total: number;
   stripeCheckoutSessionId?: string | null;
   stripePaymentIntentId?: string | null;
@@ -1844,7 +1845,8 @@ export interface DessertOrdersSelect<T extends boolean = true> {
   address?: T;
   postalCode?: T;
   deliveryFee?: T;
-  taxes?: T;
+  taxGst?: T;
+  taxQst?: T;
   total?: T;
   stripeCheckoutSessionId?: T;
   stripePaymentIntentId?: T;

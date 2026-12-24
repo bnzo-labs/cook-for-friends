@@ -1,3 +1,4 @@
+import { readTaxes } from "@/lib/stripe-taxes"
 import type Stripe from "stripe"
 
 import type { Locale } from "@/modules/_shared"
@@ -68,24 +69,6 @@ async function readLine(sessionId: string): Promise<{ quantity: number; line: Co
 }
 
 type CompletedPreparedPaid = Extract<CompletedPrepared, { kind: "paid" }>
-
-/** GST/QST from `total_details.breakdown` (expanded on demand). Tax off → 0. */
-async function readTaxes(session: Stripe.Checkout.Session): Promise<CompletedPreparedPaid["taxes"]> {
-  const total = Number(session.total_details?.amount_tax ?? 0)
-  if (total === 0) return { gst: 0, qst: 0, total: 0 }
-  let breakdown = session.total_details?.breakdown
-  if (!breakdown) {
-    const full = await getStripe().checkout.sessions.retrieve(session.id, { expand: ["total_details.breakdown"] })
-    breakdown = full.total_details?.breakdown
-  }
-  let qst = 0
-  for (const t of breakdown?.taxes ?? []) {
-    const rate = t.rate as Stripe.TaxRate
-    const label = `${rate?.tax_type ?? ""} ${rate?.display_name ?? ""}`.toLowerCase()
-    if (/qst|tvq/.test(label)) qst += Number(t.amount)
-  }
-  return { gst: total - qst, qst, total }
-}
 
 async function readInvoice(session: Stripe.Checkout.Session): Promise<CompletedPreparedPaid["invoice"]> {
   const id = stripeId(session.invoice as string | { id: string } | null)
@@ -193,7 +176,7 @@ export async function prepareCompleted(event: Stripe.Event): Promise<CompletedPr
     getCourseCommerceRecord(meta.courseId),
     meta.sessionId !== null ? getSessionView(meta.sessionId, meta.locale) : Promise.resolve(null),
     getSiteSettings(),
-    readTaxes(session),
+    readTaxes(session, getStripe),
     readInvoice(session),
   ])
   if (!course) {

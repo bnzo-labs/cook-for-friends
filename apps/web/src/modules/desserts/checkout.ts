@@ -1,3 +1,4 @@
+import { errorIdentifiers } from "@/lib/log-error"
 import fr from "@/i18n/messages/fr.json"
 import en from "@/i18n/messages/en.json"
 import { sql } from "@payloadcms/db-postgres/drizzle"
@@ -145,7 +146,8 @@ async function reserve(cart: Cart, cartToken: string) {
         cartToken,
         status: "pending",
         reservedUntil,
-        taxes: 0,
+        taxGst: 0,
+        taxQst: 0,
       },
     })
     await payload.update({
@@ -196,11 +198,11 @@ export function sessionParams(
   }
 }
 
-async function expire(id: string) {
+async function expire(id: string, orderId: number) {
   try {
     await getStripeClient().checkout.sessions.expire(id)
-  } catch {
-    console.warn("dessert.session.expire_failed", { id })
+  } catch (error) {
+    console.warn("dessert.session.expire_failed", { orderId, ...errorIdentifiers(error) })
   }
 }
 
@@ -225,15 +227,19 @@ export async function dessertCheckout(body: unknown, token: string) {
   const { order, settings, expires, previous } = await reserve(parseCart(body), token)
   let session: Stripe.Checkout.Session | undefined
   try {
-    for (const row of previous) if (row.stripe_checkout_session_id) await expire(row.stripe_checkout_session_id)
+    for (const row of previous) if (row.stripe_checkout_session_id) await expire(row.stripe_checkout_session_id, row.id)
     session = await getStripeClient().checkout.sessions.create(sessionParams(order, settings, expires), {
       idempotencyKey: "dessert-checkout-" + order.id,
     })
     if (!session.url || !(await finish(order.id, session.id))) throw new CheckoutError("SESSION_UNAVAILABLE", 502)
     return { checkoutUrl: session.url, reservedUntil: order.reservedUntil }
-  } catch {
-    await finish(order.id)
-    if (session) await expire(session.id)
+  } catch (error) {
+    console.error("dessert.session.failed", { orderId: order.id, ...errorIdentifiers(error) })
+    try {
+      await finish(order.id)
+    } finally {
+      if (session) await expire(session.id, order.id)
+    }
     throw new CheckoutError("SESSION_UNAVAILABLE", 502)
   }
 }
