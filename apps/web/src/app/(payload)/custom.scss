@@ -464,6 +464,46 @@ input[type="checkbox"] {
   .collections__card-list .card:hover {
     transform: none !important;
   }
+
+  /* 100vw includes the scrollbar, so the closed nav made every page scroll sideways. */
+  .nav {
+    max-width: 100% !important;
+  }
+
+  /* Top bar: keep the locale switcher and account visible, shorten page names. */
+  .app-header .localizer-button__label {
+    /* Visually hidden, still read by screen readers. */
+    position: absolute !important;
+    width: 1px !important;
+    height: 1px !important;
+    margin: 0 !important;
+    overflow: hidden !important;
+    clip-path: inset(50%) !important;
+    white-space: nowrap !important;
+  }
+  .app-header__step-nav-wrapper {
+    flex: 1 1 0 !important;
+    min-width: 0 !important;
+  }
+  .app-header__step-nav {
+    min-width: 0 !important;
+    max-width: 100% !important;
+  }
+  .step-nav > a:not(.step-nav__home),
+  .step-nav > .step-nav__last {
+    min-width: 0 !important;
+  }
+  .step-nav > a:not(.step-nav__home) > span,
+  .step-nav > .step-nav__last {
+    overflow: hidden !important;
+    text-overflow: ellipsis !important;
+    white-space: nowrap !important;
+  }
+  .step-nav__home,
+  .app-header__localizer-spacing,
+  .app-header__account {
+    flex-shrink: 0 !important;
+  }
 }
 
 /* ── Reduced motion ────────────────────────────────────────────────── */
