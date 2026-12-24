@@ -9,6 +9,7 @@ import path from "path"
 const ALL_TESTS = ["src/**/*.test.ts", "src/**/*.test.tsx", "test/**/*.test.ts"]
 const BASE_EXCLUDE = ["e2e/**", "node_modules/**"]
 const GLOBAL_WRITERS = [
+  "src/modules/commerce/__tests__/dessert-payments.test.ts",
   "src/modules/desserts/__tests__/integration.test.ts",
   "src/modules/quotes/__tests__/integration.test.ts",
   "src/modules/scheduling/__tests__/cancel.test.ts",

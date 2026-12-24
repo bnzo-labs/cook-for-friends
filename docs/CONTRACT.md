@@ -30,7 +30,7 @@ All app code lives in `apps/web/src/`. A module = one folder in `apps/web/src/mo
 | `scheduling` | `waitlist-entries`, `reminder-deliveries` (CCR-W3-5) | `src/modules/scheduling/**`, `src/app/api/{waitlist,enrollments}/**` | backend-engineer / Sonnet |
 | `learning` | `lesson-progress`, `certificates`, `comments` | `src/modules/learning/**`, `src/app/api/{progress,certificates,comments,materials}/**` (materials route moved from catalog, CCR-W3-6) | backend-engineer / Sonnet |
 | `video` | — | `src/modules/video/**`, `src/app/api/video/**` | backend-engineer / Sonnet |
-| `desserts` | `dessert-flavours`, `desserts`, global `dessert-settings` | `src/modules/desserts/**` | backend-engineer |
+| `desserts` | `dessert-flavours`, `desserts`, `dessert-orders`, global `dessert-settings` | `src/modules/desserts/**`, `src/app/api/dessert-checkout/**` | backend-engineer |
 | `quotes` | `cake-requests`, `cake-request-photos`, global `cake-form-settings` | `src/modules/quotes/**`, `src/app/api/cake-requests/**` | backend-engineer |
 | `notifications` | — | `src/modules/notifications/**` (React Email templates, `.ics`, send) | backend-engineer / Sonnet |
 | `ui` | — | `src/styles/**`, `src/components/ui/**` (shadcn), `src/components/layout/**` | frontend-architect / Sonnet |
@@ -143,12 +143,15 @@ type ApiResponse<T> = { ok: true; data: T } | { ok: false; error: { code: Module
 
 - `dessert-flavours` stores name L and active.
 - `desserts` stores title L, unique slug L, description L, images[] → media, variants[] { flavour → dessert-flavours, size? L, price, active }, allergens? L and status (draft or published). All money fields store CAD cents.
-- `dessert-settings` stores orderingOpen (default false), pickupDays and deliveryDays (Sunday “0” through Saturday “6”), pickupWindows and deliveryWindows (key, label L, start and end in Montréal HH:MM), showHours, deliveryArea (postal prefixes), deliveryFee, pickupAddress L, noticeHours, ordersPerWindow (null means unlimited), minimumOrder, horizonDays, closedDates (YYYY-MM-DD), refundNoticeHours, dessertTaxCategory? and deliveryTaxCategory?.
+- `dessert-settings` stores orderingOpen (default false), notifyEmail (required while open), pickupDays and deliveryDays (Sunday “0” through Saturday “6”), pickupWindows and deliveryWindows (key, label L, start and end in Montréal HH:MM), showHours, deliveryArea (postal prefixes), deliveryFee, pickupAddress L, noticeHours, ordersPerWindow (null means unlimited), minimumOrder, horizonDays, closedDates (YYYY-MM-DD), refundNoticeHours, dessertTaxCategory? and deliveryTaxCategory?.
+
+- `dessert-orders` stores a unique number (CFF-D-000123), cart token digest, contact (name, email, phone), locale, lines (dessertId, variantId, name, flavour, size, quantity, unitPrice), method, date, window (key, label, start, end), pickupAddress or delivery address and postalCode, deliveryFee, taxes, total, reservedUntil, status, Stripe Checkout session, PaymentIntent and invoice IDs, invoice PDF URL and refunds (stripeRefundId, amount, reason, date). Values are snapshots. Pending totals exclude Stripe tax until settlement. Paid, ready, completed and unexpired pending orders count against capacity. Cancelled, refunded and expired orders release it.
 
 ### 3.7 Access control matrix (Payload `access`)
 | Collection | Public | Customer | Staff | Admin |
 |-----------|--------|----------|-------|-------|
 | dessert-flavours, desserts | module only | module only | read | CRUD |
+| dessert-orders | denied | denied | read, paid → ready → completed | same as staff |
 | dessert-settings | module only | module only | read | read, update |
 | cake-requests | form only | form only | read, update status and internal notes | staff + delete |
 | cake-request-photos | — | — | read including file URL | read, delete |
@@ -353,6 +356,10 @@ export function getDesserts(locale: 'fr' | 'en', slug?: string): Promise<PublicD
 // pickupAddress, deliveryFee, minimumOrder, refundNoticeHours, showHours, deliveryArea,
 // pickup and delivery dates with window key and label, plus start and end when showHours.
 export function getDessertSettings(locale: 'fr' | 'en', booked: BookedCounts, now?: Date): Promise<PublicDessertSettings>
+export function getBookedCounts(now?: Date): Promise<BookedCounts>
+export function dessertCheckout(body: unknown, token: string): Promise<{ checkoutUrl: string, reservedUntil: string }> // throws CheckoutError(code, status)
+export function isDessertEvent(event: Stripe.Event): boolean
+export function prepareDessertEvent(event: Stripe.Event): Promise<(scope: TxScope) => Promise<{ outcome: 'applied' | 'skipped' | 'refunded', note?: string }>>
 export function seedDesserts(payload: Payload): Promise<void>
 
 // @/modules/notifications
@@ -412,6 +419,7 @@ export type EmailData = {
 | `POST /api/auth/magic-link/request` | identity | public, rate-limited (5/email/h, 20/IP/h) | `{ email, locale, next? }` → `200 { ok: true }` always |
 | `POST /api/auth/magic-link/verify` | identity | public | `{ token }` → `303` + `Set-Cookie` → `next` |
 | `POST /api/auth/logout` | identity | customer | → `303 /{locale}`; clears cookie and revokes all of the customer's sessions (`sessionVersion + 1`) |
+| `POST /api/dessert-checkout` | desserts | public, Origin check, 10/IP/h, SHA-256 digest of cart cookie | JSON `{ locale, name, email, phone, method, date, windowKey, address?, postalCode?, lines: { dessertId: number, variantId: string, quantity: number }[] }` → `{ ok: true, data: { checkoutUrl, reservedUntil } }`. Up to 30 lines, 1–99 per variant after merging. Delivery requires street address and full Canadian postal code. Errors use `error.code`. 400 VALIDATION, ADDRESS_REQUIRED, INVALID_POSTAL_CODE. 403 ORDERING_CLOSED or forbidden Origin. 409 DESSERT_UNAVAILABLE, VARIANT_UNAVAILABLE, FLAVOUR_UNAVAILABLE, WINDOW_CLOSED, WINDOW_FULL, WINDOW_TOO_EARLY, UNDER_MINIMUM, OUTSIDE_DELIVERY_AREA. 429 RATE_LIMITED. 502 SESSION_UNAVAILABLE. |
 | `POST /api/checkout` | commerce | public (cart token cookie), Origin check, 10/IP/h (`consumeRateLimit` namespace `checkout`) | `{ lines: CartLine[] /* exactly 1 */, locale, email? /* required when quantity > 1 */ }` → `{ checkoutUrl, holdExpiresAt }` \| `400 VALIDATION` (issues with paths e.g. `lines.0.attendees.1.email`) \| `409 SOLD_OUT` (`details: { available }`, informational) \| `429` |
 | `POST /api/checkout/release` | commerce | public (cart token cookie), Origin check | → `200 { released }` (no cookie → `0`); releases the cart's active holds and expires their open Checkout sessions (CCR-W2-4) |
 | `POST /api/stripe/webhook` | commerce | Stripe signature | raw body → `200` (also on duplicate) |
@@ -456,6 +464,10 @@ export type EmailData = {
 
 ## 6. Webhook events (Stripe → `/api/stripe/webhook`)
 
+**Shared routing approved by the project owner on 2026-12-23.** For all six event types below, `metadata.kind === "dessert"` selects the desserts handler before class metadata parsing. Other events retain the existing behavior below. Both handlers use one ledger and transaction. Stripe reads precede the transaction.
+
+Dessert Checkout, PaymentIntent (copied by Stripe to the charge) and invoice metadata carry only kind, orderId and cartToken digest. Checkout reserves for 31 minutes plus five minutes of grace. Completion and delayed success verify the session, CAD and the sold total plus Stripe tax. Late payments take remaining capacity or receive a full refund keyed by PaymentIntent. Expiry and delayed failure release pending orders only. Charge refunds match the payment reference and append new refund IDs, changing status only for full refunds. Invoice finalization records the receipt. Dessert email jobs are deferred.
+
 Processing envelope (applies to every event):
 1. Verify the signature with `STRIPE_WEBHOOK_SECRET` on the **raw** body.
 2. Open a Payload transaction. `INSERT processed-stripe-events(eventId)`. On a unique violation → commit nothing, return `200 { outcome: 'skipped' }`.
@@ -477,7 +489,7 @@ Internal jobs (Payload Jobs Queue, task slugs): `stripe-sync-course`, `stripe-sy
 
 ## 7. DB ownership rules
 
-- Only the owning module writes its collections — through Payload Local API or, in `commerce` only, raw SQL for locks. Other modules call the owner's `index.ts`.
+- Only the owning module writes its collections — through Payload Local API or raw SQL for locks in `commerce` and `desserts`. Both use `src/lib/tx.ts`. Desserts also aggregates booked counts in SQL and serializes reservations by cart and by method, date and window key. Other modules call the owner's `index.ts`.
 - Reading another module's collection via Payload Local API is allowed **only** in server components for display (read-only). Writes are never allowed.
 - Exceptions (CCR-W2-4): commerce reads `sessions.capacity, status, course, starts_at` inside its locked raw-SQL `SELECT … FOR UPDATE` (F3) — all other catalog data via `@/modules/catalog`; commerce reads `customers` name/email/phone/dietaryNotes **read-only** to build attendee rows/CSV.
 - Schema changes = a Payload migration generated by the owning module's agent (`pnpm payload migrate:create <module>-<change>`). Migrations are reviewed by the orchestrator (Opus) before merge.

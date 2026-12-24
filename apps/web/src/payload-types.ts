@@ -94,6 +94,7 @@ export interface Config {
     'cake-requests': CakeRequest;
     'dessert-flavours': DessertFlavour;
     desserts: Dessert;
+    'dessert-orders': DessertOrder;
     'payload-kv': PayloadKv;
     'payload-jobs': PayloadJob;
     'payload-locked-documents': PayloadLockedDocument;
@@ -128,6 +129,7 @@ export interface Config {
     'cake-requests': CakeRequestsSelect<false> | CakeRequestsSelect<true>;
     'dessert-flavours': DessertFlavoursSelect<false> | DessertFlavoursSelect<true>;
     desserts: DessertsSelect<false> | DessertsSelect<true>;
+    'dessert-orders': DessertOrdersSelect<false> | DessertOrdersSelect<true>;
     'payload-kv': PayloadKvSelect<false> | PayloadKvSelect<true>;
     'payload-jobs': PayloadJobsSelect<false> | PayloadJobsSelect<true>;
     'payload-locked-documents': PayloadLockedDocumentsSelect<false> | PayloadLockedDocumentsSelect<true>;
@@ -907,6 +909,60 @@ export interface Dessert {
 }
 /**
  * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "dessert-orders".
+ */
+export interface DessertOrder {
+  id: number;
+  number?: string | null;
+  status: 'pending' | 'paid' | 'ready' | 'completed' | 'cancelled' | 'refunded' | 'expired';
+  cartToken: string;
+  reservedUntil: string;
+  name: string;
+  email: string;
+  phone: string;
+  locale: 'fr' | 'en';
+  lines: {
+    dessertId: number;
+    variantId: string;
+    name: string;
+    flavour: string;
+    size?: string | null;
+    unitPrice: number;
+    quantity: number;
+    id?: string | null;
+  }[];
+  method: 'pickup' | 'delivery';
+  date: string;
+  window: {
+    key: string;
+    label: string;
+    start: string;
+    end: string;
+  };
+  pickupAddress?: string | null;
+  address?: string | null;
+  postalCode?: string | null;
+  deliveryFee: number;
+  taxes: number;
+  total: number;
+  stripeCheckoutSessionId?: string | null;
+  stripePaymentIntentId?: string | null;
+  stripeInvoiceId?: string | null;
+  invoicePdfUrl?: string | null;
+  refunds?:
+    | {
+        stripeRefundId: string;
+        amount: number;
+        reason?: string | null;
+        date: string;
+        id?: string | null;
+      }[]
+    | null;
+  updatedAt: string;
+  createdAt: string;
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
  * via the `definition` "payload-kv".
  */
 export interface PayloadKv {
@@ -1123,6 +1179,10 @@ export interface PayloadLockedDocument {
     | ({
         relationTo: 'comments';
         value: number | Comment;
+      } | null)
+    | ({
+        relationTo: 'dessert-orders';
+        value: number | DessertOrder;
       } | null);
   globalSlug?: string | null;
   user:
@@ -1747,6 +1807,63 @@ export interface DessertsSelect<T extends boolean = true> {
 }
 /**
  * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "dessert-orders_select".
+ */
+export interface DessertOrdersSelect<T extends boolean = true> {
+  number?: T;
+  status?: T;
+  cartToken?: T;
+  reservedUntil?: T;
+  name?: T;
+  email?: T;
+  phone?: T;
+  locale?: T;
+  lines?:
+    | T
+    | {
+        dessertId?: T;
+        variantId?: T;
+        name?: T;
+        flavour?: T;
+        size?: T;
+        unitPrice?: T;
+        quantity?: T;
+        id?: T;
+      };
+  method?: T;
+  date?: T;
+  window?:
+    | T
+    | {
+        key?: T;
+        label?: T;
+        start?: T;
+        end?: T;
+      };
+  pickupAddress?: T;
+  address?: T;
+  postalCode?: T;
+  deliveryFee?: T;
+  taxes?: T;
+  total?: T;
+  stripeCheckoutSessionId?: T;
+  stripePaymentIntentId?: T;
+  stripeInvoiceId?: T;
+  invoicePdfUrl?: T;
+  refunds?:
+    | T
+    | {
+        stripeRefundId?: T;
+        amount?: T;
+        reason?: T;
+        date?: T;
+        id?: T;
+      };
+  updatedAt?: T;
+  createdAt?: T;
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
  * via the `definition` "payload-kv_select".
  */
 export interface PayloadKvSelect<T extends boolean = true> {
@@ -1910,6 +2027,7 @@ export interface CakeFormSetting {
  */
 export interface DessertSetting {
   id: number;
+  notifyEmail?: string | null;
   /**
    * Enable after reviewing settings.
    */
@@ -1922,9 +2040,21 @@ export interface DessertSetting {
    * Use Montréal time, HH:MM, without overlaps.
    */
   deliveryWindows: {
+    /**
+     * Choose a unique key. Keep it unchanged after the first order.
+     */
     key: string;
+    /**
+     * Name customers will see, such as Morning.
+     */
     label: string;
+    /**
+     * Start time, for example 09:00.
+     */
     start: string;
+    /**
+     * End time, for example 17:00.
+     */
     end: string;
     id?: string | null;
   }[];
@@ -1949,9 +2079,21 @@ export interface DessertSetting {
    * Use Montréal time, HH:MM, without overlaps.
    */
   pickupWindows: {
+    /**
+     * Choose a unique key. Keep it unchanged after the first order.
+     */
     key: string;
+    /**
+     * Name customers will see, such as Morning.
+     */
     label: string;
+    /**
+     * Start time, for example 09:00.
+     */
     start: string;
+    /**
+     * End time, for example 17:00.
+     */
     end: string;
     id?: string | null;
   }[];
@@ -2062,6 +2204,7 @@ export interface CakeFormSettingsSelect<T extends boolean = true> {
  * via the `definition` "dessert-settings_select".
  */
 export interface DessertSettingsSelect<T extends boolean = true> {
+  notifyEmail?: T;
   orderingOpen?: T;
   deliveryDays?: T;
   deliveryWindows?:

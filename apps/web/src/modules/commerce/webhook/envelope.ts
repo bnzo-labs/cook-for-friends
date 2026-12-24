@@ -1,3 +1,4 @@
+import { isDessertEvent, prepareDessertEvent } from "@/modules/desserts"
 import { sql } from "@payloadcms/db-postgres/drizzle"
 import Stripe from "stripe"
 
@@ -12,7 +13,7 @@ import { chargeRefundedHandler } from "./handlers/charge-refunded"
 import { applyCompleted } from "./handlers/completed-apply"
 import { prepareCompleted } from "./handlers/completed-prepare"
 import { invoiceFinalizedHandler } from "./handlers/invoice-finalized"
-import { logEvent, type ApplyResult, type EventHandler, type Outcome } from "./shared"
+import { logEvent, type ApplyResult, type ApplyScope, type EventHandler, type Outcome } from "./shared"
 
 /** Missing `STRIPE_WEBHOOK_SECRET`: fail closed (route → 500 + error log). */
 export class WebhookConfigError extends Error {
@@ -91,15 +92,22 @@ async function runAfterCommit(r: ApplyResult): Promise<void> {
   if (r.after?.queuedEmails) await scheduleJobsRun()
 }
 
+async function prepareHandler(handler: EventHandler<unknown> | undefined, event: Stripe.Event) {
+  if (!handler) return async (): Promise<ApplyResult> => ({ outcome: "skipped", note: "unhandled event type" })
+  if (isDessertEvent(event)) return prepareDessertEvent(event)
+  const prepared = await handler.prepare(event)
+  return (scope: ApplyScope) => handler.apply(prepared, scope, event)
+}
+
 /** CONTRACT §6 envelope for an already verified event. */
 export async function processStripeEvent(event: Stripe.Event): Promise<{ outcome: Outcome }> {
   if (await alreadyProcessed(event.id)) return { outcome: "skipped" }
   const handler = HANDLERS[event.type]
-  const prepared = handler ? await handler.prepare(event) : null
+  const apply = await prepareHandler(handler, event)
 
   const result = await withTransaction(async (scope) => {
     if (!(await claimEvent(scope.db, event))) return null
-    const r: ApplyResult = handler ? await handler.apply(prepared, scope, event) : { outcome: "skipped", note: "unhandled event type" }
+    const r = await apply(scope)
     fault?.(event)
     await recordOutcome(scope.db, event.id, r)
     return r
@@ -130,6 +138,7 @@ export async function handleStripeEvent(rawBody: string, signature: string): Pro
   try {
     return { ok: true, data: await processStripeEvent(event) }
   } catch (error) {
+    if (isDessertEvent(event)) throw new Error("Dessert webhook failed for " + event.id)
     logEvent("error", "webhook.handler.failed", { eventId: event.id, type: event.type, message: error instanceof Error ? error.message : String(error) })
     throw error
   }
