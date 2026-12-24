@@ -170,6 +170,7 @@ function SessionRow({
 
   return (
     <div
+      className="cff-session-row"
       style={{
         display: "flex",
         justifyContent: "space-between",
@@ -512,7 +513,16 @@ export async function OwnerDashboard(props: DashboardProps) {
         }
         @media (max-width: 768px) {
           .cff-main-grid {
-            grid-template-columns: 1fr;
+            grid-template-columns: minmax(0, 1fr);
+          }
+        }
+        /* Phones: course title on its own line, date and seats below */
+        @media (max-width: 480px) {
+          .cff-session-row {
+            flex-wrap: wrap;
+          }
+          .cff-session-row > :first-child {
+            flex-basis: 100% !important;
           }
         }
         /* Responsive KPI grid */
