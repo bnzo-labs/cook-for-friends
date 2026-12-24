@@ -468,6 +468,8 @@ input[type="checkbox"] {
   /* Participants table: scroll in its own box so attendance and actions stay reachable.
      The row menu opens in the row, because the box would cut off a floating one. */
   .cff-attendees-scroll {
+    /* Contains the absolutely positioned screen reader label in the last column. */
+    position: relative;
     overflow-x: auto;
   }
   .cff-row-menu {
