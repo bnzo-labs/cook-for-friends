@@ -63,6 +63,8 @@ type DollarsFieldOpts = {
   cents: string
   label: { fr: string; en: string; es?: string }
   required?: boolean
+  /** Cents default to show while the document has never been saved (Payload fills the cents default after this hook runs). */
+  defaultCents?: number
   description?: { fr: string; en: string; es?: string }
   /** Show (and read) the mirror only when this holds for the sibling data. */
   when?: (sibling: Row) => boolean
@@ -85,9 +87,9 @@ export function dollarsField(o: DollarsFieldOpts): TextField {
     },
     hooks: {
       afterRead: [
-        ({ siblingData }: { siblingData: Row }) => {
+        ({ siblingData, data }: { siblingData: Row; data?: Row }) => {
           if (when && !when(siblingData ?? {})) return null
-          const v = siblingData?.[o.cents]
+          const v = siblingData?.[o.cents] ?? (data?.id ? undefined : o.defaultCents)
           return typeof v === "number" && Number.isFinite(v) ? String(v / 100) : null
         },
       ],

@@ -30,6 +30,7 @@ All app code lives in `apps/web/src/`. A module = one folder in `apps/web/src/mo
 | `scheduling` | `waitlist-entries`, `reminder-deliveries` (CCR-W3-5) | `src/modules/scheduling/**`, `src/app/api/{waitlist,enrollments}/**` | backend-engineer / Sonnet |
 | `learning` | `lesson-progress`, `certificates`, `comments` | `src/modules/learning/**`, `src/app/api/{progress,certificates,comments,materials}/**` (materials route moved from catalog, CCR-W3-6) | backend-engineer / Sonnet |
 | `video` | — | `src/modules/video/**`, `src/app/api/video/**` | backend-engineer / Sonnet |
+| `desserts` | `dessert-flavours`, `desserts`, global `dessert-settings` | `src/modules/desserts/**` | backend-engineer |
 | `quotes` | `cake-requests`, `cake-request-photos`, global `cake-form-settings` | `src/modules/quotes/**`, `src/app/api/cake-requests/**` | backend-engineer |
 | `notifications` | — | `src/modules/notifications/**` (React Email templates, `.ics`, send) | backend-engineer / Sonnet |
 | `ui` | — | `src/styles/**`, `src/components/ui/**` (shadcn), `src/components/layout/**` | frontend-architect / Sonnet |
@@ -138,9 +139,17 @@ type ApiResponse<T> = { ok: true; data: T } | { ok: false; error: { code: Module
 - `cake-request-photos` holds private uploads under the matching R2 prefix. JPEG, PNG and WebP inputs are re-encoded as WebP without metadata.
 - `cake-form-settings` defaults to disabled. Fields are enabled, notifyEmail? (falls back to site contactEmail), eventTypes[] { key, label L }, minNoticeDays (7), maxPhotos (3, cap 5), intro L and confirmationText L.
 
+### 3.6b desserts
+
+- `dessert-flavours` stores name L and active.
+- `desserts` stores title L, unique slug L, description L, images[] → media, variants[] { flavour → dessert-flavours, size? L, price, active }, allergens? L and status (draft or published). All money fields store CAD cents.
+- `dessert-settings` stores orderingOpen (default false), pickupDays and deliveryDays (Sunday “0” through Saturday “6”), pickupWindows and deliveryWindows (key, label L, start and end in Montréal HH:MM), showHours, deliveryArea (postal prefixes), deliveryFee, pickupAddress L, noticeHours, ordersPerWindow (null means unlimited), minimumOrder, horizonDays, closedDates (YYYY-MM-DD), refundNoticeHours, dessertTaxCategory? and deliveryTaxCategory?.
+
 ### 3.7 Access control matrix (Payload `access`)
 | Collection | Public | Customer | Staff | Admin |
 |-----------|--------|----------|-------|-------|
+| dessert-flavours, desserts | module only | module only | read | CRUD |
+| dessert-settings | module only | module only | read | read, update |
 | cake-requests | form only | form only | read, update status and internal notes | staff + delete |
 | cake-request-photos | — | — | read including file URL | read, delete |
 | cake-form-settings | — | — | read | read, update |
@@ -328,6 +337,23 @@ export function getCakeFormView(locale: 'fr' | 'en'): Promise<
 export function handleCakeRequest(request: Request): Promise<Response>
 export function seedCakeForm(payload: Payload): Promise<void>
 export const photoPrefix: string
+
+// @/modules/desserts
+export const dessertsCollections: CollectionConfig[]
+export const dessertsGlobals: GlobalConfig[]
+export type BookedCounts = Partial<Record<'pickup' | 'delivery', Record<string, Record<string, number>>>> // method → local date → key
+// Returns pickup and delivery arrays of { date, windows } through today + horizonDays inclusive.
+// Notice uses elapsed hours to the first occurrence of a start. Nonexistent endpoints are skipped.
+export function availableDates(settings: Schedule, booked: BookedCounts, now: Date): Availability
+export function inDeliveryArea(postalCode: string, area?: string[] | null): boolean
+// Published only. Each result has id, slug, title, description, allergens, images (url, alt)
+// and active variants (id, flavour { id, name }, size, price) with active flavours.
+export function getDesserts(locale: 'fr' | 'en', slug?: string): Promise<PublicDessert[]>
+// orderingOpen and earliest { pickup, delivery } (YYYY-MM-DD or null). When open, also
+// pickupAddress, deliveryFee, minimumOrder, refundNoticeHours, showHours, deliveryArea,
+// pickup and delivery dates with window key and label, plus start and end when showHours.
+export function getDessertSettings(locale: 'fr' | 'en', booked: BookedCounts, now?: Date): Promise<PublicDessertSettings>
+export function seedDesserts(payload: Payload): Promise<void>
 
 // @/modules/notifications
 export type EmailTemplate =

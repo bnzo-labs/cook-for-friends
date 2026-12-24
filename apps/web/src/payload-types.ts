@@ -92,6 +92,8 @@ export interface Config {
     comments: Comment;
     'cake-request-photos': CakeRequestPhoto;
     'cake-requests': CakeRequest;
+    'dessert-flavours': DessertFlavour;
+    desserts: Dessert;
     'payload-kv': PayloadKv;
     'payload-jobs': PayloadJob;
     'payload-locked-documents': PayloadLockedDocument;
@@ -124,6 +126,8 @@ export interface Config {
     comments: CommentsSelect<false> | CommentsSelect<true>;
     'cake-request-photos': CakeRequestPhotosSelect<false> | CakeRequestPhotosSelect<true>;
     'cake-requests': CakeRequestsSelect<false> | CakeRequestsSelect<true>;
+    'dessert-flavours': DessertFlavoursSelect<false> | DessertFlavoursSelect<true>;
+    desserts: DessertsSelect<false> | DessertsSelect<true>;
     'payload-kv': PayloadKvSelect<false> | PayloadKvSelect<true>;
     'payload-jobs': PayloadJobsSelect<false> | PayloadJobsSelect<true>;
     'payload-locked-documents': PayloadLockedDocumentsSelect<false> | PayloadLockedDocumentsSelect<true>;
@@ -138,11 +142,13 @@ export interface Config {
     'site-settings': SiteSetting;
     'cancellation-policy': CancellationPolicy;
     'cake-form-settings': CakeFormSetting;
+    'dessert-settings': DessertSetting;
   };
   globalsSelect: {
     'site-settings': SiteSettingsSelect<false> | SiteSettingsSelect<true>;
     'cancellation-policy': CancellationPolicySelect<false> | CancellationPolicySelect<true>;
     'cake-form-settings': CakeFormSettingsSelect<false> | CakeFormSettingsSelect<true>;
+    'dessert-settings': DessertSettingsSelect<false> | DessertSettingsSelect<true>;
   };
   locale: 'fr' | 'en';
   widgets: {
@@ -859,6 +865,43 @@ export interface CakeRequest {
   internalNotes?: string | null;
   ownerSent?: boolean | null;
   customerSent?: boolean | null;
+  updatedAt: string;
+  createdAt: string;
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "dessert-flavours".
+ */
+export interface DessertFlavour {
+  id: number;
+  name: string;
+  active?: boolean | null;
+  updatedAt: string;
+  createdAt: string;
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "desserts".
+ */
+export interface Dessert {
+  id: number;
+  title: string;
+  slug: string;
+  description: string;
+  images?: (number | Media)[] | null;
+  variants: {
+    flavour: number | DessertFlavour;
+    size?: string | null;
+    /**
+     * Price in dollars.
+     */
+    priceDollars?: string | null;
+    price: number;
+    active?: boolean | null;
+    id?: string | null;
+  }[];
+  allergens?: string | null;
+  status: 'draft' | 'published';
   updatedAt: string;
   createdAt: string;
 }
@@ -1670,6 +1713,40 @@ export interface CakeRequestsSelect<T extends boolean = true> {
 }
 /**
  * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "dessert-flavours_select".
+ */
+export interface DessertFlavoursSelect<T extends boolean = true> {
+  name?: T;
+  active?: T;
+  updatedAt?: T;
+  createdAt?: T;
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "desserts_select".
+ */
+export interface DessertsSelect<T extends boolean = true> {
+  title?: T;
+  slug?: T;
+  description?: T;
+  images?: T;
+  variants?:
+    | T
+    | {
+        flavour?: T;
+        size?: T;
+        priceDollars?: T;
+        price?: T;
+        active?: T;
+        id?: T;
+      };
+  allergens?: T;
+  status?: T;
+  updatedAt?: T;
+  createdAt?: T;
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
  * via the `definition` "payload-kv_select".
  */
 export interface PayloadKvSelect<T extends boolean = true> {
@@ -1786,17 +1863,135 @@ export interface CancellationPolicy {
  */
 export interface CakeFormSetting {
   id: number;
+  /**
+   * When off, the form is closed to customers.
+   */
   enabled?: boolean | null;
+  /**
+   * Leave blank to use the site contact email.
+   */
   notifyEmail?: string | null;
+  /**
+   * Add the choices customers can select.
+   */
   eventTypes: {
+    /**
+     * Keep this key unique and stable. The key “other” asks customers for details.
+     */
     key: string;
+    /**
+     * Name shown in the customer’s language.
+     */
     label: string;
     id?: string | null;
   }[];
+  /**
+   * Days required before the event, using Montréal time.
+   */
   minNoticeDays: number;
+  /**
+   * Allow 0 to 5 photos per request. Zero disables photos.
+   */
   maxPhotos: number;
+  /**
+   * Text above the form.
+   */
   intro?: string | null;
+  /**
+   * Message shown after submission and sent by email.
+   */
   confirmationText: string;
+  updatedAt?: string | null;
+  createdAt?: string | null;
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "dessert-settings".
+ */
+export interface DessertSetting {
+  id: number;
+  /**
+   * Enable after reviewing settings.
+   */
+  orderingOpen?: boolean | null;
+  /**
+   * Choose the days offered each week.
+   */
+  deliveryDays?: ('0' | '1' | '2' | '3' | '4' | '5' | '6')[] | null;
+  /**
+   * Use Montréal time, HH:MM, without overlaps.
+   */
+  deliveryWindows: {
+    key: string;
+    label: string;
+    start: string;
+    end: string;
+    id?: string | null;
+  }[];
+  /**
+   * Show times alongside window names.
+   */
+  showHours?: boolean | null;
+  /**
+   * Add each accepted postal prefix.
+   */
+  deliveryArea?: string[] | null;
+  /**
+   * Dollars per delivery.
+   */
+  deliveryFeeDollars?: string | null;
+  deliveryFee: number;
+  /**
+   * Choose the days offered each week.
+   */
+  pickupDays?: ('0' | '1' | '2' | '3' | '4' | '5' | '6')[] | null;
+  /**
+   * Use Montréal time, HH:MM, without overlaps.
+   */
+  pickupWindows: {
+    key: string;
+    label: string;
+    start: string;
+    end: string;
+    id?: string | null;
+  }[];
+  /**
+   * Where customers collect orders.
+   */
+  pickupAddress: string;
+  /**
+   * Hours before the window starts.
+   */
+  noticeHours: number;
+  /**
+   * Leave blank for no limit.
+   */
+  ordersPerWindow?: number | null;
+  /**
+   * Dollars before fees.
+   */
+  minimumOrderDollars?: string | null;
+  minimumOrder: number;
+  /**
+   * Days from today, including the final day.
+   */
+  horizonDays: number;
+  /**
+   * Dates without service, YYYY-MM-DD.
+   */
+  closedDates?: string[] | null;
+  /**
+   * Hours required for a full refund, otherwise none.
+   */
+  refundNoticeHours: number;
+  /**
+   * Leave blank until confirmed.
+   */
+  dessertTaxCategory?: string | null;
+  /**
+   * Leave blank until confirmed.
+   */
+  deliveryTaxCategory?: string | null;
   updatedAt?: string | null;
   createdAt?: string | null;
 }
@@ -1858,6 +2053,50 @@ export interface CakeFormSettingsSelect<T extends boolean = true> {
   maxPhotos?: T;
   intro?: T;
   confirmationText?: T;
+  updatedAt?: T;
+  createdAt?: T;
+  globalType?: T;
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "dessert-settings_select".
+ */
+export interface DessertSettingsSelect<T extends boolean = true> {
+  orderingOpen?: T;
+  deliveryDays?: T;
+  deliveryWindows?:
+    | T
+    | {
+        key?: T;
+        label?: T;
+        start?: T;
+        end?: T;
+        id?: T;
+      };
+  showHours?: T;
+  deliveryArea?: T;
+  deliveryFeeDollars?: T;
+  deliveryFee?: T;
+  pickupDays?: T;
+  pickupWindows?:
+    | T
+    | {
+        key?: T;
+        label?: T;
+        start?: T;
+        end?: T;
+        id?: T;
+      };
+  pickupAddress?: T;
+  noticeHours?: T;
+  ordersPerWindow?: T;
+  minimumOrderDollars?: T;
+  minimumOrder?: T;
+  horizonDays?: T;
+  closedDates?: T;
+  refundNoticeHours?: T;
+  dessertTaxCategory?: T;
+  deliveryTaxCategory?: T;
   updatedAt?: T;
   createdAt?: T;
   globalType?: T;
