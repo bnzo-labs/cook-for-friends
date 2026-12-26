@@ -10,7 +10,7 @@ import React from "react"
 import { render, toPlainText } from "@react-email/components"
 import type { Locale } from "@/modules/_shared"
 import type { EmailData } from "../types"
-import { EmailLayout, Heading, BodyText, Muted, brandColors } from "./shared"
+import { EmailLayout, Heading, BodyText, Muted, brandColors, CONTACT_EMAIL } from "./shared"
 
 import frMsg from "@/i18n/messages/fr.json"
 import enMsg from "@/i18n/messages/en.json"
@@ -87,7 +87,7 @@ function OversellRefundEmail({ locale, data }: Props) {
       <Hr style={{ borderColor: brandColors.border, margin: "16px 0" }} />
 
       {!free && <Muted>{m.timeline}</Muted>}
-      <Muted>{t(m.contact, { email: "support@cookforfriends.ca" })}</Muted>
+      <Muted>{t(m.contact, { email: CONTACT_EMAIL })}</Muted>
     </EmailLayout>
   )
 }
