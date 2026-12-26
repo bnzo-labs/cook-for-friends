@@ -426,7 +426,8 @@ for (const locale of ["fr", "en"] as const) {
         // Pressing it sends nothing and moves focus to the minimum message.
         let sent = 0
         page.on("request", (r) => r.url().includes("/api/dessert-checkout") && sent++)
-        await page.locator("[data-co-submit]").click()
+        // `force`: Playwright waits for ever on an aria-disabled button, although a customer can press it.
+        await page.locator("[data-co-submit]").click({ force: true })
         await expect(page.locator("[data-co-minimum]")).toBeFocused()
         expect(sent).toBe(0)
         await expect(page.getByRole("radio", { name: m.co_method_delivery })).toBeDisabled()
@@ -465,7 +466,7 @@ async function makeOrder(over: Record<string, unknown>, cartToken: string) {
   const doc = await payload.create({
     collection: "dessert-orders",
     data: {
-      number: "CFF-D-" + uid().slice(0, 6), cartToken: digest(cartToken), stripeCheckoutSessionId: session,
+      number: "CFF-D-" + uid().slice(-6), cartToken: digest(cartToken), stripeCheckoutSessionId: session,
       status: "paid", reservedUntil: new Date(Date.now() + 1800000).toISOString(), name: "Test Buyer", email, phone: "5145550100",
       locale: "en", method: "pickup", date: "2099-01-04", window: { key: "pickup", label: "Pickup", start: "10:00", end: "17:00" },
       pickupAddress: "1 Test Street",
