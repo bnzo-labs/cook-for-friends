@@ -39,25 +39,27 @@ test("visitor and signed-in customer cannot read prep or order data", async ({ p
   test.setTimeout(90000)
   const payload = await getTestPayload()
   const order = await seedOrder(payload, "2042-05-20")
-  async function refused() {
+  async function refused(who: "visitor" | "customer") {
     const path = prep + "?date=" + order.date
     const response = await page.request.get(path, { maxRedirects: 0 })
     const body = await response.text()
     expect(body).not.toContain(order.number)
     expect(body).not.toContain(order.phone)
     await page.goto(path)
-    await page.waitForURL(/\/admin\/login/)
+    // A visitor is sent to the login page. A signed-in customer gets the admin's "Unauthorized" page.
+    if (who === "visitor") await page.waitForURL(/\/admin\/login/)
+    else await expect(page.locator('a[href="/admin/logout"]')).toBeVisible()
     await expect(page.locator(".dessert-prep")).toHaveCount(0)
     expect([401, 403]).toContain((await page.request.get(api)).status())
   }
   const customer = await makeNamedCustomer(payload, { locale: "en" })
   try {
-    await refused()
+    await refused("visitor")
     const token = await mintLoginToken(payload, customer.id)
     await page.goto("/en/auth/verify?token=" + token)
     await page.locator("[data-verify-submit]").click()
     await page.waitForURL(url => url.pathname.startsWith("/en/account"))
-    await refused()
+    await refused("customer")
   } finally {
     await payload.delete({ collection: "dessert-orders", id: order.id })
     await payload.delete({ collection: "customers", id: customer.id })
