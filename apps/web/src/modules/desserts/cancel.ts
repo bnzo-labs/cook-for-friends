@@ -3,6 +3,7 @@
 import { sql } from "@payloadcms/db-postgres/drizzle"
 import { headers } from "next/headers"
 import { z } from "zod"
+import { errorIdentifiers } from "@/lib/log-error"
 import { getPayload } from "@/lib/payload"
 import { getStripeClient } from "@/lib/stripe"
 import { withTransaction, type TxScope } from "@/lib/tx"
@@ -21,7 +22,9 @@ async function refundBalance(intent: string, total: number) {
   // Reconcile Dashboard partials and a previous call whose local commit failed.
   const rows = []
   let balance = total
+  let refundCount = 0
   for await (const r of refunds.list({ payment_intent: intent, limit: 100 })) {
+    refundCount++
     if (r.status === "failed" || r.status === "canceled") continue
     if (r.status !== "pending" && r.status !== "succeeded") throw new Error("Refund needs review")
     balance -= r.amount
@@ -30,7 +33,7 @@ async function refundBalance(intent: string, total: number) {
   if (balance > 0) {
     const refund = await refunds.create(
       { payment_intent: intent, amount: balance },
-      { idempotencyKey: "dessert-cancel-" + intent },
+      { idempotencyKey: `dessert-cancel-${intent}-${balance}-${refundCount}` },
     )
     if (refund.status !== "pending" && refund.status !== "succeeded") throw new Error("Refund failed")
     rows.push(refund)
@@ -74,7 +77,8 @@ export async function cancelDessertOrder(input: unknown) {
       await notifyRefund(scope.tx, order, "cancelled")
       return "done"
     })
-  } catch {
+  } catch (error) {
+    console.error("dessert.cancel.failed", { orderId: id, ...errorIdentifiers(error) })
     return "retry"
   }
 }

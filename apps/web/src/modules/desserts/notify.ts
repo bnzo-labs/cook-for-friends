@@ -22,7 +22,7 @@ export async function notifyPaid(tx: TxContext, order: DessertOrder) {
   if (notifyEmail) {
     await enqueueEmail({
       template: "dessert-order", locale, tx, to: notifyEmail,
-      data: { ...data, kind: "owner", contact: [order.name, order.phone, order.email].join(" · ") },
+      data: { ...data, kind: "owner", orderId: id, contact: [order.name, order.phone, order.email].join("\n") },
       idempotencyKey: "dessert-owner-" + id,
     })
   } else {

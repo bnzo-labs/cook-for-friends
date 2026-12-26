@@ -67,6 +67,7 @@ export type EmailData = {
         deliveryFee: number
         taxGst: number
         taxQst: number
+        orderId?: number
         contact?: string
       }
   )

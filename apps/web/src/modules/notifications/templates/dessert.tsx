@@ -1,3 +1,4 @@
+import { EmailLayout, Heading, BodyText, Muted } from "./shared"
 import React from "react"
 import { render, toPlainText } from "@react-email/components"
 import fr from "@/i18n/messages/fr.json"
@@ -14,27 +15,66 @@ export async function renderDessert(locale: Locale, d: EmailData["dessert-order"
   const money = (amount: number) => format.format(amount / 100)
   const title = owner ? "Nuevo pedido de postres" : d.kind === "paid" ? copy.paid : copy.cancelled
   const subject = title + " · " + d.number
-  const html = await render(
-    <html lang={lang}>
-      <body>
-        <h1>{subject}</h1>
-        {"lines" in d ? (
-          <>
-            {owner && <p>{d.contact}</p>}
-            <p>{labels[d.method]} · {d.date} · {d.window}<br />{d.address}</p>
-            <ul>
-              {d.lines.map((line, index) => (
-                <li key={index}>{line.quantity} × {[line.name, line.flavour, line.size].filter(Boolean).join(" · ")} — {money(line.quantity * line.unitPrice)}</li>
-              ))}
-            </ul>
-            <p>{labels.fee} {money(d.deliveryFee)}<br />{labels.gst} {money(d.taxGst)}<br />{labels.qst} {money(d.taxQst)}</p>
-          </>
-        ) : (
-          <p>{d.kind === "oversell" && copy.full} {d.total > 0 && copy.refund}</p>
-        )}
-        <p><strong>Total {money(d.total)}</strong></p>
-      </body>
-    </html>,
-  )
+  const { contact, footer } = { fr, en }[locale].notifications.oversellRefund
+  let details: React.ReactNode
+  if ("lines" in d) {
+    const date = new Intl.DateTimeFormat(lang === "es" ? "es" : locale + "-CA", {
+      dateStyle: "long",
+      timeZone: "UTC",
+    }).format(new Date(d.date.slice(0, 10) + "T00:00:00Z"))
+    details = (
+      <>
+        <BodyText>
+          {labels[d.method]} · {date}{owner && !d.orderId && ` (${d.date})`} · {d.window}
+          <br />{d.address}
+        </BodyText>
+        <ul>
+          {d.lines.map((line, index) => (
+            <li key={index}>
+              {line.quantity} × {[line.name, line.flavour, line.size].filter(Boolean).join(" · ")}
+              {" — "}{money(line.quantity * line.unitPrice)}
+            </li>
+          ))}
+        </ul>
+        <BodyText>
+          {labels.fee} {money(d.deliveryFee)}<br />
+          {labels.gst} {money(d.taxGst)}<br />
+          {labels.qst} {money(d.taxQst)}
+        </BodyText>
+      </>
+    )
+  } else {
+    details = <BodyText>{d.kind === "oversell" && copy.full} {d.total > 0 && copy.refund}</BodyText>
+  }
+  const total = <BodyText><strong>Total {money(d.total)}</strong></BodyText>
+  let email
+  if (d.kind === "owner") {
+    let adminUrl
+    if (d.orderId) {
+      const { clientEnv } = await import("@/lib/env")
+      adminUrl = new URL("/admin/collections/dessert-orders/" + d.orderId, clientEnv.NEXT_PUBLIC_SITE_URL).href
+    }
+    email = (
+      <html lang="es">
+        <body>
+          <h1>{subject}</h1>
+          {d.contact?.split("\n").map((value, i) => <p key={i}>{value}</p>)}
+          {details}
+          {total}
+          {adminUrl && <a href={adminUrl}>Ver pedido</a>}
+        </body>
+      </html>
+    )
+  } else {
+    email = (
+      <EmailLayout locale={locale} preview={subject} footer={footer}>
+        <Heading>{subject}</Heading>
+        {details}
+        {total}
+        <Muted>{contact.replace("{email}", "support@cookforfriends.ca")}</Muted>
+      </EmailLayout>
+    )
+  }
+  const html = await render(email)
   return { html, subject, text: toPlainText(html) }
 }

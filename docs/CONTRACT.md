@@ -148,6 +148,7 @@ type ApiResponse<T> = { ok: true; data: T } | { ok: false; error: { code: Module
 - `dessert-orders` stores a unique number (CFF-D-000123), cart token digest, contact (name, email, phone), locale, lines (dessertId, variantId, name, flavour, size, quantity, unitPrice), method, date, window (key, label, start, end), pickupAddress or delivery address and postalCode, deliveryFee, taxGst, taxQst, total, reservedUntil, status, Stripe Checkout session, PaymentIntent and invoice IDs, invoice PDF URL and refunds (stripeRefundId, amount, reason, date). Values are snapshots. Pending totals exclude Stripe tax until settlement. Paid, ready, completed and unexpired pending orders count against capacity. Cancelled, refunded and expired orders release it.
 
 - The admin-only UI field `staffRefund` calls `cancelDessertOrder(id)` after confirmation. Staff and admins may cancel paid or ready orders regardless of notice hours. The action commits cancellation first, then locks the order, reconciles Stripe refunds and refunds the outstanding balance with a stable PaymentIntent key. A cancelled order with a positive total supports retry. Results are `done`, `invalid`, `forbidden` or `retry`.
+- The Stripe key combines the PaymentIntent, remaining cents and count of all listed refunds, including failed and cancelled attempts. Retry errors log the order ID and error identifiers only.
 
 ### 3.7 Access control matrix (Payload `access`)
 | Collection | Public | Customer | Staff | Admin |
@@ -373,6 +374,7 @@ export type EmailTemplate =
   | 'dessert-order'
 // dessert-order has number and total. Paid and owner messages include lines, method, date,
 // window, address, delivery fee and both taxes. Owner copy is Spanish and includes contact.
+// Dates use UTC and the reader’s language. New owner jobs include orderId for the admin link.
 // Oversell and cancellation notices use the customer locale.
 // cake-request-owner receives the submitted fields and adminUrl. Spanish, photos attached, replyTo = customer.
 // The job formats the calendar date in Spanish and uses Spanish names for active default keys,
