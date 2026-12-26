@@ -56,7 +56,9 @@ export default async function DessertsPage({ params }: { params: Promise<{ local
           <ul className="grid grid-cols-1 gap-6 sm:grid-cols-2 lg:grid-cols-3" aria-label={t("heading")}>
             {desserts.map((dessert, index) => {
               const image = dessert.images[0]
-              const from = Math.min(...dessert.variants.map((v) => v.price))
+              const prices = dessert.variants.map((v) => v.price)
+              const from = formatMoney(Math.min(...prices), locale)
+              const single = new Set(prices).size === 1
               return (
                 <li key={dessert.id}>
                   <Link
@@ -89,7 +91,7 @@ export default async function DessertsPage({ params }: { params: Promise<{ local
                         <p className="line-clamp-3 text-fg-muted">{dessert.description}</p>
                       ) : null}
                       <p className="mt-auto pt-2 font-semibold text-fg">
-                        {t("from_price", { price: formatMoney(from, locale) })}
+                        {single ? from : t("from_price", { price: from })}
                       </p>
                     </div>
                   </Link>

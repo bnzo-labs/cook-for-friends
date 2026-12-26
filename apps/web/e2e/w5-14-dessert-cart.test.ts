@@ -74,7 +74,7 @@ for (const locale of ["fr", "en"] as const) {
       const card = page.locator("[data-dessert-card='marquesa']")
       await expect(card).toContainText("Marquesa")
       await expect(card).toContainText("35")
-      await expect(page.locator("[data-earliest]")).toContainText(locale === "fr" ? "Ramassage dès le" : "Pickup from")
+      await expect(page.locator("[data-earliest]")).toContainText(locale === "fr" ? "Cueillette dès le" : "Pickup from")
       await expect(page.locator("[data-dessert-cart-link]")).toBeVisible()
       await noSidewaysScroll(page, `${locale} list`)
       await capture(page, info, `${locale}-list`)
@@ -154,7 +154,7 @@ for (const locale of ["fr", "en"] as const) {
       await page.goto(`${BASE[locale]}/marquesa`)
       await page.getByLabel(m.quantity, { exact: true }).fill("100")
       await page.getByRole("button", { name: m.add }).click()
-      await expect(page.getByRole("alert")).toContainText("99")
+      await expect(page.locator("[data-add-to-cart]").getByRole("alert")).toContainText("99")
       expect(await stored(page)).toBeNull()
 
       await page.getByLabel(m.quantity, { exact: true }).fill("99")
@@ -168,7 +168,7 @@ for (const locale of ["fr", "en"] as const) {
       await store(page, JSON.stringify({ v: 1, lines: full }))
       await page.reload()
       await page.getByRole("button", { name: m.add }).click()
-      await expect(page.getByRole("alert")).toContainText("30")
+      await expect(page.locator("[data-add-to-cart]").getByRole("alert")).toContainText("30")
       expect(JSON.parse((await stored(page))!).lines).toHaveLength(30)
     })
 
