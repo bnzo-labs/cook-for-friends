@@ -62,7 +62,6 @@ test("visitor and signed-in customer cannot read prep or order data", async ({ p
     await refused("customer")
   } finally {
     await payload.delete({ collection: "dessert-orders", id: order.id })
-    await payload.delete({ collection: "customers", id: customer.id })
   }
 })
 
