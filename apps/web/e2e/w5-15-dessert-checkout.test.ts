@@ -477,7 +477,7 @@ async function makeOrder(over: Record<string, unknown>, cartToken: string) {
   return { doc, session, email }
 }
 
-const useCookie = (page: Page, value: string) =>
+const setCartCookie = (page: Page, value: string) =>
   page.context().addCookies([{ name: "cff_cart", value, url: new URL("/", BASE).toString() }])
 
 async function cartWithOneLine(page: Page, locale: Loc) {

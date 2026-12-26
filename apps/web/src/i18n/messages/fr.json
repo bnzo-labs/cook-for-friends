@@ -466,7 +466,7 @@
       "co_paying": "Ouverture de la page de paiement…",
       "co_cancelled": "Le paiement n’a pas été effectué. Votre panier est conservé.",
       "co_return_pending": "Nous n’avons pas reçu de paiement pour cette commande. Si vous avez payé, ne payez pas de nouveau : vous recevrez un courriel.",
-      "co_paid_title": "Cette commande est déjà payée",
+      "co_paid_title": "Votre dernière commande est payée",
       "co_paid_body": "Votre dernière commande a été payée : vous n’avez pas à payer de nouveau. Votre panier est conservé si vous souhaitez commencer une nouvelle commande.",
       "co_paid_link": "Voir la confirmation",
       "co_paid_new": "Commencer une nouvelle commande",

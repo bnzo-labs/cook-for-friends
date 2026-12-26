@@ -466,7 +466,7 @@
       "co_paying": "Opening the payment page…",
       "co_cancelled": "The payment was not completed. Your cart is kept.",
       "co_return_pending": "We haven’t received a payment for this order. If you did pay, don’t pay again: you’ll get an email.",
-      "co_paid_title": "This order is already paid",
+      "co_paid_title": "Your last order is paid",
       "co_paid_body": "Your last order was paid, so you don’t need to pay again. Your cart is kept if you want to start a new order.",
       "co_paid_link": "See the confirmation",
       "co_paid_new": "Start a new order",
