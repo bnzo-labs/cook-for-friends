@@ -56,10 +56,11 @@ export default async function ProductsPage({
   const { locale: rawLocale } = await params
   const locale = assertLocale(rawLocale)
 
-  const [payload, t, tq] = await Promise.all([
+  const [payload, t, tq, td] = await Promise.all([
     getPayload(),
     getTranslations({ locale, namespace: "storefront.products" }),
     getTranslations({ locale, namespace: "quotes.page" }),
+    getTranslations({ locale, namespace: "storefront.desserts" }),
   ])
 
   const res = await payload.find({
@@ -98,6 +99,20 @@ export default async function ProductsPage({
             className={cn(buttonVariants({ variant: "cta" }), "self-start")}
           >
             {tq("cta_link")}
+          </Link>
+        </Container>
+      </Section>
+
+      <Section spacing="tight" tone="muted" aria-labelledby="desserts-cta">
+        <Container className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
+          <div>
+            <h2 id="desserts-cta" className="font-display text-xl font-semibold text-fg">
+              {td("cta_title")}
+            </h2>
+            <p className="text-fg-muted">{td("cta_body")}</p>
+          </div>
+          <Link href="/desserts" className={cn(buttonVariants({ variant: "cta" }), "self-start")}>
+            {td("cta_link")}
           </Link>
         </Container>
       </Section>

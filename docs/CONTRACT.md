@@ -458,6 +458,7 @@ export type EmailData = {
 | `/produits` / `/products`, `/produits/[slug]` | storefront |
 | `/[...slug]` (Payload pages) | storefront |
 | `/panier` / `/cart`, `/commande/merci` / `/checkout/success`, `/commande/annulee` / `/checkout/cancelled` | storefront |
+| `/desserts`, `/desserts/[slug]`, `/desserts/panier` / `/desserts/cart` (dessert cart, kept in the browser as ids, quantity and last known name; prices come from the server; not indexed) | storefront |
 | `/certificats/verifier/[code]` / `/certificates/verify/[code]` | storefront |
 | `/connexion` / `/auth/login`, `/connexion/verifier` / `/auth/verify` | portal |
 | `/compte` / `/account` (dashboard), `/compte/cours/[slug]` (player), `/compte/cours/[slug]/[lesson]`, `/compte/sessions`, `/compte/historique`, `/compte/recus`, `/compte/profil` | portal |

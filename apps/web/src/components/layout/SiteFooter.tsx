@@ -41,6 +41,14 @@ export async function SiteFooter({ locale }: { locale: string }) {
               ))}
               <li>
                 <Link
+                  href="/desserts"
+                  className="rounded-sm text-fg transition-colors duration-(--duration-fast) hover:text-primary"
+                >
+                  {t("footer.desserts")}
+                </Link>
+              </li>
+              <li>
+                <Link
                   href="/cakes/quote"
                   className="rounded-sm text-fg transition-colors duration-(--duration-fast) hover:text-primary"
                 >
