@@ -773,6 +773,12 @@ export async function OwnerDashboard(props: DashboardProps) {
         <div style={sectionTitle}>{t("Acciones rápidas", "Quick actions")}</div>
         <div className="cff-qa-grid">
           <QuickAction
+            href="/admin/dessert-prep"
+            icon={<IconCalendar />}
+            label={props.i18n?.language === "fr" ? "Préparation des desserts" : t("Preparación de postres", "Dessert prep")}
+            color="#9d24b2"
+          />
+          <QuickAction
             href="/admin/collections/courses/create"
             icon={<IconBook />}
             label={t("Nuevo curso", "New course")}

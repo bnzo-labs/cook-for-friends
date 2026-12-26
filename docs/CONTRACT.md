@@ -147,6 +147,9 @@ type ApiResponse<T> = { ok: true; data: T } | { ok: false; error: { code: Module
 
 - `dessert-orders` stores a unique number (CFF-D-000123), cart token digest, contact (name, email, phone), locale, lines (dessertId, variantId, name, flavour, size, quantity, unitPrice), method, date, window (key, label, start, end), pickupAddress or delivery address and postalCode, deliveryFee, taxGst, taxQst, total, reservedUntil, status, Stripe Checkout session, PaymentIntent and invoice IDs, invoice PDF URL and refunds (stripeRefundId, amount, reason, date). Values are snapshots. Pending totals exclude Stripe tax until settlement. Paid, ready, completed and unexpired pending orders count against capacity. Cancelled, refunded and expired orders release it.
 
+- Staff and admins open `/admin/dessert-prep?date=YYYY-MM-DD` from the dashboard. The default is today in Montréal. Paid and ready snapshots contribute quantities by dessertId and variantId. Completed orders remain in their sold start/end group. Actions PATCH the displayed next status through the existing collection access and locked transition check.
+- `withOrderAdmin(collection)` applies date sorting and read-only CAD field and cell renderers to dessert orders in the Payload config. REST and storage amounts remain integer cents.
+
 - The admin-only UI field `staffRefund` calls `cancelDessertOrder(id)` after confirmation. Staff and admins may cancel paid or ready orders regardless of notice hours. The action commits cancellation first, then locks the order, reconciles Stripe refunds and refunds the outstanding balance with a stable PaymentIntent key. A cancelled order with a positive total supports retry. Results are `done`, `invalid`, `forbidden` or `retry`.
 - The Stripe key combines the PaymentIntent, remaining cents and count of all listed refunds, including failed and cancelled attempts. Retry errors log the order ID and error identifiers only.
 

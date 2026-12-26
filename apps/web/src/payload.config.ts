@@ -21,7 +21,7 @@ import { commerceCollections, commerceJobTasks } from "./modules/commerce"
 import { schedulingCollections, schedulingJobTasks } from "./modules/scheduling"
 import { learningCollections } from "./modules/learning"
 import { videoCollections } from "./modules/video"
-import { dessertsCollections, dessertsGlobals } from "./modules/desserts"
+import { dessertsCollections, dessertsGlobals, withOrderAdmin } from "./modules/desserts"
 import { quotesCollections, quotesGlobals, quotesJobTasks, photoPrefix } from "./modules/quotes"
 import { notificationsCollections, notificationsJobTasks } from "./modules/notifications"
 
@@ -46,6 +46,7 @@ export default buildConfig({
         Icon: "@/admin/Icon#Icon",
       },
       beforeDashboard: ["@/admin/views/OwnerDashboard#OwnerDashboard"],
+      views: { prep: { Component: "/modules/desserts/PrepView#PrepView", path: "/dessert-prep" } },
     },
     // Note: sidebar grouping is configured per-collection via admin.group
     // (e.g. catalogGroup, salesGroup). No top-level groups array in Payload 3.
@@ -64,7 +65,7 @@ export default buildConfig({
     ...videoCollections,
     ...notificationsCollections,
     ...quotesCollections,
-    ...dessertsCollections,
+    ...dessertsCollections.map(withOrderAdmin),
   ],
 
   // Globals (catalog owns site-settings + cancellation-policy)
