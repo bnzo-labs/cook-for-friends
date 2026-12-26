@@ -10,6 +10,7 @@ import * as migration_20261114_130258_w4_security from './20261114_130258_w4_sec
 import * as migration_20261116_022748_w4_07_session_cancel_job from './20261116_022748_w4_07_session_cancel_job';
 import * as migration_20261223_123743_quotes_cake_requests from './20261223_123743_quotes_cake_requests';
 import * as migration_20261223_145326_desserts_catalogue_schedule from './20261223_145326_desserts_catalogue_schedule';
+import * as migration_20261224_134409_dessert_orders from './20261224_134409_dessert_orders';
 
 export const migrations = [
   {
@@ -70,6 +71,11 @@ export const migrations = [
   {
     up: migration_20261223_145326_desserts_catalogue_schedule.up,
     down: migration_20261223_145326_desserts_catalogue_schedule.down,
-    name: '20261223_145326_desserts_catalogue_schedule'
+    name: '20261223_145326_desserts_catalogue_schedule',
+  },
+  {
+    up: migration_20261224_134409_dessert_orders.up,
+    down: migration_20261224_134409_dessert_orders.down,
+    name: '20261224_134409_dessert_orders'
   },
 ];

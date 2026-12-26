@@ -1,4 +1,5 @@
 {
+  "desserts": { "deliveryFee": "Delivery" },
   "quotes": {
     "intro": "Describe the cake you have in mind.",
     "confirmation": "We received your request. We’ll reply with a quote.",

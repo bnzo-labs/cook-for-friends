@@ -1,4 +1,5 @@
 {
+  "desserts": { "deliveryFee": "Livraison" },
   "quotes": {
     "intro": "Décrivez le gâteau que vous imaginez.",
     "confirmation": "Nous avons reçu votre demande. Nous vous répondrons avec un devis.",
