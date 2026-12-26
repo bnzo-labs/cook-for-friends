@@ -551,6 +551,8 @@ function CheckoutForm({
         disabled={!ready}
         aria-disabled={missing > 0 || undefined}
         aria-describedby={missing > 0 ? "dessert-co-minimum" : undefined}
+        // The shared style ignores the pointer on aria-disabled. Here a press must lead to the minimum message.
+        className="aria-disabled:pointer-events-auto aria-disabled:cursor-not-allowed"
         data-co-submit
       >
         {sending ? t("co_paying") : t("co_pay")}
