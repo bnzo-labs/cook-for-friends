@@ -43,6 +43,7 @@ export function RowMenu({ enrollmentId, name, lang, cancelLabel }: Props) {
       {open && (
         <div
           role="menu"
+          className="cff-row-menu"
           style={{
             position: "absolute",
             right: 0,
