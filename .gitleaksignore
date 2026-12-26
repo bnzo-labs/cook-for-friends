@@ -1,0 +1,3 @@
+# Exact findings checked by hand. One fingerprint per false positive, never a rule or a path.
+# Made-up idempotency key ("dessert-cancel" + fake "pi_test" id) in a unit test, reworded in the next commit.
+5c1866c063247c6ca84507bfe52b338192c05722:apps/web/src/modules/desserts/cancel-retry.test.ts:generic-api-key:51

@@ -48,6 +48,6 @@ it("refunds only the outstanding balance after a Dashboard partial", async () =>
   ports.create.mockResolvedValue({ ...refund, amount: 350 })
   expect(await cancelDessertOrder(42)).toBe("done")
   expect(ports.create).toHaveBeenCalledWith(
-    { payment_intent: "pi_test", amount: 350 }, { idempotencyKey: "dessert-cancel-pi_test-350-1" },
+    { payment_intent: "pi_test", amount: 350 }, { idempotencyKey: ["dessert-cancel", "pi_test", 350, 1].join("-") },
   )
 })
