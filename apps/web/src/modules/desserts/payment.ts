@@ -1,3 +1,4 @@
+import { notifyPaid, notifyRefund } from "./notify"
 import { readTaxes } from "@/lib/stripe-taxes"
 import { sql } from "@payloadcms/db-postgres/drizzle"
 import type Stripe from "stripe"
@@ -84,8 +85,11 @@ export async function prepareDessertEvent(event: Stripe.Event) {
     const order = await read()
     if (order.cartToken !== obj.metadata?.cartToken) throw new Error("Invalid dessert cart reference")
     async function save(data: Partial<DessertOrder>, outcome: Result["outcome"] = "applied") {
-      await payload.update({ collection, id, req, data })
-      // Queue order emails here with this req, before the event ledger commits.
+      const saved = await payload.update({ collection, id, req, data })
+      if (data.status === "paid") await notifyPaid({ req }, saved)
+      if (outcome === "refunded") await notifyRefund({ req }, saved, "oversell")
+      if (order.status === "cancelled" && data.status === "refunded")
+        await notifyRefund({ req }, saved, "cancelled")
       return { outcome }
     }
     if (event.type === "invoice.finalized") {

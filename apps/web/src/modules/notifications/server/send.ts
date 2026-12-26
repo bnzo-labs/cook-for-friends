@@ -14,6 +14,7 @@ import type { EmailTemplate, EmailData, Attachment } from "../types"
 import { validateTemplateData } from "./validate"
 import { getEmailTransport } from "./transport"
 
+import { renderDessert } from "../templates/dessert"
 import { renderCakeOwner, renderCakeReceived } from "../templates/cake-request"
 import { renderMagicLink } from "../templates/magic-link"
 import { renderOrderConfirmation } from "../templates/order-confirmation"
@@ -43,6 +44,8 @@ async function renderTemplate<T extends EmailTemplate>(
   data: EmailData[T],
 ): Promise<{ subject: string; html: string; text: string }> {
   switch (template) {
+    case "dessert-order":
+      return renderDessert(locale, data as EmailData["dessert-order"])
     case "cake-request-owner":
       return renderCakeOwner(data as EmailData["cake-request-owner"])
     case "cake-request-received":

@@ -103,6 +103,7 @@ export const sendEmailTask: TaskConfig<"send-email"> = {
     if (!result.ok) {
       // Throw so Payload retries the task
       const err = result.error
+      if (template === "dessert-order") throw new Error(`send-email: dessert delivery failed [${err.code}]`)
       const msg =
         err.code === "UPSTREAM"
           ? `send-email: upstream error — ${err.message}`

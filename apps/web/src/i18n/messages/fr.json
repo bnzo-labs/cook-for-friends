@@ -1,4 +1,15 @@
 {
+  "dessertEmail": {
+    "paid": "Commande de desserts confirmée",
+    "cancelled": "Commande de desserts annulée",
+    "full": "Le créneau choisi était complet au moment où nous avons reçu votre paiement.",
+    "refund": "Nous avons lancé le remboursement intégral sur votre mode de paiement initial.",
+    "pickup": "Cueillette",
+    "delivery": "Livraison",
+    "fee": "Frais de livraison",
+    "gst": "TPS",
+    "qst": "TVQ"
+  },
   "desserts": { "deliveryFee": "Livraison" },
   "quotes": {
     "intro": "Décrivez le gâteau que vous imaginez.",

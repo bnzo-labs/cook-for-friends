@@ -15,6 +15,7 @@ export type EmailTemplate =
   | "oversell-refund"
   | "certificate-issued"
   | "comment-approved"
+  | "dessert-order"
   | "cake-request-owner"
   | "cake-request-received"
 
@@ -54,6 +55,21 @@ export type IcsInput = {
  * sender: absolute + localized. Templates never build URLs.
  */
 export type EmailData = {
+  "dessert-order": { number: string; total: number } & (
+    | { kind: "oversell" | "cancelled" }
+    | {
+        kind: "paid" | "owner"
+        lines: { name: string; flavour: string; size?: string | null; quantity: number; unitPrice: number }[]
+        method: "pickup" | "delivery"
+        date: string
+        window: string
+        address: string
+        deliveryFee: number
+        taxGst: number
+        taxQst: number
+        contact?: string
+      }
+  )
   "cake-request-owner": { name: string; phone: string; email: string; eventType: string; eventTypeOther?: string | null; eventDate: string; guests: number; idea: string; locale: string; adminUrl: string }
   "cake-request-received": { name: string; confirmationText: string }
   "magic-link": {
