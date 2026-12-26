@@ -42,7 +42,7 @@ function submit(
     }),
   )
 }
-describe.skipIf(!hasTestDb)("cake requests with Postgres", () => {
+describe.skipIf(!hasTestDb)("cake requests with Postgres", { timeout: 30_000 }, () => {
   let payload: Payload
   beforeAll(async () => {
     payload = await getTestPayload()

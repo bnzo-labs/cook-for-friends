@@ -113,6 +113,20 @@ test("A3 staff sees 3 attendees + CSV; anonymous CSV 401", async ({ page, reques
   await expect(page.getByTestId("session-attendees")).toContainText(buyerEmail)
   await expect(page.getByTestId("session-attendees")).toContainText(guests[1]!.email)
 
+  // On a phone the last column and its menu can be reached inside the table's own box.
+  const desktop = page.viewportSize()!
+  await page.setViewportSize({ width: 390, height: 844 })
+  const box = (await page.locator(".cff-attendees-scroll").first().boundingBox())!
+  expect(box.x + box.width).toBeLessThanOrEqual(390)
+  const actions = page.getByTestId("attendee-row").last().locator('button[aria-haspopup="true"]')
+  await actions.click()
+  const menu = page.locator(".cff-row-menu")
+  await menu.scrollIntoViewIfNeeded()
+  await expect(menu.getByRole("button").first()).toBeInViewport({ ratio: 1 })
+  await actions.click()
+  await expect(menu).toBeHidden()
+  await page.setViewportSize(desktop)
+
   const csv = await page.request.get(`/api/sessions/${w.sessionA.id}/attendees.csv?locale=en`)
   expect(csv.status()).toBe(200)
   expect(csv.headers()["content-type"]).toContain("text/csv")
