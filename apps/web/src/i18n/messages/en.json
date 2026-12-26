@@ -1,4 +1,15 @@
 {
+  "dessertEmail": {
+    "paid": "Dessert order confirmed",
+    "cancelled": "Dessert order cancelled",
+    "full": "Your time slot was full when we received your payment.",
+    "refund": "We’ve initiated a full refund to your original payment method.",
+    "pickup": "Pickup",
+    "delivery": "Delivery",
+    "fee": "Delivery fee",
+    "gst": "GST",
+    "qst": "QST"
+  },
   "desserts": { "deliveryFee": "Delivery" },
   "quotes": {
     "intro": "Describe the cake you have in mind.",

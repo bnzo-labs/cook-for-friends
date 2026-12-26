@@ -81,6 +81,11 @@ export const orders: CollectionConfig = {
       ],
     },
     { ...field("cartToken", "Panier", "Cart", "Carrito"), index: true, admin: { hidden: true } },
+    {
+      name: "staffRefund",
+      type: "ui",
+      admin: { components: { Field: "/modules/desserts/RefundField#RefundField" } },
+    },
     field("reservedUntil", "Réservation jusqu’au", "Reserved until", "Reservado hasta", "date"),
     field("name", "Nom", "Name", "Nombre"),
     field("email", "Courriel", "Email", "Correo"),
