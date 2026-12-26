@@ -9,6 +9,7 @@ import { BrandImageFallback } from "@/components/storefront/BrandImageFallback"
 import { Link } from "@/i18n/navigation"
 import { formatMoney } from "@/lib/storefront/format"
 import type { Locale } from "@/i18n/locales"
+import type { LatestOrderState } from "@/modules/desserts"
 import { cn } from "@/lib/utils"
 import {
   MAX_QUANTITY,
@@ -21,6 +22,7 @@ import {
   type CatalogueItem,
 } from "./cart"
 import { CartCheckout } from "./CartCheckout"
+import type { CheckoutSchedule } from "./checkout-form"
 import { useDessertCart, writeCart } from "./cart-store"
 
 export interface CartViewProps {
@@ -30,12 +32,16 @@ export interface CartViewProps {
   orderingOpen: boolean
   /** Earliest dates, already formatted for the language. A method with no date is left out. */
   earliest: { pickup: string | null; delivery: string | null }
+  /** Dates, windows and fees for the checkout form. Null while ordering is closed. */
+  schedule: CheckoutSchedule | null
+  /** State of the newest order of this browser's cart cookie. */
+  latest: LatestOrderState
 }
 
 const noop = () => () => {}
 const useHydrated = () => useSyncExternalStore(noop, () => true, () => false)
 
-export function CartView({ locale, catalogue, orderingOpen, earliest }: CartViewProps) {
+export function CartView({ locale, catalogue, orderingOpen, earliest, schedule, latest }: CartViewProps) {
   const t = useTranslations("storefront.desserts")
   const hydrated = useHydrated()
   const cart = useDessertCart()
@@ -143,7 +149,7 @@ export function CartView({ locale, catalogue, orderingOpen, earliest }: CartView
         </p>
       ) : null}
       <div className="grid grid-cols-1 gap-8 lg:grid-cols-[1fr_360px] lg:items-start">
-        <ul ref={listRef} aria-label={t("cart_lines_label")} className="flex min-w-0 flex-col gap-4">
+        <ul ref={listRef} aria-label={t("cart_lines_label")} className="flex min-w-0 flex-col gap-4 lg:col-start-1 lg:row-start-1">
           {cart.map((line) => {
             const key = lineKey(line.dessertId, line.variantId)
             const row = rowOf.get(key)
@@ -234,7 +240,7 @@ export function CartView({ locale, catalogue, orderingOpen, earliest }: CartView
 
         <section
           aria-labelledby="dessert-cart-summary"
-          className="flex h-fit flex-col gap-4 rounded-card border border-border bg-surface p-6 shadow-card"
+          className="flex h-fit flex-col gap-4 rounded-card border border-border bg-surface p-6 shadow-card lg:col-start-2 lg:row-span-2 lg:row-start-1"
         >
           <h2 id="dessert-cart-summary" className="sr-only">
             {t("subtotal")}
@@ -258,8 +264,17 @@ export function CartView({ locale, catalogue, orderingOpen, earliest }: CartView
               {t("unavailable_summary")}
             </p>
           ) : null}
-          <CartCheckout locale={locale} lines={state.valid} subtotal={state.subtotal} canContinue={state.canContinue} />
         </section>
+        {/* After the summary in the page order, so reading and tab order match the screen on phones (one
+            column). From `lg` it sits under the items in the wide column and the summary stays beside it. */}
+        <CartCheckout
+          locale={locale}
+          lines={state.valid}
+          subtotal={state.subtotal}
+          canContinue={state.canContinue}
+          schedule={schedule}
+          latest={latest}
+        />
       </div>
     </div>
   )

@@ -109,7 +109,6 @@ for (const locale of ["fr", "en"] as const) {
       await expect(page.locator("[data-subtotal]")).toContainText("70")
       await expect(page.getByText(m.taxes_note)).toBeVisible()
       await expect(page.locator("[data-earliest]")).toBeVisible()
-      await expect(page.getByRole("button", { name: /pay|payer|checkout/i })).toHaveCount(0)
       await expect(page.locator("[data-cart-checkout]")).toHaveAttribute("data-can-continue", "true")
       await noSidewaysScroll(page, `${locale} cart`)
       await capture(page, info, `${locale}-cart`)

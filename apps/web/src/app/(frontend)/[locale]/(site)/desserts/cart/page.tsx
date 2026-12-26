@@ -1,11 +1,14 @@
 import { getTranslations } from "next-intl/server"
 import type { Metadata } from "next"
+import { headers } from "next/headers"
 import { assertLocale } from "@/i18n/locale"
 import { Container, Section } from "@/components/layout"
 import { CartView } from "@/components/desserts/CartView"
 import { toCatalogue } from "@/components/desserts/catalogue"
 import { formatCalendarDate } from "@/components/desserts/dates"
-import { getBookedCounts, getDessertSettings, getDesserts } from "@/modules/desserts"
+import { toCheckoutSchedule } from "@/components/desserts/checkout-schedule"
+import { readCartToken } from "@/modules/commerce"
+import { getBookedCountsFor, getDessertSettings, getDesserts, getLatestOrderState } from "@/modules/desserts"
 
 // The cart shows what is on sale right now.
 export const dynamic = "force-dynamic"
@@ -18,9 +21,13 @@ export async function generateMetadata({ params }: { params: Promise<{ locale: s
 
 export default async function DessertCartPage({ params }: { params: Promise<{ locale: string }> }) {
   const locale = assertLocale((await params).locale)
-  const [desserts, settings] = await Promise.all([
+  // The customer's own pending reservation is left out of the counts: after a cancelled payment
+  // it would show their window as full, although the checkout accepts it.
+  const token = readCartToken(await headers())
+  const [desserts, settings, latest] = await Promise.all([
     getDesserts(locale),
-    getBookedCounts().then((booked) => getDessertSettings(locale, booked)),
+    getBookedCountsFor(token).then((booked) => getDessertSettings(locale, booked)),
+    getLatestOrderState(token),
   ])
   const { pickup, delivery } = settings.earliest
 
@@ -35,6 +42,8 @@ export default async function DessertCartPage({ params }: { params: Promise<{ lo
             pickup: pickup ? formatCalendarDate(pickup, locale) : null,
             delivery: delivery ? formatCalendarDate(delivery, locale) : null,
           }}
+          schedule={toCheckoutSchedule(settings)}
+          latest={latest}
         />
       </Container>
     </Section>
