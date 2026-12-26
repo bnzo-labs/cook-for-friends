@@ -360,6 +360,15 @@ export function getDesserts(locale: 'fr' | 'en', slug?: string): Promise<PublicD
 // pickup and delivery dates with window key and label, plus start and end when showHours.
 export function getDessertSettings(locale: 'fr' | 'en', booked: BookedCounts, now?: Date): Promise<PublicDessertSettings>
 export function getBookedCounts(now?: Date): Promise<BookedCounts>
+// Same counts, without the unexpired pending reservation of this cart cookie (null → same as getBookedCounts).
+// Used for the dates shown to that customer: after a cancelled payment their own hold must not show a window as full.
+export function getBookedCountsFor(cartToken: string | null, now?: Date): Promise<BookedCounts>
+export function subtractCounts(booked: BookedCounts, own: BookedCounts): BookedCounts
+export function cartDigest(token: string): string // SHA-256 hex, the digest stored as dessert-orders.cartToken
+// Confirmation read. Returns the order only when the Stripe session id matches an order AND the cart cookie's digest
+// matches it; otherwise null (also for cancelled and expired orders). status is paid (paid, ready, completed), pending or
+// refunded. window has start and end only when showHours. tax is 0 while pending.
+export function getDessertConfirmation(sessionId: string | null | undefined, cartToken: string | null, locale: 'fr' | 'en'): Promise<DessertConfirmation | null>
 export function dessertCheckout(body: unknown, token: string): Promise<{ checkoutUrl: string, reservedUntil: string }> // throws CheckoutError(code, status)
 export function isDessertEvent(event: Stripe.Event): boolean
 export function prepareDessertEvent(event: Stripe.Event): Promise<(scope: TxScope) => Promise<{ outcome: 'applied' | 'skipped' | 'refunded', note?: string }>>
@@ -459,6 +468,7 @@ export type EmailData = {
 | `/[...slug]` (Payload pages) | storefront |
 | `/panier` / `/cart`, `/commande/merci` / `/checkout/success`, `/commande/annulee` / `/checkout/cancelled` | storefront |
 | `/desserts`, `/desserts/[slug]`, `/desserts/panier` / `/desserts/cart` (dessert cart, kept in the browser as ids, quantity and last known name; prices come from the server; not indexed) | storefront |
+| `/desserts/merci` / `/desserts/thank-you` (`?session_id=`, Stripe's return address; order details only when the session matches and the cart cookie matches the order's digest; dynamic, not indexed; the dessert cart is emptied only for a paid order) | storefront |
 | `/certificats/verifier/[code]` / `/certificates/verify/[code]` | storefront |
 | `/connexion` / `/auth/login`, `/connexion/verifier` / `/auth/verify` | portal |
 | `/compte` / `/account` (dashboard), `/compte/cours/[slug]` (player), `/compte/cours/[slug]/[lesson]`, `/compte/sessions`, `/compte/historique`, `/compte/recus`, `/compte/profil` | portal |

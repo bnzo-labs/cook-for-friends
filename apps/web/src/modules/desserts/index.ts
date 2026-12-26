@@ -14,3 +14,5 @@ export type PublicDessertSettings = Awaited<ReturnType<typeof import("./view").g
 export { getBookedCounts } from "./reservations"
 export { dessertCheckout, CheckoutError } from "./checkout"
 export { isDessertEvent, prepareDessertEvent } from "./payment"
+export { getBookedCountsFor, subtractCounts, cartDigest } from "./own-reservation"
+export { getDessertConfirmation, type DessertConfirmation } from "./confirmation"

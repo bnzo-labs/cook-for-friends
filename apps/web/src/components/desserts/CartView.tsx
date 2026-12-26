@@ -21,6 +21,7 @@ import {
   type CatalogueItem,
 } from "./cart"
 import { CartCheckout } from "./CartCheckout"
+import type { CheckoutSchedule } from "./checkout-form"
 import { useDessertCart, writeCart } from "./cart-store"
 
 export interface CartViewProps {
@@ -30,12 +31,14 @@ export interface CartViewProps {
   orderingOpen: boolean
   /** Earliest dates, already formatted for the language. A method with no date is left out. */
   earliest: { pickup: string | null; delivery: string | null }
+  /** Dates, windows and fees for the checkout form. Null while ordering is closed. */
+  schedule: CheckoutSchedule | null
 }
 
 const noop = () => () => {}
 const useHydrated = () => useSyncExternalStore(noop, () => true, () => false)
 
-export function CartView({ locale, catalogue, orderingOpen, earliest }: CartViewProps) {
+export function CartView({ locale, catalogue, orderingOpen, earliest, schedule }: CartViewProps) {
   const t = useTranslations("storefront.desserts")
   const hydrated = useHydrated()
   const cart = useDessertCart()
@@ -258,7 +261,13 @@ export function CartView({ locale, catalogue, orderingOpen, earliest }: CartView
               {t("unavailable_summary")}
             </p>
           ) : null}
-          <CartCheckout locale={locale} lines={state.valid} subtotal={state.subtotal} canContinue={state.canContinue} />
+          <CartCheckout
+            locale={locale}
+            lines={state.valid}
+            subtotal={state.subtotal}
+            canContinue={state.canContinue}
+            schedule={schedule}
+          />
         </section>
       </div>
     </div>
