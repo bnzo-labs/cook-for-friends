@@ -466,6 +466,7 @@ export async function OwnerDashboard(props: DashboardProps) {
         margin: "0 auto",
       }}
     >
+      <a href="/admin/dessert-prep">{props.i18n?.language === "fr" ? "Préparation des desserts" : t("Preparación de postres", "Dessert prep")}</a>
       {/* ── Global styles for interactive states + responsive grid ── */}
       <style>{`
         @keyframes shimmer {

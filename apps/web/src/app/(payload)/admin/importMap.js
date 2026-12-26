@@ -35,9 +35,13 @@ import { MoneyCell as MoneyCell_ee21e9d4bfefb906b596d1bda93f9e04 } from '../../.
 import { MoneyDisplay as MoneyDisplay_804173d52f7e5db7524d590bee4f8c84 } from '../../../modules/commerce/admin/MoneyDisplay'
 import { CancelSeatField as CancelSeatField_f877aaaa4d66f92bc4510562a20073a7 } from '../../../admin/CancelSeat'
 import { RefundField as RefundField_3f58f690ad44f54ee9c1392fddc886d2 } from '../../../modules/desserts/RefundField'
+import { MoneyCell as MoneyCell_8c0d5b8d9ff8677dcdd11134a72d3a1b } from '../../../modules/desserts/Money'
+import { MoneyField as MoneyField_8c0d5b8d9ff8677dcdd11134a72d3a1b } from '../../../modules/desserts/Money'
+import { ArrayCell as ArrayCell_8c0d5b8d9ff8677dcdd11134a72d3a1b } from '../../../modules/desserts/Money'
 import { Icon as Icon_9c7f21efe338c769559b882b536c0ff7 } from '@/admin/Icon'
 import { Logo as Logo_e7bd77da3186b43b37d9ef658548455c } from '@/admin/Logo'
 import { OwnerDashboard as OwnerDashboard_1cbf7497b29bd2253c11ac80e60568e1 } from '@/admin/views/OwnerDashboard'
+import { PrepView as PrepView_2e15e0b475be2ea37de4c16943f151d9 } from '../../../modules/desserts/PrepView'
 import { CollectionCards as CollectionCards_f9c02e79a4aed9a3924487c0cd4cafb1 } from '@payloadcms/next/rsc'
 import { S3ClientUploadHandler as S3ClientUploadHandler_f97aa6c64367fa259c5bc0567239ef24 } from '@payloadcms/storage-s3/client'
 
@@ -80,9 +84,13 @@ export const importMap = {
   "/modules/commerce/admin/MoneyDisplay#MoneyDisplay": MoneyDisplay_804173d52f7e5db7524d590bee4f8c84,
   "/admin/CancelSeat#CancelSeatField": CancelSeatField_f877aaaa4d66f92bc4510562a20073a7,
   "/modules/desserts/RefundField#RefundField": RefundField_3f58f690ad44f54ee9c1392fddc886d2,
+  "/modules/desserts/Money#MoneyCell": MoneyCell_8c0d5b8d9ff8677dcdd11134a72d3a1b,
+  "/modules/desserts/Money#MoneyField": MoneyField_8c0d5b8d9ff8677dcdd11134a72d3a1b,
+  "/modules/desserts/Money#ArrayCell": ArrayCell_8c0d5b8d9ff8677dcdd11134a72d3a1b,
   "@/admin/Icon#Icon": Icon_9c7f21efe338c769559b882b536c0ff7,
   "@/admin/Logo#Logo": Logo_e7bd77da3186b43b37d9ef658548455c,
   "@/admin/views/OwnerDashboard#OwnerDashboard": OwnerDashboard_1cbf7497b29bd2253c11ac80e60568e1,
+  "/modules/desserts/PrepView#PrepView": PrepView_2e15e0b475be2ea37de4c16943f151d9,
   "@payloadcms/next/rsc#CollectionCards": CollectionCards_f9c02e79a4aed9a3924487c0cd4cafb1,
   "@payloadcms/storage-s3/client#S3ClientUploadHandler": S3ClientUploadHandler_f97aa6c64367fa259c5bc0567239ef24
 }

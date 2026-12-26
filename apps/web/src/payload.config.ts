@@ -7,6 +7,7 @@ import { s3Storage } from "@payloadcms/storage-s3"
 import { lexicalEditor } from "@payloadcms/richtext-lexical"
 import { es } from "@payloadcms/translations/languages/es"
 import { en } from "@payloadcms/translations/languages/en"
+import { fr } from "@payloadcms/translations/languages/fr"
 
 import { locales, defaultLocale } from "./i18n/locales"
 import { env, clientEnv } from "./lib/env"
@@ -21,7 +22,7 @@ import { commerceCollections, commerceJobTasks } from "./modules/commerce"
 import { schedulingCollections, schedulingJobTasks } from "./modules/scheduling"
 import { learningCollections } from "./modules/learning"
 import { videoCollections } from "./modules/video"
-import { dessertsCollections, dessertsGlobals } from "./modules/desserts"
+import { dessertsCollections, dessertsGlobals, withOrderAdmin } from "./modules/desserts"
 import { quotesCollections, quotesGlobals, quotesJobTasks, photoPrefix } from "./modules/quotes"
 import { notificationsCollections, notificationsJobTasks } from "./modules/notifications"
 
@@ -46,6 +47,7 @@ export default buildConfig({
         Icon: "@/admin/Icon#Icon",
       },
       beforeDashboard: ["@/admin/views/OwnerDashboard#OwnerDashboard"],
+      views: { prep: { Component: "/modules/desserts/PrepView#PrepView", path: "/dessert-prep" } },
     },
     // Note: sidebar grouping is configured per-collection via admin.group
     // (e.g. catalogGroup, salesGroup). No top-level groups array in Payload 3.
@@ -64,7 +66,7 @@ export default buildConfig({
     ...videoCollections,
     ...notificationsCollections,
     ...quotesCollections,
-    ...dessertsCollections,
+    ...dessertsCollections.map(withOrderAdmin),
   ],
 
   // Globals (catalog owns site-settings + cancellation-policy)
@@ -87,16 +89,17 @@ export default buildConfig({
   // -------------------------------------------------------------------------
   // i18n — Admin UI languages
   // -------------------------------------------------------------------------
-  // Admin UI languages: Spanish (default for owner) + English.
+  // Admin UI languages: Spanish (default), English and French.
   // Content localization (fr/en storefront) is separate — see `localization` below.
   i18n: {
-    supportedLanguages: { es, en },
+    supportedLanguages: { es, en, fr },
     fallbackLanguage: "es",
     // Override the "Locale:" label shown next to the locale switcher button.
     // The default Payload string is "Locale" — we want "Content language" / "Idioma del contenido".
     translations: {
       en: { general: { locale: "Content language" } },
       es: { general: { locale: "Idioma del contenido" } },
+      fr: { general: { locale: "Langue du contenu" } },
     },
   },
 

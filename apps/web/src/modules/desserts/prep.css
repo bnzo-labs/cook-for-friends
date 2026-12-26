@@ -1,0 +1,54 @@
+.dessert-prep {
+  width: min(100%, 56rem);
+  margin: auto;
+  padding: clamp(1rem, 4vw, 3rem);
+  overflow-wrap: anywhere;
+}
+.dessert-prep :is(nav, header) {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: .75rem;
+}
+.dessert-prep form { display: flex; flex-wrap: wrap; gap: .5rem; min-width: 0; }
+.dessert-prep input { min-width: 0; }
+.dessert-prep :is(button, input, nav a) {
+  max-width: 100%;
+  min-height: 44px;
+  padding: .75rem;
+  font: inherit;
+}
+.dessert-prep button {
+  border: none;
+  border-radius: var(--style-radius-s);
+  background: var(--theme-text);
+  color: var(--theme-bg);
+  cursor: pointer;
+}
+.dessert-prep button:is(:hover, :disabled) { opacity: .75; }
+.dessert-prep :is(article, section:first-of-type) {
+  padding: 1rem;
+  margin-block: 1rem;
+  border: 1px solid var(--theme-elevation-200);
+  border-radius: var(--style-radius-m);
+}
+.dessert-prep section:first-of-type { background: var(--theme-elevation-50); }
+.dessert-prep ul { padding-inline-start: 1.25rem; }
+.dessert-prep h1 { font-size: clamp(1.5rem, 5vw, 2.5rem); }
+@media print {
+  body:has(.dessert-prep) :is(.nav, .app-header, .nav-toggler, aside),
+  .dessert-prep :is(nav, button), .dessert-prep > a { display: none !important; }
+  body:has(.dessert-prep) .template-default { display: block; }
+  .dessert-prep article { break-inside: avoid; }
+  .dessert-prep h2 { break-after: avoid; }
+}
+/* Keep the existing long refund action inside the order form on narrow screens. */
+@media (max-width: 480px) {
+  .collection-edit--dessert-orders .btn {
+    max-width: 100%;
+    white-space: normal;
+    overflow-wrap: anywhere;
+    height: auto;
+  }
+}
