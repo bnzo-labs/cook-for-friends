@@ -4,7 +4,7 @@ import type { DefaultServerCellComponentProps, NumberFieldServerProps } from "pa
 export function dollars(value: unknown, language: string) {
   if (typeof value !== "number") return "—"
   return new Intl.NumberFormat(language === "fr" ? "fr-CA" : language === "en" ? "en-CA" : "es-419",
-    { style: "currency", currency: "CAD" }).format(value / 100)
+    { style: "currency", currency: "CAD", currencyDisplay: "narrowSymbol" }).format(value / 100)
 }
 
 export function MoneyField({ field, siblingData, i18n }: NumberFieldServerProps) {

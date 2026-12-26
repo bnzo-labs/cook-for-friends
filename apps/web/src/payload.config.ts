@@ -7,7 +7,6 @@ import { s3Storage } from "@payloadcms/storage-s3"
 import { lexicalEditor } from "@payloadcms/richtext-lexical"
 import { es } from "@payloadcms/translations/languages/es"
 import { en } from "@payloadcms/translations/languages/en"
-import { fr } from "@payloadcms/translations/languages/fr"
 
 import { locales, defaultLocale } from "./i18n/locales"
 import { env, clientEnv } from "./lib/env"
@@ -89,17 +88,16 @@ export default buildConfig({
   // -------------------------------------------------------------------------
   // i18n — Admin UI languages
   // -------------------------------------------------------------------------
-  // Admin UI languages: Spanish (default), English and French.
+  // Admin UI languages: Spanish (default for owner) + English.
   // Content localization (fr/en storefront) is separate — see `localization` below.
   i18n: {
-    supportedLanguages: { es, en, fr },
+    supportedLanguages: { es, en },
     fallbackLanguage: "es",
     // Override the "Locale:" label shown next to the locale switcher button.
     // The default Payload string is "Locale" — we want "Content language" / "Idioma del contenido".
     translations: {
       en: { general: { locale: "Content language" } },
       es: { general: { locale: "Idioma del contenido" } },
-      fr: { general: { locale: "Langue du contenu" } },
     },
   },
 

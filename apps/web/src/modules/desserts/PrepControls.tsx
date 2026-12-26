@@ -2,9 +2,9 @@
 
 import { useRef, useState } from "react"
 
-type Props = { id: number; next: "ready" | "completed"; label: string; error: string; saving: string }
+type Props = { id: number; next: "ready" | "completed"; label: string; error: string; reload: string; saving: string }
 
-export function Advance({ id, next, label, error, saving }: Props) {
+export function Advance({ id, next, label, error, reload, saving }: Props) {
   const busy = useRef(false)
   const [state, setState] = useState<"idle" | "saving" | "failed">("idle")
   async function advance() {
@@ -25,7 +25,10 @@ export function Advance({ id, next, label, error, saving }: Props) {
     }
     setState("failed")
   }
-  if (state === "failed") return <button onClick={() => window.location.reload()}>{error}</button>
+  if (state === "failed") return <>
+    <p role="alert">{error}</p>
+    <button onClick={() => window.location.reload()}>{reload}</button>
+  </>
   return <button disabled={state === "saving"} onClick={advance}>{state === "saving" ? saving : label}</button>
 }
 
