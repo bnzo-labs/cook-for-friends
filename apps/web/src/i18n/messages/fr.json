@@ -2,6 +2,10 @@
   "dessertEmail": {
     "paid": "Commande de desserts confirmée",
     "cancelled": "Commande de desserts annulée",
+    "refunded": "Commande de desserts remboursée",
+    "refundedAmount": "Nous avons remboursé {amount} sur votre mode de paiement initial.",
+    "refundedEarlier": "Tout remboursement antérieur de cette commande a été envoyé séparément.",
+    "refundedLabel": "Remboursé",
     "full": "Le créneau choisi était complet au moment où nous avons reçu votre paiement.",
     "refund": "Nous avons lancé le remboursement intégral sur votre mode de paiement initial.",
     "pickup": "Cueillette",

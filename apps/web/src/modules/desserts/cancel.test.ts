@@ -1,4 +1,4 @@
-import { beforeEach, expect, it, vi } from "vitest"
+import { beforeEach, describe, expect, it, vi } from "vitest"
 import { cancelDessertOrder } from "./cancel"
 
 const ports = vi.hoisted(() => ({
@@ -50,4 +50,64 @@ it("reconciles a lost Stripe response before retrying", async () => {
   expect(await cancelDessertOrder(1)).toBe("done")
   expect(ports.create).toHaveBeenCalledTimes(1)
   expect(ports.enqueueEmail).toHaveBeenCalledTimes(1)
+})
+
+describe("refunding a completed order", () => {
+  const completed = (extra = {}) => ({ status: "completed", total: 1000, stripePaymentIntentId: "pi_test", refunds: [], ...extra })
+
+  it("goes straight to refunded, never through cancelled, and emails the refunded amount", async () => {
+    const order = completed()
+    ports.findByID.mockResolvedValue(order)
+    ports.update.mockImplementation(({ data }) => Object.assign(order, data))
+    ports.create.mockResolvedValue({ ...refund, amount: 1000 })
+    expect(await cancelDessertOrder(1)).toBe("done")
+    expect(ports.update).toHaveBeenCalledTimes(1)
+    expect(ports.update.mock.calls[0]?.[0].data.status).toBe("refunded")
+    expect(ports.create).toHaveBeenCalledWith({ payment_intent: "pi_test", amount: 1000 }, expect.anything())
+    expect(ports.enqueueEmail.mock.calls[0]?.[0].data).toMatchObject({ kind: "refunded", amount: 1000, total: 1000 })
+    expect(await cancelDessertOrder(1)).toBe("done")
+    expect(ports.create).toHaveBeenCalledTimes(1)
+    expect(ports.enqueueEmail).toHaveBeenCalledTimes(1)
+  })
+
+  it("refunds only the balance and reports only that amount after an earlier partial refund", async () => {
+    const earlier = { id: "re_early", amount: 400, status: "succeeded", created: 1800000000 }
+    const order = completed({ refunds: [{ stripeRefundId: "re_early", amount: 400 }] })
+    ports.findByID.mockResolvedValue(order)
+    ports.update.mockImplementation(({ data }) => Object.assign(order, data))
+    ports.list.mockReturnValue([earlier])
+    ports.create.mockResolvedValue({ ...refund, amount: 600 })
+    expect(await cancelDessertOrder(1)).toBe("done")
+    expect(ports.create.mock.calls[0]?.[0].amount).toBe(600)
+    expect(order.refunds).toHaveLength(2)
+    expect(ports.enqueueEmail.mock.calls[0]?.[0].data).toMatchObject({ kind: "refunded", amount: 600, total: 1000 })
+  })
+
+  it("stays completed when Stripe fails and never refunds twice after a failed save", async () => {
+    const order = completed()
+    ports.findByID.mockResolvedValue(order)
+    ports.update.mockImplementation(({ data }) => Object.assign(order, data))
+    ports.create.mockRejectedValueOnce(new Error("offline"))
+    expect(await cancelDessertOrder(1)).toBe("retry")
+    expect(ports.update).not.toHaveBeenCalled()
+    expect(order.status).toBe("completed")
+    expect(ports.enqueueEmail).not.toHaveBeenCalled()
+    // Stripe refunds but the save fails: the retry finds that refund and creates none.
+    ports.update.mockRejectedValueOnce(new Error("db down"))
+    ports.create.mockResolvedValue({ ...refund, amount: 1000 })
+    expect(await cancelDessertOrder(1)).toBe("retry")
+    expect(ports.create).toHaveBeenCalledTimes(2)
+    ports.list.mockReturnValue([{ ...refund, amount: 1000 }])
+    expect(await cancelDessertOrder(1)).toBe("done")
+    expect(ports.create).toHaveBeenCalledTimes(2)
+    expect(ports.enqueueEmail).toHaveBeenCalledTimes(1)
+    expect(ports.enqueueEmail.mock.calls[0]?.[0].data).toMatchObject({ kind: "refunded", amount: 1000 })
+  })
+
+  it("has nothing to refund when the total is 0", async () => {
+    ports.findByID.mockResolvedValue(completed({ total: 0 }))
+    expect(await cancelDessertOrder(1)).toBe("invalid")
+    expect(ports.create).not.toHaveBeenCalled()
+    expect(ports.update).not.toHaveBeenCalled()
+  })
 })

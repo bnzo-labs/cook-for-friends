@@ -13,7 +13,7 @@ export async function renderDessert(locale: Locale, d: EmailData["dessert-order"
   const labels = owner ? { pickup: "Recogida", delivery: "Entrega", fee: "Gastos de entrega", gst: "GST", qst: "QST" } : copy
   const format = new Intl.NumberFormat(lang === "es" ? "es-MX" : lang + "-CA", { style: "currency", currency: "CAD" })
   const money = (amount: number) => format.format(amount / 100)
-  const title = owner ? "Nuevo pedido de postres" : d.kind === "paid" ? copy.paid : copy.cancelled
+  const title = owner ? "Nuevo pedido de postres" : d.kind === "paid" ? copy.paid : d.kind === "refunded" ? copy.refunded : copy.cancelled
   const subject = title + " · " + d.number
   const { contact, footer } = { fr, en }[locale].notifications.oversellRefund
   let details: React.ReactNode
@@ -44,9 +44,15 @@ export async function renderDessert(locale: Locale, d: EmailData["dessert-order"
       </>
     )
   } else {
-    details = <BodyText>{d.kind === "oversell" && copy.full} {d.total > 0 && copy.refund}</BodyText>
+    details = d.kind === "refunded"
+      ? <BodyText>{copy.refundedAmount.replace("{amount}", money(d.amount))}{d.amount < d.total && " " + copy.refundedEarlier}</BodyText>
+      : <BodyText>{d.kind === "oversell" && copy.full} {d.total > 0 && copy.refund}</BodyText>
   }
-  const total = <BodyText><strong>Total {money(d.total)}</strong></BodyText>
+  const total = (
+    <BodyText>
+      <strong>{d.kind === "refunded" ? `${copy.refundedLabel} ${money(d.amount)}` : `Total ${money(d.total)}`}</strong>
+    </BodyText>
+  )
   let email
   if (d.kind === "owner") {
     let adminUrl

@@ -30,10 +30,16 @@ export async function notifyPaid(tx: TxContext, order: DessertOrder) {
   }
 }
 
-export function notifyRefund(tx: TxContext, order: DessertOrder, kind: "oversell" | "cancelled") {
+export function notifyRefund(
+  tx: TxContext,
+  order: DessertOrder,
+  kind: "oversell" | "cancelled" | "refunded",
+  amount = order.total,
+) {
+  const number = order.number ?? String(order.id)
   return enqueueEmail({
     template: "dessert-order", locale: order.locale, tx, to: order.email,
-    data: { kind, number: order.number ?? String(order.id), total: order.total },
+    data: kind === "refunded" ? { kind, number, total: order.total, amount } : { kind, number, total: order.total },
     idempotencyKey: "dessert-refund-" + order.id,
   })
 }

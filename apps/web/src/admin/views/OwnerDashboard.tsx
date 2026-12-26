@@ -11,6 +11,8 @@
  */
 import React from "react"
 import { getPayload } from "@/lib/payload"
+import { getUpcomingDessertOrders, type UpcomingDessertOrder } from "@/modules/desserts"
+import { isStaff } from "@/modules/identity"
 import {
   fetchUpcomingSessions,
   fetchRevenueStats,
@@ -398,6 +400,11 @@ export async function OwnerDashboard(props: DashboardProps) {
 
   const formatMoney = makeMoneyFormatter(lang)
   const formatDate = makeDateFormatter(lang)
+  // Order dates are Montréal calendar days (YYYY-MM-DD), so format them without a time zone shift.
+  const formatDay = (day: string) =>
+    new Intl.DateTimeFormat(lang === "en" ? "en-CA" : "es-419", {
+      weekday: "long", month: "long", day: "numeric", timeZone: "UTC",
+    }).format(new Date(day))
 
   const greeting = firstName
     ? `${t("Hola", "Hello")}, ${firstName}`
@@ -408,6 +415,19 @@ export async function OwnerDashboard(props: DashboardProps) {
   let orders: OrderRow[] = []
   let attention: NeedsAttentionItem[] = []
   let error: string | null = null
+  let desserts: UpcomingDessertOrder[] = []
+  let dessertError: string | null = null
+
+  // Dessert orders load on their own: a failure here must not hide the rest of the dashboard.
+  const staff = isStaff({ collection: "users", ...props.user })
+  if (staff) {
+    try {
+      desserts = await getUpcomingDessertOrders(await getPayload())
+    } catch (e) {
+      console.error("dashboard.desserts.failed", e instanceof Error ? e.name : "unknown")
+      dessertError = t("No se pudieron cargar los pedidos de postres.", "Could not load dessert orders.")
+    }
+  }
 
   try {
     const payload = await getPayload()
@@ -696,7 +716,7 @@ export async function OwnerDashboard(props: DashboardProps) {
 
         {/* Latest orders */}
         <div style={card}>
-          <div style={sectionTitle}>{t("Últimos pedidos", "Latest orders")}</div>
+          <div style={sectionTitle}>{t("Últimos pedidos de clases", "Latest class orders")}</div>
           {orders.length === 0 ? (
             <EmptyState
               message={t("Sin pedidos por ahora.", "No orders yet.")}
@@ -767,6 +787,50 @@ export async function OwnerDashboard(props: DashboardProps) {
           )}
         </div>
       </div>
+
+      {/* ── Dessert orders ── */}
+      {staff && (
+        <div style={{ ...card, marginBottom: "24px" }}>
+          <div style={sectionTitle}>{t("Pedidos de postres", "Dessert orders")}</div>
+          {dessertError && (
+            <div role="alert" style={{ color: "#721c24", background: "#fce8e8", borderRadius: "10px", padding: "12px", marginBottom: "12px", fontSize: "13px" }}>
+              {dessertError}
+            </div>
+          )}
+          {!dessertError && desserts.length === 0 && (
+            <EmptyState message={t("No hay pedidos de postres próximos.", "No upcoming dessert orders.")} />
+          )}
+          <div style={{ display: "flex", flexDirection: "column", gap: "2px" }}>
+            {desserts.map((o) => (
+              <a key={String(o.id)} href={`/admin/collections/dessert-orders/${o.id}`} className="cff-order-row">
+                <div style={{ display: "flex", justifyContent: "space-between", gap: "8px", flexWrap: "wrap" }}>
+                  <span style={{ fontWeight: 700, fontSize: "13px", color: "#1a0d24", overflowWrap: "anywhere" }}>
+                    {o.number} · {o.name}
+                  </span>
+                  <span style={{ fontWeight: 700, fontSize: "13px", color: "#9d24b2" }}>{formatMoney(o.total)}</span>
+                </div>
+                <div style={{ display: "flex", justifyContent: "space-between", gap: "8px", flexWrap: "wrap", fontSize: "12px", color: "#7a6585" }}>
+                  <span style={{ overflowWrap: "anywhere" }}>
+                    {formatDay(o.date)} · {o.window.label} ({o.window.start}–{o.window.end}) ·{" "}
+                    {o.method === "pickup" ? t("Recogida", "Pickup") : t("Entrega", "Delivery")}
+                  </span>
+                  <span style={{ fontWeight: 700 }}>{o.status === "ready" ? t("Listo", "Ready") : t("Pagado", "Paid")}</span>
+                </div>
+              </a>
+            ))}
+          </div>
+          <div style={{ display: "flex", flexWrap: "wrap", gap: "8px 24px", marginTop: "12px" }}>
+            {[
+              ["/admin/collections/dessert-orders", t("Ver todos los pedidos de postres", "View all dessert orders")],
+              ["/admin/dessert-prep", t("Preparación de postres", "Dessert prep")],
+            ].map(([href, label]) => (
+              <a key={href} href={href} style={{ fontSize: "13px", color: "#9d24b2", fontWeight: 700, textDecoration: "none" }}>
+                {label} &rarr;
+              </a>
+            ))}
+          </div>
+        </div>
+      )}
 
       {/* ── Quick actions ── */}
       <div style={card}>

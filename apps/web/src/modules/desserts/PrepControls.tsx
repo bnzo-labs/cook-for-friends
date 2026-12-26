@@ -2,13 +2,16 @@
 
 import { useRef, useState } from "react"
 
-type Props = { id: number; next: "ready" | "completed"; label: string; error: string; reload: string; saving: string }
+type Props = {
+  id: number; next: "ready" | "completed"; label: string; confirm?: string; error: string; reload: string; saving: string
+}
 
-export function Advance({ id, next, label, error, reload, saving }: Props) {
+export function Advance({ id, next, label, confirm, error, reload, saving }: Props) {
   const busy = useRef(false)
   const [state, setState] = useState<"idle" | "saving" | "failed">("idle")
   async function advance() {
     if (busy.current) return
+    if (confirm && !window.confirm(confirm)) return
     busy.current = true
     setState("saving")
     try {

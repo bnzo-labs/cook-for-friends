@@ -140,6 +140,13 @@ test("daily prep and order detail on phones and desktop", async ({ page, baseURL
     await expect(page.locator(".dessert-prep").getByRole("alert")).toContainText("Change unconfirmed")
     await page.getByRole("button", { name: "Reload" }).click()
     const card = page.locator(".dessert-prep article").filter({ hasText: order.number })
+    // Handing an order over asks for confirmation with the order number.
+    const asked: string[] = []
+    page.once("dialog", dialog => { asked.push(dialog.message()); void dialog.dismiss() })
+    await card.getByRole("button", { name: "Mark handed over" }).click()
+    expect(asked[0]).toContain(order.number)
+    await expect(card).not.toContainText("Completed")
+    page.once("dialog", dialog => { void dialog.accept() })
     await card.getByRole("button", { name: "Mark handed over" }).click()
     await expect(card).toContainText("Completed")
   } finally {

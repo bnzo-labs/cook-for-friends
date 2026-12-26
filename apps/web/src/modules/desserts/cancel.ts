@@ -57,6 +57,8 @@ export async function cancelDessertOrder(input: unknown) {
       const order = await lockedOrder(scope, id)
       if (order.status === "refunded") return "done"
       if (order.status === "cancelled") return order.total ? "refund" : "done"
+      // A handed-over order is refunded in place. It never passes through cancelled.
+      if (order.status === "completed") return order.total && order.stripePaymentIntentId ? "refund" : "invalid"
       if (order.status !== "paid" && order.status !== "ready") return "invalid"
       const { req } = scope.tx
       await req.payload.update({ collection, id, req, data: { status: "cancelled" } })
@@ -70,11 +72,16 @@ export async function cancelDessertOrder(input: unknown) {
     return await withTransaction(async (scope) => {
       const order = await lockedOrder(scope, id)
       if (order.status === "refunded") return "done"
-      if (order.status !== "cancelled" || !order.stripePaymentIntentId) return "invalid"
+      const completed = order.status === "completed"
+      if ((order.status !== "cancelled" && !completed) || !order.stripePaymentIntentId) return "invalid"
       const refunds = await refundBalance(order.stripePaymentIntentId, order.total)
+      // Only what this call (or a retry of it) refunded. Earlier refunds were recorded already.
+      const known = new Set((order.refunds ?? []).map((r) => r.stripeRefundId))
+      const amount = refunds.filter((r) => !known.has(r.stripeRefundId)).reduce((sum, r) => sum + r.amount, 0)
       const { req } = scope.tx
       await req.payload.update({ collection, id, req, data: { status: "refunded", refunds } })
-      await notifyRefund(scope.tx, order, "cancelled")
+      if (!completed) await notifyRefund(scope.tx, order, "cancelled")
+      else if (amount > 0) await notifyRefund(scope.tx, order, "refunded", amount)
       return "done"
     })
   } catch (error) {

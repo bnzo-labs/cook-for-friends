@@ -8,6 +8,21 @@ it.each(["fr", "en"] as const)("explains late refunds in %s", async locale => {
   expect(text).toContain("D123")
 })
 
+it.each([
+  ["fr", "remboursé", "annulée"],
+  ["en", "refunded", "cancelled"],
+] as const)("says refunded, not cancelled, with the amount in %s", async (locale, word, banned) => {
+  const full = await renderDessert(locale, { number: "D123", kind: "refunded", total: 1000, amount: 1000 })
+  expect(full.subject.toLowerCase()).toContain(word.slice(0, 7))
+  expect(full.text.toLowerCase()).not.toContain(banned)
+  expect(full.text).toMatch(/10[.,]00/)
+  expect(full.text).not.toMatch(/earlier|antérieur/)
+  const rest = await renderDessert(locale, { number: "D123", kind: "refunded", total: 1000, amount: 600 })
+  expect(rest.text).toMatch(/6[.,]00/)
+  expect(rest.text).not.toMatch(/10[.,]00/)
+  expect(rest.text).toMatch(/earlier|antérieur/)
+})
+
 it("renders Spanish owner details and escapes the delivery address", async () => {
   const { html, text } = await renderDessert("en", {
     number: "D123", kind: "owner", total: 500, taxGst: 0, taxQst: 0, deliveryFee: 100,

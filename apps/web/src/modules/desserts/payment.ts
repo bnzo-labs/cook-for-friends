@@ -84,12 +84,15 @@ export async function prepareDessertEvent(event: Stripe.Event) {
     await db.execute(sql`SELECT id FROM dessert_orders WHERE id=${id} FOR UPDATE`)
     const order = await read()
     if (order.cartToken !== obj.metadata?.cartToken) throw new Error("Invalid dessert cart reference")
-    async function save(data: Partial<DessertOrder>, outcome: Result["outcome"] = "applied") {
+    async function save(data: Partial<DessertOrder>, outcome: Result["outcome"] = "applied", refunded = 0) {
       const saved = await payload.update({ collection, id, req, data })
       if (data.status === "paid") await notifyPaid({ req }, saved)
       if (outcome === "refunded") await notifyRefund({ req }, saved, "oversell")
       if (order.status === "cancelled" && data.status === "refunded")
         await notifyRefund({ req }, saved, "cancelled")
+      // A completed order refunded here (for example after a lost save in the staff action) uses the same mail key.
+      if (order.status === "completed" && data.status === "refunded" && refunded > 0)
+        await notifyRefund({ req }, saved, "refunded", refunded)
       return { outcome }
     }
     if (event.type === "invoice.finalized") {
@@ -108,7 +111,8 @@ export async function prepareDessertEvent(event: Stripe.Event) {
         .map(refundRow)
       const full = charge.refunded || charge.amount_refunded >= charge.amount
       if (!added.length && (!full || order.status === "refunded")) return skipped
-      return save({ refunds: [...rows, ...added], ...(full && { status: "refunded" }) })
+      const amount = added.reduce((sum, r) => sum + r.amount, 0)
+      return save({ refunds: [...rows, ...added], ...(full && { status: "refunded" }) }, "applied", amount)
     }
     if (order.stripeCheckoutSessionId !== session.id) {
       if (session.payment_status === "paid") throw new Error("Dessert session mismatch")
