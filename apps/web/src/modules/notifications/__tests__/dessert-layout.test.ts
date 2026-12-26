@@ -16,7 +16,7 @@ it.each([["fr", "1 janvier 2030"], ["en", "January 1, 2030"]] as const)(
         ? { ...order, kind }
         : { kind, number: order.number, total: order.total })
       expect(html).toContain(`lang="${locale}"`)
-      expect(text).toContain("support@cookforfriends.ca")
+      expect(text).toContain("info@cookforfriends.ca")
       if (kind === "paid") expect(text).toContain(date)
     }
   },
