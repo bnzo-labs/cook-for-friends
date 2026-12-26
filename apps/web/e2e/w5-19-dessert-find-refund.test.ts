@@ -69,7 +69,6 @@ test("dessert orders show on the dashboard and prep page, and a completed one of
     created.push(paid.id, ready.id, done.id)
 
     await page.goto("/admin")
-    const card = page.locator("div").filter({ has: page.getByText("Dessert orders", { exact: true }) }).last()
     await expect(page.getByText("Latest class orders")).toBeVisible()
     const row = page.locator(`a[href="/admin/collections/dessert-orders/${ready.id}"]`)
     await expect(row).toContainText(ready.number!)
@@ -77,7 +76,8 @@ test("dessert orders show on the dashboard and prep page, and a completed one of
     await expect(row).toContainText("$10.00")
     await expect(row).toContainText("Pickup")
     await expect(page.locator(`a[href="/admin/collections/dessert-orders/${done.id}"]`)).toHaveCount(0)
-    await expect(card).toBeVisible()
+    await expect(row).toBeVisible()
+    await expect(page.getByRole("link", { name: /View all dessert orders/ })).toBeVisible()
     await shot("dashboard-with-orders")
     await row.click()
     await page.waitForURL(new RegExp(`/dessert-orders/${ready.id}`))
