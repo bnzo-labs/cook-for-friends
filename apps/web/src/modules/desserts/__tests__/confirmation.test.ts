@@ -3,6 +3,7 @@ import { beforeAll, describe, expect, it, onTestFinished } from "vitest"
 import { getTestPayload, hasTestDb, uid } from "../../../../test/integration"
 import { getBookedCountsFor } from "../own-reservation"
 import { getDessertConfirmation } from "../confirmation"
+import { getLatestOrderState } from "../latest-order"
 import { cartDigest } from "../own-reservation"
 import { getBookedCounts } from "../reservations"
 
@@ -88,6 +89,38 @@ describe.skipIf(!hasTestDb)("dessert confirmation and own reservation with Postg
     expect(count(await getBookedCountsFor(token))).toBe(0)
     expect(count(await getBookedCountsFor(uid() + uid()))).toBe(1)
     expect(count(await getBookedCountsFor(null))).toBe(1)
+  })
+
+  it("gives the state of the newest order of the cart cookie: status and session id only", async () => {
+    const token = uid() + uid()
+    const mine = { cartToken: cartDigest(token) }
+    const pause = () => new Promise((r) => setTimeout(r, 30))
+    expect(await getLatestOrderState(token)).toEqual({ state: "none", sessionId: null })
+    expect(await getLatestOrderState(null)).toEqual({ state: "none", sessionId: null })
+
+    const first = await order({ ...mine, status: "pending" })
+    expect(await getLatestOrderState(token)).toEqual({ state: "pending", sessionId: null })
+    // Pending stays pending after its reservation lapsed: a late payment is still accepted.
+    await payload.update({ collection, id: first.doc.id, data: { reservedUntil: new Date(Date.now() - 60000).toISOString() } as never })
+    expect(await getLatestOrderState(token)).toEqual({ state: "pending", sessionId: null })
+
+    for (const status of ["paid", "ready", "completed"]) {
+      await payload.update({ collection, id: first.doc.id, data: { status } as never })
+      expect(await getLatestOrderState(token)).toEqual({ state: "paid", sessionId: first.doc.stripeCheckoutSessionId })
+    }
+    for (const status of ["expired", "cancelled", "refunded"]) {
+      await payload.update({ collection, id: first.doc.id, data: { status } as never })
+      expect(await getLatestOrderState(token)).toEqual({ state: "none", sessionId: null })
+    }
+
+    // Only the newest order counts, and another cookie's orders never do.
+    await payload.update({ collection, id: first.doc.id, data: { status: "paid" } as never })
+    await pause()
+    const second = await order({ ...mine, status: "pending" })
+    expect(await getLatestOrderState(token)).toEqual({ state: "pending", sessionId: null })
+    await payload.update({ collection, id: second.doc.id, data: { status: "expired" } as never })
+    expect(await getLatestOrderState(token)).toEqual({ state: "none", sessionId: null })
+    expect(await getLatestOrderState(uid() + uid())).toEqual({ state: "none", sessionId: null })
   })
 
   it("still counts the customer's own paid order", async () => {

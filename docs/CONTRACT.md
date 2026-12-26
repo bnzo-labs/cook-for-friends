@@ -363,8 +363,10 @@ export function getBookedCounts(now?: Date): Promise<BookedCounts>
 // Same counts, without the unexpired pending reservation of this cart cookie (null → same as getBookedCounts).
 // Used for the dates shown to that customer: after a cancelled payment their own hold must not show a window as full.
 export function getBookedCountsFor(cartToken: string | null, now?: Date): Promise<BookedCounts>
-export function subtractCounts(booked: BookedCounts, own: BookedCounts): BookedCounts
-export function cartDigest(token: string): string // SHA-256 hex, the digest stored as dessert-orders.cartToken
+// State of the newest order of this cart cookie, for the cart page: status and session id only, nothing personal.
+// paid = paid, ready or completed (sessionId set); pending = still waiting for the payment event; none = no order,
+// or expired, cancelled or refunded.
+export function getLatestOrderState(cartToken: string | null): Promise<{ state: 'paid' | 'pending' | 'none', sessionId: string | null }>
 // Confirmation read. Returns the order only when the Stripe session id matches an order AND the cart cookie's digest
 // matches it; otherwise null (also for cancelled and expired orders). status is paid (paid, ready, completed), pending or
 // refunded. window has start and end only when showHours. tax is 0 while pending.

@@ -8,7 +8,7 @@ import { toCatalogue } from "@/components/desserts/catalogue"
 import { formatCalendarDate } from "@/components/desserts/dates"
 import { toCheckoutSchedule } from "@/components/desserts/checkout-schedule"
 import { readCartToken } from "@/modules/commerce"
-import { getBookedCountsFor, getDessertSettings, getDesserts } from "@/modules/desserts"
+import { getBookedCountsFor, getDessertSettings, getDesserts, getLatestOrderState } from "@/modules/desserts"
 
 // The cart shows what is on sale right now.
 export const dynamic = "force-dynamic"
@@ -24,9 +24,10 @@ export default async function DessertCartPage({ params }: { params: Promise<{ lo
   // The customer's own pending reservation is left out of the counts: after a cancelled payment
   // it would show their window as full, although the checkout accepts it.
   const token = readCartToken(await headers())
-  const [desserts, settings] = await Promise.all([
+  const [desserts, settings, latest] = await Promise.all([
     getDesserts(locale),
     getBookedCountsFor(token).then((booked) => getDessertSettings(locale, booked)),
+    getLatestOrderState(token),
   ])
   const { pickup, delivery } = settings.earliest
 
@@ -42,6 +43,7 @@ export default async function DessertCartPage({ params }: { params: Promise<{ lo
             delivery: delivery ? formatCalendarDate(delivery, locale) : null,
           }}
           schedule={toCheckoutSchedule(settings)}
+          latest={latest}
         />
       </Container>
     </Section>

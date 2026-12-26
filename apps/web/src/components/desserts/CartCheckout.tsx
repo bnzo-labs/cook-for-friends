@@ -6,9 +6,11 @@ import { useTranslations } from "next-intl"
 import { Button } from "@/components/ui/button"
 import { Input } from "@/components/ui/input"
 import { FormField } from "@/components/portal/FormField"
+import { Link } from "@/i18n/navigation"
 import { formatMoney } from "@/lib/storefront/format"
 import { cn } from "@/lib/utils"
 import type { Locale } from "@/i18n/locales"
+import type { LatestOrderState } from "@/modules/desserts"
 import type { ValidLine } from "./cart"
 import {
   RETURN_FLAG,
@@ -42,6 +44,8 @@ export interface CartCheckoutProps {
   canContinue: boolean
   /** Dates, windows and fees from the server. Null while ordering is closed. */
   schedule: CheckoutSchedule | null
+  /** State of the newest order of this browser's cart cookie, read on the server. */
+  latest: LatestOrderState
 }
 
 const noop = () => () => {}
@@ -59,10 +63,45 @@ const controlClass = cn(
  * Nothing typed here is kept in browser storage or put in the address.
  */
 export function CartCheckout(props: CartCheckoutProps) {
-  const { lines, canContinue, schedule } = props
+  const { lines, canContinue, schedule, latest } = props
+  const t = useTranslations("storefront.desserts")
+  const [startNew, setStartNew] = useState(false)
+  const active = canContinue && schedule !== null
+  // The newest order is already paid: don't offer the form until the customer chooses a new order.
+  const paid = active && latest.state === "paid" && !startNew
   return (
-    <div data-cart-checkout data-can-continue={canContinue} data-line-count={lines.length}>
-      {canContinue && schedule ? <CheckoutForm {...props} schedule={schedule} /> : null}
+    <div
+      data-cart-checkout
+      data-can-continue={canContinue}
+      data-line-count={lines.length}
+      data-latest-order={latest.state}
+      className={cn(
+        // On wide screens it sits under the cart items, in the wide column; the summary stays in the side one.
+        active ? "min-w-0 rounded-card border border-border bg-surface p-6 shadow-card lg:col-start-1 lg:row-start-2" : "hidden",
+      )}
+    >
+      {paid ? (
+        <section aria-labelledby="dessert-co-paid" data-co-already-paid className="flex flex-col items-start gap-3">
+          <h2 id="dessert-co-paid" className="font-display text-lg font-semibold text-fg">
+            {t("co_paid_title")}
+          </h2>
+          <p className="text-sm text-fg">{t("co_paid_body")}</p>
+          {latest.sessionId ? (
+            <Link
+              href={{ pathname: "/desserts/thank-you", query: { session_id: latest.sessionId } }}
+              data-co-paid-link
+              className="text-sm font-medium text-primary underline underline-offset-4"
+            >
+              {t("co_paid_link")}
+            </Link>
+          ) : null}
+          <Button type="button" variant="secondary" data-co-new-order onClick={() => setStartNew(true)}>
+            {t("co_paid_new")}
+          </Button>
+        </section>
+      ) : canContinue && schedule ? (
+        <CheckoutForm {...props} schedule={schedule} />
+      ) : null}
     </div>
   )
 }
@@ -72,6 +111,7 @@ function CheckoutForm({
   lines,
   subtotal,
   schedule,
+  latest,
 }: CartCheckoutProps & { schedule: CheckoutSchedule }) {
   const t = useTranslations("storefront.desserts")
   const router = useRouter()
@@ -183,7 +223,8 @@ function CheckoutForm({
     setMinimumError(false)
     setCancelled(false)
     if (missing > 0 || Object.keys(found).length > 0) {
-      setErrors(found)
+      // Under the minimum nothing else can go through: send the focus to the minimum message.
+      setErrors(missing > 0 ? {} : found)
       setAttempt((n) => n + 1)
       return
     }
@@ -236,8 +277,9 @@ function CheckoutForm({
       noValidate
       onSubmit={onSubmit}
       data-co-form
+      data-co-ready={ready}
       aria-labelledby="dessert-co-heading"
-      className="flex min-w-0 flex-col gap-5 border-t border-border pt-5"
+      className="flex min-w-0 flex-col gap-5"
     >
       <h2 id="dessert-co-heading" className="font-display text-lg font-semibold text-fg">
         {t("co_heading")}
@@ -245,9 +287,14 @@ function CheckoutForm({
       <p role="status" aria-live="polite" data-co-status className="sr-only">
         {status}
       </p>
-      {cancelled ? (
-        <p role="status" data-co-cancelled className="rounded-control border border-border bg-surface-muted p-3 text-sm font-medium text-fg">
-          {t("co_cancelled")}
+      {/* The browser flag only says the customer just came back; the server says what the order is. */}
+      {cancelled && latest.state !== "paid" ? (
+        <p
+          role="status"
+          data-co-cancelled={latest.state}
+          className="rounded-control border border-border bg-surface-muted p-3 text-sm font-medium text-fg"
+        >
+          {t(latest.state === "pending" ? "co_return_pending" : "co_cancelled")}
         </p>
       ) : null}
       <p className="text-sm text-fg-muted">{t("co_required_note")}</p>

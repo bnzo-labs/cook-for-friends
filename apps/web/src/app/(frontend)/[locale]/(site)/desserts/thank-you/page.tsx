@@ -42,14 +42,15 @@ export default async function DessertThankYouPage({
   return (
     <Section spacing="default" tone="bg">
       <Container width="prose">
-        <div className="flex flex-col items-start gap-6" data-confirmation={status}>
+        {/* Long emails, numbers and addresses must wrap instead of widening the page at 320 px. */}
+        <div className="flex min-w-0 max-w-full flex-col items-start gap-6 [overflow-wrap:anywhere]" data-confirmation={status}>
           <h1 className="font-display text-(length:--text-2xl) font-semibold leading-(--leading-tight) text-fg">
             {t(`cf_heading_${status}`)}
           </h1>
-          {order ? <ConfirmationEffects paid={order.status === "paid"} /> : null}
+          {order ? <ConfirmationEffects status={order.status} /> : null}
           {status === "general" ? <p className="text-lg text-fg">{t("cf_general_body")}</p> : null}
           {order?.status === "paid" ? (
-            <p role="status" className="text-lg text-fg" data-confirmation-email>
+            <p role="status" className="max-w-full text-lg text-fg" data-confirmation-email>
               {t("cf_paid_body", { email: order.email })}
             </p>
           ) : null}
@@ -60,7 +61,7 @@ export default async function DessertThankYouPage({
             </p>
           ) : null}
           {order ? (
-            <div className="w-full">
+            <div className="w-full min-w-0">
               <ConfirmationOrder order={order} locale={locale} />
             </div>
           ) : null}

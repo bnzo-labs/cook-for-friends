@@ -8,7 +8,7 @@ import en from "../src/i18n/messages/en.json"
 import fr from "../src/i18n/messages/fr.json"
 import { getTestPayload, uid } from "../test/integration"
 import { stubHostedCheckoutPage, useUniqueClientIp } from "../test/e2e-stripe/checkout"
-import { SERVER_ERRORS } from "../src/components/desserts/checkout-form"
+import { RETURN_FLAG, SERVER_ERRORS } from "../src/components/desserts/checkout-form"
 
 /**
  * W5-15 dessert checkout form and confirmation page (FR + EN). Needs the CI database (one dessert,
@@ -110,8 +110,15 @@ async function openCart(page: Page, locale: Loc, quantity = 1) {
   await page.goto(`/${locale}/desserts`)
   await page.evaluate(([key, v]) => window.localStorage.setItem(key!, v!), [STORAGE_KEY, JSON.stringify({ v: 1, lines: [line] })])
   await page.goto(CART[locale])
-  await expect(page.locator("[data-co-submit]")).toBeEnabled()
+  await expectFormReady(page)
 }
+
+/** The form is hydrated. Not `toBeEnabled` on the button: under the minimum it is `aria-disabled`, which Playwright counts as disabled. */
+const expectFormReady = (page: Page) => expect(page.locator("[data-co-form][data-co-ready='true']")).toBeVisible()
+
+/** Marks the browser as just back from the payment page, as the form does before it leaves. */
+const markLeft = (page: Page) =>
+  page.evaluate((key) => window.sessionStorage.setItem(key, String(Date.now())), RETURN_FLAG)
 
 const fieldError = (page: Page, id: string) => page.locator(`#dessert-co-${id}-error`)
 
@@ -208,7 +215,7 @@ for (const locale of ["fr", "en"] as const) {
       }
     })
 
-    test("coming back from Stripe keeps the cart, says no payment was made and still offers the reserved window", async ({ page, browser }) => {
+    test("coming back from the payment page keeps the cart, decides the notice on the server and still offers the customer's own window", async ({ page, browser }) => {
       const email = `${uid()}@example.org`
       const restoreOne = await useSettings({ ordersPerWindow: 1 })
       try {
@@ -219,9 +226,18 @@ for (const locale of ["fr", "en"] as const) {
         await page.waitForURL(/\/c\/pay\//, { timeout: 45_000, waitUntil: "commit" })
 
         await page.goBack()
-        await expect(page.locator("[data-co-cancelled]")).toHaveText(m.co_cancelled)
+        // The order is still pending on the server: no payment received, and "don't pay twice".
+        await expect(page.locator("[data-co-cancelled]")).toHaveText(m.co_return_pending)
         await expect(page.locator("[data-co-submit]")).toBeEnabled()
         await expect(page.locator("[data-cart-line]")).toHaveCount(1)
+        // Once the order has expired the page says the payment wasn't completed, and only that the cart is kept.
+        const payload = await getTestPayload()
+        await payload.update({ collection: "dessert-orders", where: { email: { equals: email } }, data: { status: "expired" } as never })
+        await markLeft(page)
+        await page.reload()
+        await expect(page.locator("[data-co-cancelled]")).toHaveText(m.co_cancelled)
+        await expect(page.locator("[data-co-cancelled]")).not.toContainText(/fenêtre|plage|window/i)
+        await payload.update({ collection: "dessert-orders", where: { email: { equals: email } }, data: { status: "pending" } as never })
 
         // The customer's own pending reservation holds the only place, yet their page still offers it.
         await page.reload()
@@ -407,6 +423,12 @@ for (const locale of ["fr", "en"] as const) {
         await openCart(page, locale)
         await expect(page.locator("[data-co-minimum]")).toContainText(money(6500, locale).replace(/\s/g, " "))
         await expect(page.locator("[data-co-submit]")).toHaveAttribute("aria-disabled", "true")
+        // Pressing it sends nothing and moves focus to the minimum message.
+        let sent = 0
+        page.on("request", (r) => r.url().includes("/api/dessert-checkout") && sent++)
+        await page.locator("[data-co-submit]").click()
+        await expect(page.locator("[data-co-minimum]")).toBeFocused()
+        expect(sent).toBe(0)
         await expect(page.getByRole("radio", { name: m.co_method_delivery })).toBeDisabled()
         await expect(page.locator("[data-co-unavailable='delivery']")).toHaveText(m.co_no_delivery)
         await noSidewaysScroll(page, `${locale} minimum`)
@@ -473,8 +495,9 @@ for (const locale of ["fr", "en"] as const) {
       const mine = token()
       const { doc, session, email } = await makeOrder({}, mine)
       try {
-        await useCookie(page, mine)
+        await setCartCookie(page, mine)
         await cartWithOneLine(page, locale)
+        await markLeft(page)
         const response = await page.goto(`${THANKS[locale]}?session_id=${session}`)
         expect(response?.headers()["cache-control"]).toMatch(/no-store|no-cache|private/)
         await expect(page.locator("meta[name='robots']")).toHaveAttribute("content", /noindex/)
@@ -505,7 +528,7 @@ for (const locale of ["fr", "en"] as const) {
         await cartWithOneLine(page, locale)
         for (const cookie of [null, token()]) {
           await page.context().clearCookies()
-          if (cookie) await useCookie(page, cookie)
+          if (cookie) await setCartCookie(page, cookie)
           await page.goto(`${THANKS[locale]}?session_id=${session}`)
           await expect(page.getByRole("heading", { level: 1 })).toHaveText(m.cf_heading_general)
           await expect(page.locator("[data-confirmation]")).toHaveAttribute("data-confirmation", "general")
@@ -531,8 +554,9 @@ for (const locale of ["fr", "en"] as const) {
       const { doc, session } = await makeOrder({ status: "pending", total: 7000, taxGst: 0 }, mine)
       const payload = await getTestPayload()
       try {
-        await useCookie(page, mine)
+        await setCartCookie(page, mine)
         await cartWithOneLine(page, locale)
+        await markLeft(page)
         await page.goto(`${THANKS[locale]}?session_id=${session}`)
         await expect(page.getByRole("heading", { level: 1 })).toHaveText(m.cf_heading_pending)
         await expect(page.locator("[data-confirmation-pending]")).toContainText(m.cf_pending_body)
@@ -557,7 +581,7 @@ for (const locale of ["fr", "en"] as const) {
       const mine = token()
       const { doc, session } = await makeOrder({ status: "pending" }, mine)
       try {
-        await useCookie(page, mine)
+        await setCartCookie(page, mine)
         await page.clock.install()
         await page.goto(`${THANKS[locale]}?session_id=${session}`)
         const pending = page.locator("[data-confirmation-pending]")
@@ -579,17 +603,32 @@ for (const locale of ["fr", "en"] as const) {
       }
     })
 
-    test("refunded: says the window filled up and the money is returned, never that the order is confirmed", async ({ page }, info) => {
+    test("refunded: says the money is returned without guessing why, never that the order is confirmed", async ({ page }, info) => {
+      // A full window and a staff cancellation both end as `refunded` and the stored data can't tell them apart,
+      // so one neutral text must be true for both: it names no reason.
       const mine = token()
       const { doc, session } = await makeOrder({ status: "refunded" }, mine)
+      const other = token()
+      const { doc: staff, session: staffSession } = await makeOrder(
+        { status: "refunded", refunds: [{ stripeRefundId: "re_" + uid(), amount: 7350, reason: "requested_by_customer", date: new Date().toISOString() }] },
+        other,
+      )
       try {
-        await useCookie(page, mine)
+        for (const [cookie, id] of [[mine, session], [other, staffSession]] as const) {
+          await page.context().clearCookies()
+          await setCartCookie(page, cookie)
+          await page.goto(`${THANKS[locale]}?session_id=${id}`)
+          await expect(page.getByRole("heading", { level: 1 })).toHaveText(m.cf_heading_refunded)
+          await expect(page.getByRole("main")).toContainText(m.cf_refunded_body)
+          await expect(page.getByRole("main")).not.toContainText(/filled up|rempli|plage choisie/i)
+          await expect(page.locator("[data-confirmation-email]")).toHaveCount(0)
+          await expect(page.getByRole("main")).not.toContainText(m.cf_heading_paid)
+        }
+        await page.context().clearCookies()
+        await setCartCookie(page, mine)
         await cartWithOneLine(page, locale)
+        await markLeft(page)
         await page.goto(`${THANKS[locale]}?session_id=${session}`)
-        await expect(page.getByRole("heading", { level: 1 })).toHaveText(m.cf_heading_refunded)
-        await expect(page.getByRole("main")).toContainText(m.cf_refunded_body)
-        await expect(page.locator("[data-confirmation-email]")).toHaveCount(0)
-        await expect(page.getByRole("main")).not.toContainText(m.cf_heading_paid)
         // Not paid: the cart stays.
         expect(await cartKept(page)).not.toBeNull()
         await noSidewaysScroll(page, `${locale} refunded`)
@@ -597,10 +636,115 @@ for (const locale of ["fr", "en"] as const) {
       } finally {
         const payload = await getTestPayload()
         await payload.delete({ collection: "dessert-orders", id: doc.id })
+        await payload.delete({ collection: "dessert-orders", id: staff.id })
+      }
+    })
+
+    test("the cart is emptied once, for the checkout this browser left for: a newer cart survives reopening the old page", async ({ page }) => {
+      const mine = token()
+      const { doc, session } = await makeOrder({}, mine)
+      try {
+        await setCartCookie(page, mine)
+        await cartWithOneLine(page, locale)
+        await markLeft(page)
+        await page.goto(`${THANKS[locale]}?session_id=${session}`)
+        await expect(page.getByRole("heading", { level: 1 })).toHaveText(m.cf_heading_paid)
+        await expect.poll(() => cartKept(page)).toBeNull()
+        // A new dessert goes into the cart; reopening the old confirmation must not empty it.
+        await cartWithOneLine(page, locale)
+        await page.goto(`${THANKS[locale]}?session_id=${session}`)
+        await expect(page.getByRole("heading", { level: 1 })).toHaveText(m.cf_heading_paid)
+        await page.waitForTimeout(500)
+        expect(await cartKept(page)).not.toBeNull()
+      } finally {
+        const payload = await getTestPayload()
+        await payload.delete({ collection: "dessert-orders", id: doc.id })
+      }
+    })
+
+    test("a long email and a long order number wrap: no sideways scroll at 320 px", async ({ page }) => {
+      const mine = token()
+      const email = `l${uid()}`.padEnd(48, "x").slice(0, 48) + "@example.org" // 60 characters, no break opportunity
+      const { doc, session } = await makeOrder({ email, number: "CFF-D-" + "9".repeat(40) }, mine)
+      try {
+        await setCartCookie(page, mine)
+        await page.goto(`${THANKS[locale]}?session_id=${session}`)
+        await expect(page.locator("[data-confirmation-email]")).toContainText(email)
+        await noSidewaysScroll(page, `${locale} paid with a long email`)
+      } finally {
+        const payload = await getTestPayload()
+        await payload.delete({ collection: "dessert-orders", id: doc.id })
+      }
+    })
+
+    test("cart after an order: paid says so and hides the form, pending says don't pay twice and keeps the form, none says only that the cart is kept", async ({ page }) => {
+      const mine = token()
+      const { doc, session } = await makeOrder({ status: "paid" }, mine)
+      const restore = await useSettings()
+      const payload = await getTestPayload()
+      try {
+        await useUniqueClientIp(page)
+        await setCartCookie(page, mine)
+        await cartWithOneLine(page, locale)
+        // Paid, and the customer didn't come back from the payment page by the success address (flag or not).
+        await markLeft(page)
+        await page.goto(CART[locale])
+        await expect(page.locator("[data-co-already-paid]")).toContainText(m.co_paid_title)
+        await expect(page.locator("[data-co-form]")).toHaveCount(0)
+        await expect(page.locator("[data-co-cancelled]")).toHaveCount(0)
+        await expect(page.locator("[data-co-paid-link]")).toHaveAttribute("href", new RegExp(`${THANKS[locale]}\\?session_id=${session}$`))
+        await page.locator("[data-co-new-order]").click()
+        await expect(page.locator("[data-co-form]")).toBeVisible()
+        await expect(page.locator("[data-co-cancelled]")).toHaveCount(0)
+
+        // Pending: no payment received, don't pay again, form still usable.
+        await payload.update({ collection: "dessert-orders", id: doc.id, data: { status: "pending" } as never })
+        await markLeft(page)
+        await page.goto(CART[locale])
+        await expect(page.locator("[data-co-cancelled]")).toHaveText(m.co_return_pending)
+        await expect(page.locator("[data-co-form]")).toBeVisible()
+
+        // Expired: the payment wasn't completed; the cart is kept; nothing about a reserved window.
+        await payload.update({ collection: "dessert-orders", id: doc.id, data: { status: "expired" } as never })
+        await markLeft(page)
+        await page.goto(CART[locale])
+        await expect(page.locator("[data-co-cancelled]")).toHaveText(m.co_cancelled)
+        await expect(page.locator("[data-cart-line]")).toHaveCount(1)
+      } finally {
+        await restore()
+        await payload.delete({ collection: "dessert-orders", id: doc.id })
       }
     })
   })
 }
+
+test.describe("desktop layout of the cart", () => {
+  test("from the two-column breakpoint the form sits under the items and the summary stays beside", async ({ page }) => {
+    const restore = await useSettings()
+    try {
+      await useUniqueClientIp(page)
+      await page.setViewportSize({ width: 1440, height: 900 })
+      await openCart(page, "en")
+      const items = await page.locator("[data-cart-line]").first().boundingBox()
+      const form = await page.locator("[data-co-form]").boundingBox()
+      const summary = await page.locator("[data-subtotal]").boundingBox()
+      expect(form!.y).toBeGreaterThan(items!.y + items!.height - 1)
+      expect(form!.x).toBeLessThan(summary!.x)
+      expect(form!.width).toBeGreaterThan(500)
+      // Tab order follows the screen: the last remove button, then the first field of the form.
+      await page.locator("[data-remove]").last().focus()
+      await page.keyboard.press("Tab")
+      await expect(page.locator("[data-co-form] input[name='method']:checked")).toBeFocused()
+      // Phones keep one column: the form comes after the summary.
+      await page.setViewportSize({ width: 390, height: 900 })
+      const phoneForm = await page.locator("[data-co-form]").boundingBox()
+      const phoneSummary = await page.locator("[data-subtotal]").boundingBox()
+      expect(phoneForm!.y).toBeGreaterThan(phoneSummary!.y)
+    } finally {
+      await restore()
+    }
+  })
+})
 
 test.describe("routes", () => {
   test("the confirmation address is the same in both languages' paths Stripe returns to", async ({ page }) => {
