@@ -1,4 +1,4 @@
-import { EmailLayout, Heading, BodyText, Muted } from "./shared"
+import { EmailLayout, Heading, BodyText, Muted, CONTACT_EMAIL } from "./shared"
 import React from "react"
 import { render, toPlainText } from "@react-email/components"
 import fr from "@/i18n/messages/fr.json"
@@ -71,7 +71,7 @@ export async function renderDessert(locale: Locale, d: EmailData["dessert-order"
         <Heading>{subject}</Heading>
         {details}
         {total}
-        <Muted>{contact.replace("{email}", "support@cookforfriends.ca")}</Muted>
+        <Muted>{contact.replace("{email}", CONTACT_EMAIL)}</Muted>
       </EmailLayout>
     )
   }

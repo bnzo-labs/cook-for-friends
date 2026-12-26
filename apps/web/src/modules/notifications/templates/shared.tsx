@@ -162,4 +162,7 @@ export function Muted({ children }: { children: React.ReactNode }) {
   )
 }
 
+/** Address customers can write to, for templates that don't receive the site's contactEmail. */
+export const CONTACT_EMAIL = "info@cookforfriends.ca"
+
 export const brandColors = colors
