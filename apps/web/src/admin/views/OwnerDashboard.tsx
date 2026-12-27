@@ -411,7 +411,7 @@ export async function OwnerDashboard(props: DashboardProps) {
     : t("Hola", "Hello")
 
   let sessions: UpcomingSession[] = []
-  let revenue: RevenueStats = { weekTotal: 0, monthTotal: 0, weekOrders: 0, monthOrders: 0, prevWeekTotal: 0, prevMonthTotal: 0 }
+  let revenue: RevenueStats = { classesOnly: true, weekTotal: 0, monthTotal: 0, weekOrders: 0, monthOrders: 0, prevWeekTotal: 0, prevMonthTotal: 0 }
   let orders: OrderRow[] = []
   let attention: NeedsAttentionItem[] = []
   let error: string | null = null
@@ -433,7 +433,7 @@ export async function OwnerDashboard(props: DashboardProps) {
     const payload = await getPayload()
     ;[sessions, revenue, orders, attention] = await Promise.all([
       fetchUpcomingSessions(payload),
-      fetchRevenueStats(payload),
+      fetchRevenueStats(payload, staff),
       fetchLatestOrders(payload),
       fetchNeedsAttention(payload, lang),
     ])
@@ -460,6 +460,9 @@ export async function OwnerDashboard(props: DashboardProps) {
     lang === "en"
       ? `${n} order${n !== 1 ? "s" : ""}`
       : `${n} pedido${n !== 1 ? "s" : ""}`
+
+  const revenueLabel = (n: number) =>
+    revenue.classesOnly ? `${orderLabel(n)} · ${t("Solo clases", "Classes only")}` : orderLabel(n)
 
   const soldOutCount = sessions.filter((s) => s.isSoldOut).length
   const soldOutSub =
@@ -619,14 +622,14 @@ export async function OwnerDashboard(props: DashboardProps) {
         <KPICard
           title={t("Ingresos esta semana", "Revenue this week")}
           value={formatMoney(revenue.weekTotal)}
-          sub={orderLabel(revenue.weekOrders)}
+          sub={revenueLabel(revenue.weekOrders)}
           accent="#9d24b2"
           delta={weekDelta}
         />
         <KPICard
           title={t("Ingresos este mes", "Revenue this month")}
           value={formatMoney(revenue.monthTotal)}
-          sub={orderLabel(revenue.monthOrders)}
+          sub={revenueLabel(revenue.monthOrders)}
           accent="#f8aa40"
           delta={monthDelta}
         />

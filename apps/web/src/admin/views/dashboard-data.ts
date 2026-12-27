@@ -30,6 +30,7 @@ export type OrderRow = {
 }
 
 export type RevenueStats = {
+  classesOnly: boolean
   weekTotal: number
   monthTotal: number
   weekOrders: number
@@ -62,7 +63,7 @@ export function computeFillStats(confirmed: number, capacity: number) {
 export function computeNetRevenue(
   orders: Array<{
     total: number
-    refunds?: Array<{ amount: number }>
+    refunds?: Array<{ amount: number }> | null
     paidAt?: string | null
     status: string
   }>,
@@ -153,8 +154,9 @@ export async function fetchUpcomingSessions(
 /** Fetch revenue stats (this week + this month). */
 export async function fetchRevenueStats(
   payload: Pick<BasePayload, "find">,
+  staff: boolean,
+  now = new Date(),
 ): Promise<RevenueStats> {
-  const now = new Date()
   const startOfWeek = new Date(now)
   startOfWeek.setDate(now.getDate() - now.getDay())
   startOfWeek.setHours(0, 0, 0, 0)
@@ -179,13 +181,32 @@ export async function fetchRevenueStats(
     pagination: false,
   })
 
-  type RawOrder = {
-    total: number
-    refunds?: Array<{ amount: number }>
-    paidAt?: string | null
-    status: string
+  let classesOnly = !staff
+  let orders: Parameters<typeof computeNetRevenue>[0] = ordersRes.docs
+  if (staff) {
+    try {
+      const statuses = ["paid", "ready", "completed"]
+      const { docs } = await payload.find({
+        collection: "dessert-orders",
+        overrideAccess: true,
+        depth: 0,
+        pagination: false,
+        select: { status: true, createdAt: true, total: true, refunds: { amount: true } },
+        where: {
+          status: { in: statuses },
+          createdAt: { greater_than_equal: startOfPrevMonth.toISOString(), less_than_equal: now.toISOString() },
+        },
+      })
+      // Dessert checkout has no paidAt. All three settled states can have partial refunds.
+      const desserts = docs
+        .filter(order => statuses.includes(order.status))
+        .map(({ createdAt, total, refunds }) => ({ paidAt: createdAt, status: "paid", total, refunds }))
+      orders = orders.concat(desserts)
+    } catch (e) {
+      console.error("dashboard.dessertRevenue.failed", e instanceof Error ? e.name : "unknown")
+      classesOnly = true
+    }
   }
-  const orders = ordersRes.docs as RawOrder[]
 
   const week = computeNetRevenue(orders, startOfWeek, now)
   const month = computeNetRevenue(orders, startOfMonth, now)
@@ -193,6 +214,7 @@ export async function fetchRevenueStats(
   const prevMonth = computeNetRevenue(orders, startOfPrevMonth, endOfPrevMonth)
 
   return {
+    classesOnly,
     weekTotal: week.total,
     weekOrders: week.count,
     monthTotal: month.total,
