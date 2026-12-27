@@ -14,6 +14,7 @@ type Props = {
 
 export function Advance({ id, next, label, confirm, error, reload, saving }: Props) {
   const busy = useRef(false)
+  const opener = useRef<HTMLButtonElement>(null)
   const [open, setOpen] = useState(false)
   const [state, setState] = useState<"idle" | "saving" | "failed">("idle")
   async function advance() {
@@ -43,17 +44,20 @@ export function Advance({ id, next, label, confirm, error, reload, saving }: Pro
     open={open} onOpenChange={change} tone="neutral"
     title={confirm.title} lines={confirm.lines} confirmLabel={confirm.confirm} keepLabel={confirm.keep}
     pending={state === "saving"} pendingLabel={saving} error={state === "failed" ? error : null}
-    reloadLabel={reload} closeLabel={confirm.close} onConfirm={advance}
+    reloadLabel={reload} closeLabel={confirm.close} onConfirm={advance} returnFocus={opener}
   />
-  if (state === "failed" && !open) return <>
-    <p role="alert">{error}</p>
-    <button onClick={() => window.location.reload()}>{reload}</button>
-    {dialog}
-  </>
+  // One tree for every state, so the dialog is never remounted. After a failure the opener is
+  // replaced by the message and Reload; focus returns to Reload then.
+  const failedClosed = state === "failed" && !open
   return <>
-    <button disabled={state === "saving" && !confirm} onClick={confirm ? () => change(true) : advance}>
-      {state === "saving" && !confirm ? saving : label}
-    </button>
+    {failedClosed ? <>
+      <p role="alert">{error}</p>
+      <button ref={opener} onClick={() => window.location.reload()}>{reload}</button>
+    </> : (
+      <button ref={opener} disabled={state === "saving" && !confirm} onClick={confirm ? () => change(true) : advance}>
+        {state === "saving" && !confirm ? saving : label}
+      </button>
+    )}
     {dialog}
   </>
 }

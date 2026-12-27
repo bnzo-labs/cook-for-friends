@@ -71,6 +71,7 @@ export function RefundButton({ id, number, retry, completed = false, remaining, 
   id: number; number: string; retry: boolean; completed?: boolean; remaining: number; lang: keyof typeof labels
 }) {
   const busy = useRef(false)
+  const opener = useRef<HTMLButtonElement>(null)
   const [open, setOpen] = useState(false)
   const [state, setState] = useState<"idle" | "saving" | "failed">("idle")
   const copy = labels[lang]
@@ -96,7 +97,7 @@ export function RefundButton({ id, number, retry, completed = false, remaining, 
   }
   return (
     <div>
-      <button className="btn btn--style-secondary btn--size-medium" type="button" onClick={() => change(true)}>
+      <button ref={opener} className="btn btn--style-secondary btn--size-medium" type="button" onClick={() => change(true)}>
         {copy.open[kind]}
       </button>
       {state === "failed" && !open && <p role="alert">{copy.error}</p>}
@@ -105,7 +106,7 @@ export function RefundButton({ id, number, retry, completed = false, remaining, 
         title={text.title} lines={text.lines} confirmLabel={text.confirmLabel} keepLabel={text.keepLabel}
         pending={state === "saving"} pendingLabel={copy.saving}
         error={state === "failed" ? copy.error : null} reloadLabel={copy.reload} closeLabel={copy.close}
-        onConfirm={confirmRefund}
+        onConfirm={confirmRefund} returnFocus={opener}
       />
     </div>
   )

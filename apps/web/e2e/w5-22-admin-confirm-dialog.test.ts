@@ -34,10 +34,24 @@ async function login(page: Page, baseURL: string) {
   await page.context().addCookies([{ name: "payload-lng", value: "en", url: baseURL }])
 }
 
-async function shots(page: Page, info: TestInfo, name: string) {
-  for (const width of [390, 1440]) {
+/** Wait until the opening animation has ended. Looping animations (the spinner) are ignored. */
+async function settled(page: Page) {
+  await page.evaluate(() => Promise.all(
+    document.getAnimations()
+      .filter(a => a.effect?.getComputedTiming().iterations !== Infinity)
+      .map(a => a.finished),
+  ))
+}
+
+async function shots(page: Page, info: TestInfo, name: string, widths = [390, 1440]) {
+  for (const width of widths) {
     await page.setViewportSize({ width, height: 900 })
+    await settled(page)
     expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(width)
+    expect(await page.evaluate(() => {
+      const d = document.querySelector("[role=dialog]")!
+      return d.scrollWidth - d.clientWidth
+    })).toBeLessThanOrEqual(0)
     await info.attach(`${name}-${width}.png`, { contentType: "image/png", body: await page.screenshot() })
   }
 }
@@ -72,15 +86,21 @@ test("cancel dialog: says what happens, closes without acting, and confirms", as
       expect(await page.evaluate(() => !!document.activeElement?.closest("[role=dialog]"))).toBe(true)
     }
     // Escape, the Keep button and a click outside all leave the order alone and return focus.
+    // Focus on the safe button shows the dialog is ready, outside-click listener included.
+    const keep = dialog.getByRole("button", { name: "Keep order" })
     await page.keyboard.press("Escape")
     await expect(dialog).toBeHidden()
     await expect(open).toBeFocused()
     await open.click()
-    await dialog.getByRole("button", { name: "Keep order" }).click()
+    await expect(keep).toBeFocused()
+    await keep.click()
     await expect(dialog).toBeHidden()
+    await expect(open).toBeFocused()
     await open.click()
+    await expect(keep).toBeFocused()
     await page.mouse.click(2, 2)
     await expect(dialog).toBeHidden()
+    await expect(open).toBeFocused()
     expect((await payload.findByID({ collection: "dessert-orders", id: withBalance.id })).status).toBe("paid")
     // The action still works afterwards: a failed request shows the error inside the dialog.
     await page.route("**/*", route => isAction(route.request()) ? route.abort() : route.fallback())
@@ -91,6 +111,7 @@ test("cancel dialog: says what happens, closes without acting, and confirms", as
     await shots(page, info, "refund-error")
     await page.keyboard.press("Escape")
     await expect(dialog).toBeHidden()
+    await expect(open).toBeFocused()
     expect((await payload.findByID({ collection: "dessert-orders", id: withBalance.id })).status).toBe("paid")
     await page.unroute("**/*")
 
@@ -123,13 +144,20 @@ test("refund dialog: remaining balance, close, Escape, and failure", async ({ pa
     await expect(dialog.getByRole("button", { name: "Refund $7.00" })).toBeVisible()
     await expect(dialog.getByRole("button", { name: "Don’t refund" })).toBeFocused()
     await shots(page, info, "refund-dialog")
+    const keep = dialog.getByRole("button", { name: "Don’t refund" })
     await page.keyboard.press("Escape")
     await expect(dialog).toBeHidden()
+    await expect(open).toBeFocused()
     await open.click()
+    await expect(keep).toBeFocused()
     await page.mouse.click(2, 2)
     await expect(dialog).toBeHidden()
+    await expect(open).toBeFocused()
     await open.click()
-    await dialog.getByRole("button", { name: "Don’t refund" }).click()
+    await expect(keep).toBeFocused()
+    await keep.click()
+    await expect(dialog).toBeHidden()
+    await expect(open).toBeFocused()
     expect((await payload.findByID({ collection: "dessert-orders", id: order.id })).status).toBe("completed")
 
     // Confirm sends the action once. Aborted, the result is unconfirmed and the dialog says so.
@@ -161,14 +189,20 @@ test("handed-over dialog: no refund text, close, Escape, failure, confirm", asyn
     await expect(dialog).not.toContainText(/refund|email/i)
     await expect(dialog.getByRole("button", { name: "Not yet" })).toBeFocused()
     await shots(page, info, "handover-dialog")
+    const keep = dialog.getByRole("button", { name: "Not yet" })
     await page.keyboard.press("Escape")
     await expect(dialog).toBeHidden()
     await expect(open).toBeFocused()
     await open.click()
+    await expect(keep).toBeFocused()
     await page.mouse.click(2, 2)
     await expect(dialog).toBeHidden()
+    await expect(open).toBeFocused()
     await open.click()
-    await dialog.getByRole("button", { name: "Not yet" }).click()
+    await expect(keep).toBeFocused()
+    await keep.click()
+    await expect(dialog).toBeHidden()
+    await expect(open).toBeFocused()
     await expect(card).not.toContainText("Completed")
 
     // A failed request keeps the dialog open with an error and a way to reload.
@@ -178,8 +212,12 @@ test("handed-over dialog: no refund text, close, Escape, failure, confirm", asyn
     await expect(dialog.getByRole("alert")).toContainText("Change unconfirmed")
     await expect(dialog.getByRole("button", { name: "Reload" })).toBeVisible()
     await shots(page, info, "handover-error")
+    // Closing after a failure replaces the opener: focus lands on Reload.
+    await dialog.getByRole("button", { name: "Close" }).click()
+    await expect(dialog).toBeHidden()
+    await expect(card.getByRole("button", { name: "Reload" })).toBeFocused()
     await page.unroute("**/api/dessert-orders/" + order.id)
-    await dialog.getByRole("button", { name: "Reload" }).click()
+    await card.getByRole("button", { name: "Reload" }).click()
 
     await card.getByRole("button", { name: "Mark handed over" }).click()
     await page.getByRole("dialog").getByRole("button", { name: "Mark handed over" }).click()
@@ -195,6 +233,34 @@ test("handed-over dialog: no refund text, close, Escape, failure, confirm", asyn
     } finally {
       await payload.delete({ collection: "dessert-orders", id: paid.id })
     }
+  } finally {
+    await payload.delete({ collection: "dessert-orders", id: order.id })
+  }
+})
+
+test("cancel dialog in Spanish: longest label fits, buttons side by side on desktop", async ({ page, baseURL }, info) => {
+  test.setTimeout(150000)
+  const payload = await getTestPayload()
+  const order = await seed(payload, "paid", 123450)
+  try {
+    await login(page, baseURL!)
+    await page.context().addCookies([{ name: "payload-lng", value: "es", url: baseURL! }])
+    await page.goto("/admin/collections/dessert-orders/" + order.id)
+    await page.getByRole("button", { name: "Cancelar pedido y reembolsar el saldo pendiente" }).click()
+    const dialog = page.getByRole("dialog")
+    const confirm = dialog.getByRole("button", { name: "Cancelar pedido y reembolsar $1,234.50" })
+    const keep = dialog.getByRole("button", { name: "Mantener pedido" })
+    await expect(confirm).toBeVisible()
+    await expect(keep).toBeFocused()
+    await shots(page, info, "cancel-dialog-es", [320, 1440])
+    // Phone: stacked, each at least 44px high.
+    await page.setViewportSize({ width: 320, height: 900 })
+    expect((await confirm.boundingBox())!.height).toBeGreaterThanOrEqual(44)
+    expect((await keep.boundingBox())!.height).toBeGreaterThanOrEqual(44)
+    // Desktop: both buttons on one row.
+    await page.setViewportSize({ width: 1440, height: 900 })
+    const [a, b] = [await confirm.boundingBox(), await keep.boundingBox()]
+    expect(Math.abs(a!.y - b!.y)).toBeLessThan(2)
   } finally {
     await payload.delete({ collection: "dessert-orders", id: order.id })
   }

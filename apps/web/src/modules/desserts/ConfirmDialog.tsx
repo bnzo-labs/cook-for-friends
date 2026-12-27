@@ -1,6 +1,6 @@
 "use client"
 
-import { useRef } from "react"
+import { useRef, type RefObject } from "react"
 import { Dialog } from "radix-ui"
 import "./confirm-dialog.css"
 
@@ -21,11 +21,13 @@ export type ConfirmDialogProps = {
   reloadLabel: string
   closeLabel: string
   onConfirm: () => void
+  /** Where focus goes on close: the button that opened the dialog, or what replaces it. */
+  returnFocus: RefObject<HTMLElement | null>
 }
 
 /** Confirmation for staff actions in the admin. Styled with the admin's own tokens (see confirm-dialog.css). */
 export function ConfirmDialog(props: ConfirmDialogProps) {
-  const { open, onOpenChange, title, lines, confirmLabel, keepLabel, tone, pending, pendingLabel, error, reloadLabel, closeLabel, onConfirm } = props
+  const { open, onOpenChange, title, lines, confirmLabel, keepLabel, tone, pending, pendingLabel, error, reloadLabel, closeLabel, onConfirm, returnFocus } = props
   const keep = useRef<HTMLButtonElement>(null)
   const close = useRef<HTMLButtonElement>(null)
   // While the action runs the dialog can't be dismissed: the outcome is still unknown.
@@ -37,6 +39,7 @@ export function ConfirmDialog(props: ConfirmDialogProps) {
         <Dialog.Content
           className="cff-confirm" data-tone={tone}
           onOpenAutoFocus={event => { event.preventDefault(); (keep.current ?? close.current)?.focus() }}
+          onCloseAutoFocus={event => { event.preventDefault(); returnFocus.current?.focus() }}
           onEscapeKeyDown={guard} onInteractOutside={guard} onPointerDownOutside={guard}
         >
           <Dialog.Title className="cff-confirm__title">{title}</Dialog.Title>
