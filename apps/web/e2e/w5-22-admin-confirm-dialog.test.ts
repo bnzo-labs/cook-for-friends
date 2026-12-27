@@ -43,6 +43,12 @@ async function settled(page: Page) {
   ))
 }
 
+/** Radix starts listening for outside clicks in a 0 ms timer after opening. A later 0 ms timer runs after it. */
+async function clickOutside(page: Page) {
+  await page.evaluate(() => new Promise(resolve => setTimeout(resolve, 0)))
+  await page.mouse.click(2, 2)
+}
+
 async function shots(page: Page, info: TestInfo, name: string, widths = [390, 1440]) {
   for (const width of widths) {
     await page.setViewportSize({ width, height: 900 })
@@ -86,7 +92,6 @@ test("cancel dialog: says what happens, closes without acting, and confirms", as
       expect(await page.evaluate(() => !!document.activeElement?.closest("[role=dialog]"))).toBe(true)
     }
     // Escape, the Keep button and a click outside all leave the order alone and return focus.
-    // Focus on the safe button shows the dialog is ready, outside-click listener included.
     const keep = dialog.getByRole("button", { name: "Keep order" })
     await page.keyboard.press("Escape")
     await expect(dialog).toBeHidden()
@@ -98,7 +103,7 @@ test("cancel dialog: says what happens, closes without acting, and confirms", as
     await expect(open).toBeFocused()
     await open.click()
     await expect(keep).toBeFocused()
-    await page.mouse.click(2, 2)
+    await clickOutside(page)
     await expect(dialog).toBeHidden()
     await expect(open).toBeFocused()
     expect((await payload.findByID({ collection: "dessert-orders", id: withBalance.id })).status).toBe("paid")
@@ -107,6 +112,7 @@ test("cancel dialog: says what happens, closes without acting, and confirms", as
     await open.click()
     await dialog.getByRole("button", { name: "Cancel order and refund $34.50" }).click()
     await expect(dialog.getByRole("alert")).toContainText("Could not confirm the refund. Reload and try again.")
+    await expect(dialog).not.toContainText("is refunded")
     await expect(dialog.getByRole("button", { name: "Reload" })).toBeVisible()
     await shots(page, info, "refund-error")
     await page.keyboard.press("Escape")
@@ -123,7 +129,9 @@ test("cancel dialog: says what happens, closes without acting, and confirms", as
     await expect(plain.getByRole("button", { name: "Cancel order", exact: true })).toBeVisible()
     await plain.getByRole("button", { name: "Cancel order", exact: true }).click()
     await expect(page.getByRole("button", { name: /Cancel order/ })).toHaveCount(0)
-    expect((await payload.findByID({ collection: "dessert-orders", id: free.id })).status).toBe("cancelled")
+    // The button is also gone while the action runs, so wait for the saved status.
+    await expect.poll(async () => (await payload.findByID({ collection: "dessert-orders", id: free.id })).status).toBe("cancelled")
+    await expect(page.getByRole("dialog")).toHaveCount(0)
   } finally {
     for (const { id } of [withBalance, free]) await payload.delete({ collection: "dessert-orders", id })
   }
@@ -150,7 +158,7 @@ test("refund dialog: remaining balance, close, Escape, and failure", async ({ pa
     await expect(open).toBeFocused()
     await open.click()
     await expect(keep).toBeFocused()
-    await page.mouse.click(2, 2)
+    await clickOutside(page)
     await expect(dialog).toBeHidden()
     await expect(open).toBeFocused()
     await open.click()
@@ -195,7 +203,7 @@ test("handed-over dialog: no refund text, close, Escape, failure, confirm", asyn
     await expect(open).toBeFocused()
     await open.click()
     await expect(keep).toBeFocused()
-    await page.mouse.click(2, 2)
+    await clickOutside(page)
     await expect(dialog).toBeHidden()
     await expect(open).toBeFocused()
     await open.click()
@@ -247,7 +255,7 @@ test("cancel dialog in Spanish: longest label fits, buttons side by side on desk
     await page.context().addCookies([{ name: "payload-lng", value: "es", url: baseURL! }])
     await page.goto("/admin/collections/dessert-orders/" + order.id)
     await page.getByRole("button", { name: "Cancelar pedido y reembolsar el saldo pendiente" }).click()
-    const dialog = page.getByRole("dialog")
+    const dialog = page.getByRole("dialog", { name: `¿Cancelar el pedido ${order.number}?` })
     const confirm = dialog.getByRole("button", { name: "Cancelar pedido y reembolsar $1,234.50" })
     const keep = dialog.getByRole("button", { name: "Mantener pedido" })
     await expect(confirm).toBeVisible()

@@ -28,7 +28,7 @@ const labels = {
   },
   es: {
     open: { cancel: "Cancelar pedido y reembolsar el saldo pendiente", refund: "Reembolsar el saldo pendiente", retry: "Reintentar reembolso" },
-    title: { cancel: "Cancelar el pedido", refund: "Reembolsar el pedido", retry: "Reintentar el reembolso del pedido" },
+    title: { cancel: "¿Cancelar el pedido", refund: "¿Reembolsar el pedido", retry: "¿Reintentar el reembolso del pedido" },
     confirm: {
       cancel: (a?: string) => a ? `Cancelar pedido y reembolsar ${a}` : "Cancelar pedido",
       refund: (a?: string) => a ? `Reembolsar ${a}` : "Reembolsar",

@@ -44,15 +44,17 @@ export function ConfirmDialog(props: ConfirmDialogProps) {
         >
           <Dialog.Title className="cff-confirm__title">{title}</Dialog.Title>
           <Dialog.Description asChild>
-            <div className="cff-confirm__body">{lines.map(line => <p key={line}>{line}</p>)}</div>
+            {/* After a failure the outcome is unknown, so the promises give way to the error. */}
+            {error
+              ? <p role="alert" className="cff-confirm__error">{error}</p>
+              : <div className="cff-confirm__body">{lines.map(line => <p key={line}>{line}</p>)}</div>}
           </Dialog.Description>
-          {error && <p role="alert" className="cff-confirm__error">{error}</p>}
           <div className="cff-confirm__actions">
             {error ? <>
+              <button type="button" ref={close} className="cff-confirm__btn" onClick={() => onOpenChange(false)}>{closeLabel}</button>
               <button type="button" className="cff-confirm__btn" data-variant="primary" onClick={() => window.location.reload()}>
                 {reloadLabel}
               </button>
-              <button type="button" ref={close} className="cff-confirm__btn" onClick={() => onOpenChange(false)}>{closeLabel}</button>
             </> : <>
               <button type="button" ref={keep} className="cff-confirm__btn" disabled={pending} onClick={() => onOpenChange(false)}>
                 {keepLabel}
