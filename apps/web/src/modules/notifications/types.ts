@@ -57,6 +57,7 @@ export type IcsInput = {
 export type EmailData = {
   "dessert-order": { number: string; total: number } & (
     | { kind: "oversell" | "cancelled" }
+    | { kind: "refunded"; amount: number }
     | {
         kind: "paid" | "owner"
         lines: { name: string; flavour: string; size?: string | null; quantity: number; unitPrice: number }[]

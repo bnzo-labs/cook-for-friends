@@ -2,6 +2,10 @@
   "dessertEmail": {
     "paid": "Dessert order confirmed",
     "cancelled": "Dessert order cancelled",
+    "refunded": "Dessert order refunded",
+    "refundedAmount": "We’ve refunded {amount} to your original payment method.",
+    "refundedEarlier": "Any earlier refund on this order was sent separately.",
+    "refundedLabel": "Refunded",
     "full": "Your time slot was full when we received your payment.",
     "refund": "We’ve initiated a full refund to your original payment method.",
     "pickup": "Pickup",

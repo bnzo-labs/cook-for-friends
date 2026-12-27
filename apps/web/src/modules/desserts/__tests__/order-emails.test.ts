@@ -174,4 +174,53 @@ describe.skipIf(!hasTestDb)("dessert email transactions with Postgres", { timeou
     expect((await read()).status).toBe("refunded")
     expect(await jobs()).toEqual(cancelled)
   })
+
+  async function completedOrder() {
+    const ctx = await setup()
+    await staffSession()
+    await ctx.send()
+    await payload.update({ collection, id: ctx.id, data: { status: "completed" } })
+    stripe.create.mockClear()
+    return ctx
+  }
+
+  it("keeps a completed order when Stripe fails, then refunds it without passing through cancelled", async () => {
+    const { jobs, read, id, confirmations, email } = await completedOrder()
+    stripe.create.mockRejectedValueOnce(new Error("offline"))
+    expect(await cancelDessertOrder(id)).toBe("retry")
+    expect((await read()).status).toBe("completed")
+    expect(await jobs()).toEqual(confirmations)
+    expect(await cancelDessertOrder(id)).toBe("done")
+    expect((await read()).status).toBe("refunded")
+    expect((await read()).refunds).toHaveLength(1)
+    expect(await jobs()).toEqual([...confirmations, { kind: "refunded", recipient: email }])
+  })
+
+  it("refunds only the balance after an earlier partial refund", async () => {
+    const { send, event, read, id } = await completedOrder()
+    const earlier = { id: "re_" + uid(), amount: 250, created: 1800000000, status: "succeeded" }
+    await send(event("charge.refunded", { amount: 750, amount_refunded: 250, refunds: { data: [earlier] } }))
+    expect((await read()).status).toBe("completed")
+    stripe.list.mockReturnValueOnce([earlier] as never)
+    stripe.create.mockResolvedValueOnce({ id: "re_" + uid(), amount: 500, created: 1800000000, status: "succeeded" })
+    expect(await cancelDessertOrder(id)).toBe("done")
+    expect(stripe.create).toHaveBeenCalledWith(expect.objectContaining({ amount: 500 }), expect.anything())
+    expect((await read()).refunds).toHaveLength(2)
+  })
+
+  it("gives one refund and one email for double clicks racing the charge refund event", async () => {
+    const { send, event, jobs, read, id, confirmations, email } = await completedOrder()
+    const refund = { id: "re_" + uid(), amount: 750, created: 1800000000, status: "succeeded" }
+    stripe.create.mockResolvedValue(refund)
+    await Promise.all([
+      cancelDessertOrder(id),
+      cancelDessertOrder(id),
+      send(event("charge.refunded", { amount: 750, amount_refunded: 750, refunds: { data: [refund] } })),
+    ])
+    expect(stripe.create.mock.calls.length).toBeLessThanOrEqual(1)
+    const saved = await read()
+    expect(saved.status).toBe("refunded")
+    expect(saved.refunds).toHaveLength(1)
+    expect(await jobs()).toEqual([...confirmations, { kind: "refunded", recipient: email }])
+  })
 })

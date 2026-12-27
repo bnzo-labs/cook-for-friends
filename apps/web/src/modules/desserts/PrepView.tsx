@@ -4,6 +4,7 @@ import type { AdminViewServerProps } from "payload"
 import type { DessertOrder } from "@/payload-types"
 import { loadPrep, prepDate, shiftDate } from "./prep"
 import { Advance, Print } from "./PrepControls"
+import { loadUpcomingDays } from "./upcoming"
 import "./prep.css"
 
 const labels = {
@@ -14,6 +15,7 @@ const labels = {
     pickup: "Recogida", delivery: "Entrega", paid: "Pagado", ready: "Listo", completed: "Completado",
     prepare: "Marcar como listo", finish: "Marcar como entregado", saving: "Guardando…",
     error: "No se pudo confirmar el cambio. Recargar para ver el estado actual.",
+    upcoming: "Próximos días con pedidos", orders: ["pedido", "pedidos"], confirmFinish: "¿Marcar como entregado el pedido",
   },
   en: {
     today: "Today", reload: "Reload",
@@ -22,6 +24,7 @@ const labels = {
     pickup: "Pickup", delivery: "Delivery", paid: "Paid", ready: "Ready", completed: "Completed",
     prepare: "Mark ready", finish: "Mark handed over", saving: "Saving…",
     error: "Change unconfirmed. Reload to check the current status.",
+    upcoming: "Next days with orders", orders: ["order", "orders"], confirmFinish: "Mark order as handed over:",
   },
   fr: {
     today: "Aujourd’hui", reload: "Recharger",
@@ -30,6 +33,7 @@ const labels = {
     pickup: "Cueillette", delivery: "Livraison", paid: "Payée", ready: "Prête", completed: "Terminée",
     prepare: "Marquer comme prête", finish: "Marquer comme remise", saving: "Enregistrement…",
     error: "Modification non confirmée. Recharger pour vérifier le statut.",
+    upcoming: "Prochaines journées avec commandes", orders: ["commande", "commandes"], confirmFinish: "Marquer la commande comme remise :",
   },
 }
 
@@ -43,6 +47,7 @@ export async function PrepView({ initPageResult: { req } }: AdminViewServerProps
   const prep = await loadPrep(req)
   if (!prep) redirect("/admin/login")
   const { day, summary, windows } = prep
+  const upcoming = await loadUpcomingDays(req, day)
   const lang = req.i18n.language
   const t = labels[lang === "fr" || lang === "en" ? lang : "es"]
   const isToday = day === prepDate(undefined)
@@ -60,6 +65,15 @@ export async function PrepView({ initPageResult: { req } }: AdminViewServerProps
       {!isToday && <a href="/admin/dessert-prep">{t.today}</a>}
       <Print label={t.print} />
     </nav>
+    {upcoming.length > 0 && <aside className="prep-upcoming" aria-labelledby="prep-upcoming">
+      <h2 id="prep-upcoming">{t.upcoming}</h2>
+      <ul>{upcoming.map(({ date: next, count }) => <li key={next}>
+        <a href={"?date=" + next}>
+          {new Intl.DateTimeFormat(lang, { weekday: "long", month: "long", day: "numeric", timeZone: "UTC" }).format(new Date(next))}
+          <b>{count} {t.orders[count === 1 ? 0 : 1]}</b>
+        </a>
+      </li>)}</ul>
+    </aside>}
     {!windows.length && <p>{t.empty}</p>}
     {summary.length > 0 && <section className="prep-summary"><h2>{t.summary}</h2><Lines lines={summary} /></section>}
     {windows.map(([slot, orders]) => <section key={slot}>
@@ -76,7 +90,8 @@ export async function PrepView({ initPageResult: { req } }: AdminViewServerProps
           {method === "delivery" && <div>{order.address} {order.postalCode}</div>}
           <Lines lines={order.lines} />
           {status !== "completed" && <Advance id={id} next={status === "paid" ? "ready" : "completed"}
-            label={status === "paid" ? t.prepare : t.finish} error={t.error} reload={t.reload} saving={t.saving} />}
+            label={status === "paid" ? t.prepare : t.finish}
+            confirm={status === "ready" ? `${t.confirmFinish} ${order.number}?` : undefined} error={t.error} reload={t.reload} saving={t.saving} />}
         </article>
       })}
     </section>)}
