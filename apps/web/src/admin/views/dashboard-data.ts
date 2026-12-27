@@ -59,7 +59,7 @@ export function computeFillStats(confirmed: number, capacity: number) {
   return { fillPercent, isSoldOut, isLowFill }
 }
 
-/** Net revenue from an order list (total - sum of refund amounts). */
+/** Net revenue from an order list (total - sum of refund amounts) in [since, until). */
 export function computeNetRevenue(
   orders: Array<{
     total: number
@@ -75,7 +75,7 @@ export function computeNetRevenue(
   for (const order of orders) {
     if (order.status !== "paid" && order.status !== "partially_refunded") continue
     const paidAt = order.paidAt ? new Date(order.paidAt) : null
-    if (!paidAt || paidAt < since || paidAt > until) continue
+    if (!paidAt || paidAt < since || paidAt >= until) continue
     const refunded = (order.refunds ?? []).reduce((s, r) => s + (r.amount ?? 0), 0)
     total += order.total - refunded
     count++
@@ -151,21 +151,33 @@ export async function fetchUpcomingSessions(
   return results
 }
 
+const timeZone = "America/Toronto"
+const calendar = new Intl.DateTimeFormat("sv-SE", { timeZone })
+const zoneOffset = new Intl.DateTimeFormat("en-US", { timeZone, timeZoneName: "longOffset" })
+
+function montrealMidnight(calendarDate: Date) {
+  // UTC midnight falls on the prior evening in Montréal, before any 2 am clock change.
+  const offset = zoneOffset.formatToParts(calendarDate)
+    .find(part => part.type === "timeZoneName")?.value.replace("GMT", "")
+  if (!offset) throw new Error("Missing Montréal time zone offset")
+  return new Date(calendarDate.toISOString().slice(0, 10) + "T00:00:00" + offset)
+}
+
 /** Fetch revenue stats (this week + this month). */
 export async function fetchRevenueStats(
   payload: Pick<BasePayload, "find">,
   staff: boolean,
   now = new Date(),
 ): Promise<RevenueStats> {
-  const startOfWeek = new Date(now)
-  startOfWeek.setDate(now.getDate() - now.getDay())
-  startOfWeek.setHours(0, 0, 0, 0)
-  const startOfMonth = new Date(now.getFullYear(), now.getMonth(), 1)
-  // Previous periods for delta
-  const startOfPrevWeek = new Date(startOfWeek)
-  startOfPrevWeek.setDate(startOfPrevWeek.getDate() - 7)
-  const startOfPrevMonth = new Date(now.getFullYear(), now.getMonth() - 1, 1)
-  const endOfPrevMonth = new Date(now.getFullYear(), now.getMonth(), 0, 23, 59, 59, 999)
+  // Use UTC fields for calendar arithmetic, then resolve each local midnight separately.
+  const today = new Date(calendar.format(now))
+  const year = today.getUTCFullYear()
+  const monthIndex = today.getUTCMonth()
+  const sunday = today.getUTCDate() - today.getUTCDay()
+  const startOfWeek = montrealMidnight(new Date(Date.UTC(year, monthIndex, sunday)))
+  const startOfPrevWeek = montrealMidnight(new Date(Date.UTC(year, monthIndex, sunday - 7)))
+  const startOfMonth = montrealMidnight(new Date(Date.UTC(year, monthIndex, 1)))
+  const startOfPrevMonth = montrealMidnight(new Date(Date.UTC(year, monthIndex - 1, 1)))
 
   const ordersRes = await payload.find({
     collection: "orders",
@@ -208,10 +220,11 @@ export async function fetchRevenueStats(
     }
   }
 
-  const week = computeNetRevenue(orders, startOfWeek, now)
-  const month = computeNetRevenue(orders, startOfMonth, now)
+  const afterNow = new Date(now.getTime() + 1)
+  const week = computeNetRevenue(orders, startOfWeek, afterNow)
+  const month = computeNetRevenue(orders, startOfMonth, afterNow)
   const prevWeek = computeNetRevenue(orders, startOfPrevWeek, startOfWeek)
-  const prevMonth = computeNetRevenue(orders, startOfPrevMonth, endOfPrevMonth)
+  const prevMonth = computeNetRevenue(orders, startOfPrevMonth, startOfMonth)
 
   return {
     classesOnly,
