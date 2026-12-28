@@ -141,13 +141,14 @@ test("daily prep and order detail on phones and desktop", async ({ page, baseURL
     await page.getByRole("button", { name: "Reload" }).click()
     const card = page.locator(".dessert-prep article").filter({ hasText: order.number })
     // Handing an order over asks for confirmation with the order number.
-    const asked: string[] = []
-    page.once("dialog", dialog => { asked.push(dialog.message()); void dialog.dismiss() })
     await card.getByRole("button", { name: "Mark handed over" }).click()
-    expect(asked[0]).toContain(order.number)
+    const dialog = page.getByRole("dialog", { name: new RegExp(order.number) })
+    await expect(dialog).toBeVisible()
+    await dialog.getByRole("button", { name: "Not yet" }).click()
+    await expect(dialog).toBeHidden()
     await expect(card).not.toContainText("Completed")
-    page.once("dialog", dialog => { void dialog.accept() })
     await card.getByRole("button", { name: "Mark handed over" }).click()
+    await dialog.getByRole("button", { name: "Mark handed over" }).click()
     await expect(card).toContainText("Completed")
   } finally {
     for (const seeded of orders) await payload.delete({ collection: "dessert-orders", id: seeded.id })

@@ -15,7 +15,8 @@ const labels = {
     pickup: "Recogida", delivery: "Entrega", paid: "Pagado", ready: "Listo", completed: "Completado",
     prepare: "Marcar como listo", finish: "Marcar como entregado", saving: "Guardando…",
     error: "No se pudo confirmar el cambio. Recargar para ver el estado actual.",
-    upcoming: "Próximos días con pedidos", orders: ["pedido", "pedidos"], confirmFinish: "¿Marcar como entregado el pedido",
+    upcoming: "Próximos días con pedidos", orders: ["pedido", "pedidos"], close: "Cerrar",
+    handover: { title: (n: string) => `¿Marcar el pedido ${n} como entregado?`, line: "El pedido pasará a «Completado».", keep: "Todavía no" },
   },
   en: {
     today: "Today", reload: "Reload",
@@ -24,7 +25,8 @@ const labels = {
     pickup: "Pickup", delivery: "Delivery", paid: "Paid", ready: "Ready", completed: "Completed",
     prepare: "Mark ready", finish: "Mark handed over", saving: "Saving…",
     error: "Change unconfirmed. Reload to check the current status.",
-    upcoming: "Next days with orders", orders: ["order", "orders"], confirmFinish: "Mark order as handed over:",
+    upcoming: "Next days with orders", orders: ["order", "orders"], close: "Close",
+    handover: { title: (n: string) => `Mark order ${n} as handed over?`, line: "The order will change to “Completed”.", keep: "Not yet" },
   },
   fr: {
     today: "Aujourd’hui", reload: "Recharger",
@@ -33,7 +35,8 @@ const labels = {
     pickup: "Cueillette", delivery: "Livraison", paid: "Payée", ready: "Prête", completed: "Terminée",
     prepare: "Marquer comme prête", finish: "Marquer comme remise", saving: "Enregistrement…",
     error: "Modification non confirmée. Recharger pour vérifier le statut.",
-    upcoming: "Prochaines journées avec commandes", orders: ["commande", "commandes"], confirmFinish: "Marquer la commande comme remise :",
+    upcoming: "Prochaines journées avec commandes", orders: ["commande", "commandes"], close: "Fermer",
+    handover: { title: (n: string) => `Marquer la commande ${n} comme remise ?`, line: "La commande passera à « Terminée ».", keep: "Pas encore" },
   },
 }
 
@@ -91,7 +94,10 @@ export async function PrepView({ initPageResult: { req } }: AdminViewServerProps
           <Lines lines={order.lines} />
           {status !== "completed" && <Advance id={id} next={status === "paid" ? "ready" : "completed"}
             label={status === "paid" ? t.prepare : t.finish}
-            confirm={status === "ready" ? `${t.confirmFinish} ${order.number}?` : undefined} error={t.error} reload={t.reload} saving={t.saving} />}
+            confirm={status === "ready" ? {
+              title: t.handover.title(order.number ?? ""), lines: [t.handover.line],
+              confirm: t.finish, keep: t.handover.keep, close: t.close,
+            } : undefined} error={t.error} reload={t.reload} saving={t.saving} />}
         </article>
       })}
     </section>)}

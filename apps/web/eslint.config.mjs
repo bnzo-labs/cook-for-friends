@@ -16,6 +16,8 @@ const eslintConfig = [
   // Only @/modules/<name> (index) is importable from outside.
   {
     rules: {
+      // Browser pop-ups are not acceptable. Use the admin ConfirmDialog.
+      "no-alert": "error",
       "no-restricted-imports": [
         "error",
         {

@@ -8,5 +8,8 @@ export function RefundField({ id, data, req, i18n }: UIFieldServerProps & { id?:
   // A handed-over order is refunded in place; a free one has nothing to refund.
   const completed = data?.status === "completed" && data.total > 0
   if (!retry && !completed && data?.status !== "paid" && data?.status !== "ready") return null
-  return <RefundButton id={Number(id)} number={data.number} retry={retry} completed={completed} lang={i18n.language === "en" ? "en" : "es"} />
+  // Cents still to refund: what was paid, less what is already recorded as refunded.
+  const refunded = (data.refunds ?? []).reduce((sum: number, row: { amount?: number }) => sum + (row.amount ?? 0), 0)
+  const remaining = Math.max(0, (data.total ?? 0) - refunded)
+  return <RefundButton id={Number(id)} number={data.number} retry={retry} completed={completed} remaining={remaining} lang={i18n.language === "en" ? "en" : "es"} />
 }
