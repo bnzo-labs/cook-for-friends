@@ -59,7 +59,7 @@ test("A1 buy 3 seats FR -> success page, order, enrollments, entitlements, hold,
   expect(order.status).toBe("paid")
   expect(order.number).toMatch(/^CFF-/)
   expect(order.items?.[0]?.quantity).toBe(3)
-  if (process.env.STRIPE_TAX_ENABLED !== "true") expect(order.total).toBe(3000)
+  expect(order.total).toBe(3000)
 
   await expect.poll(async () => (await enrollmentsOf(payload, order.id)).length, { timeout: 60_000 }).toBe(3)
   const enr = await enrollmentsOf(payload, order.id)
@@ -163,5 +163,4 @@ test("A4 receipt: invoice.finalized stores PDF; anon refused, buyer 302", async 
   const res = await page.request.get(`/api/orders/${state.orderId}/receipt`, { maxRedirects: 0 })
   expect(res.status()).toBe(302)
   if (pdfUrl) expect(res.headers().location).toBe(pdfUrl)
-  // GST/QST receipt lines: deferred (D6) while STRIPE_TAX_ENABLED=false.
 })

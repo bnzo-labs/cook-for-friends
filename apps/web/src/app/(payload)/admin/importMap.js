@@ -38,6 +38,7 @@ import { RefundField as RefundField_3f58f690ad44f54ee9c1392fddc886d2 } from '../
 import { MoneyCell as MoneyCell_8c0d5b8d9ff8677dcdd11134a72d3a1b } from '../../../modules/desserts/Money'
 import { MoneyField as MoneyField_8c0d5b8d9ff8677dcdd11134a72d3a1b } from '../../../modules/desserts/Money'
 import { ArrayCell as ArrayCell_8c0d5b8d9ff8677dcdd11134a72d3a1b } from '../../../modules/desserts/Money'
+import { SettingsWarnings as SettingsWarnings_24922c60fa7440d9215647e3fd14b05c } from '../../../modules/desserts/SettingsWarnings'
 import { Icon as Icon_9c7f21efe338c769559b882b536c0ff7 } from '@/admin/Icon'
 import { Logo as Logo_e7bd77da3186b43b37d9ef658548455c } from '@/admin/Logo'
 import { OwnerDashboard as OwnerDashboard_1cbf7497b29bd2253c11ac80e60568e1 } from '@/admin/views/OwnerDashboard'
@@ -87,6 +88,7 @@ export const importMap = {
   "/modules/desserts/Money#MoneyCell": MoneyCell_8c0d5b8d9ff8677dcdd11134a72d3a1b,
   "/modules/desserts/Money#MoneyField": MoneyField_8c0d5b8d9ff8677dcdd11134a72d3a1b,
   "/modules/desserts/Money#ArrayCell": ArrayCell_8c0d5b8d9ff8677dcdd11134a72d3a1b,
+  "/modules/desserts/SettingsWarnings#SettingsWarnings": SettingsWarnings_24922c60fa7440d9215647e3fd14b05c,
   "@/admin/Icon#Icon": Icon_9c7f21efe338c769559b882b536c0ff7,
   "@/admin/Logo#Logo": Logo_e7bd77da3186b43b37d9ef658548455c,
   "@/admin/views/OwnerDashboard#OwnerDashboard": OwnerDashboard_1cbf7497b29bd2253c11ac80e60568e1,

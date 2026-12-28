@@ -37,7 +37,7 @@ export default async function DessertThankYouPage({
     getDessertConfirmation(sessionId, token, locale),
   ])
   const status = order?.status ?? "general"
-  const contactEmail = status === "pending" ? (await getSiteSettings()).contactEmail : null
+  const { contactEmail, chargeTaxes } = await getSiteSettings()
 
   return (
     <Section spacing="default" tone="bg">
@@ -62,7 +62,7 @@ export default async function DessertThankYouPage({
           ) : null}
           {order ? (
             <div className="w-full min-w-0">
-              <ConfirmationOrder order={order} locale={locale} />
+              <ConfirmationOrder chargeTaxes={chargeTaxes} order={order} locale={locale} />
             </div>
           ) : null}
           <Link href="/desserts" className={buttonVariants({ variant: "primary", size: "lg" })}>

@@ -225,9 +225,9 @@ export const Courses: CollectionConfig = {
               required: true,
               label: { fr: "Prix", en: "Price", es: "Precio" },
               description: {
-                fr: "En dollars canadiens, avant taxes. Ex. : 45 ou 45,50.",
-                en: "In Canadian dollars, before tax. E.g. 45 or 45.50.",
-                es: "En dólares canadienses, antes de impuestos. Ej.: 45 o 45,50.",
+                fr: "En dollars canadiens. Ex. : 45 ou 45,50.",
+                en: "In Canadian dollars. E.g. 45 or 45.50.",
+                es: "En dólares canadienses. Ej.: 45 o 45,50.",
               },
             }),
             {

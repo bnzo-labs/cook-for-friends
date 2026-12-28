@@ -25,7 +25,7 @@ it.each([
 
 it("renders Spanish owner details and escapes the delivery address", async () => {
   const { html, text } = await renderDessert("en", {
-    number: "D123", kind: "owner", total: 500, taxGst: 0, taxQst: 0, deliveryFee: 100,
+    number: "D123", kind: "owner", chargeTaxes: true, total: 500, taxGst: 0, taxQst: 0, deliveryFee: 100,
     date: "2030-01-01", window: "Morning", method: "delivery", address: "<script>test</script>",
     lines: [{ name: "Pie", flavour: "Apple", quantity: 2, unitPrice: 200 }],
   })

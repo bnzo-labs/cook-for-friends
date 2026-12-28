@@ -43,6 +43,7 @@ export async function checkoutReturnUrls(locale: Locale): Promise<{ success: str
 }
 
 type SessionParamsInput = {
+  chargeTaxes?: boolean
   course: CourseCommerceRecord & { stripePriceId: string }
   line: ParsedLine
   locale: Locale
@@ -83,7 +84,7 @@ export async function buildSessionParams(i: SessionParamsInput): Promise<Stripe.
     payment_method_types: ["card"],
     invoice_creation: { enabled: true, invoice_data: { metadata } },
     payment_intent_data: { metadata },
-    ...(process.env.STRIPE_TAX_ENABLED === "true" ? { automatic_tax: { enabled: true } } : {}),
+    ...(i.chargeTaxes ? { automatic_tax: { enabled: true } } : {}),
     success_url: urls.success,
     cancel_url: urls.cancel,
     metadata,
@@ -155,12 +156,17 @@ export async function createCheckout(i: CreateCheckoutInput): Promise<Result<Che
     now,
   })
   if (!alloc.ok) return alloc
-  return finishCheckout(alloc.data, { course: { ...course, stripePriceId: course.stripePriceId }, line, input, i, now })
+  return finishCheckout(alloc.data, {
+    chargeTaxes: settings.chargeTaxes,
+    course: { ...course, stripePriceId: course.stripePriceId },
+    line, input, i, now,
+  })
 }
 
 async function finishCheckout(
   alloc: Allocation,
   c: {
+    chargeTaxes: boolean
     course: CourseCommerceRecord & { stripePriceId: string }
     line: ParsedLine
     input: { locale: Locale; email?: string }
@@ -171,6 +177,7 @@ async function finishCheckout(
   await expireCheckoutSessions(alloc.released.map((h) => h.stripeCheckoutSessionId))
 
   const params = await buildSessionParams({
+    chargeTaxes: c.chargeTaxes,
     course: c.course,
     line: c.line,
     locale: c.input.locale,

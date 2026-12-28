@@ -28,7 +28,7 @@ Each row is a launch-blocker or an explicit accept-default. Write your decision 
 | D3 | Community URL (WhatsApp / Discord / Skool) | Set `site-settings.communityUrl` in Payload admin | |
 | D4 | Brand assets + photos | Update `tokens.css` and seed content; Payload `media` for photos | |
 | D5 | Launch date + courses ready | Set courses to `published` in Payload admin when ready | |
-| D6 | GST/QST registration numbers + Stripe tax code | Set `STRIPE_TAX_ENABLED=true`, `STRIPE_TAX_CODE=txcd_...` only after CRA/Revenu Québec registrations complete | |
+| D6 | GST/QST registration numbers + Stripe tax code | Set `STRIPE_TAX_CODE` for courses. After GST and QST registration, complete Stripe Tax setup and activate a Canadian registration. In Settings → Site settings, enable **Charge taxes (GST/QST)** for classes and desserts. The switch defaults to off. If Stripe is unavailable, retry later. Disabling requires no Stripe check. | |
 | D8 | Domain layout vs Shopify + email sending domain | Required before DNS step; decide subdomain vs root | |
 | D11 / Q18 | Vercel: **separate Production project** (current project holds staging values); Pro plan | Create a NEW Vercel project for production — do not reuse the staging project; upgrade to Pro (Hobby forbids commercial use) | |
 | Q22 | Waitlist retention after session end | 30 days (implemented) | |
@@ -119,8 +119,7 @@ Set every variable below. Leave no key with a staging/test value. Verify each wi
 | `SEO_INDEXABLE_HOSTS` | `<prod-domain>` | no | Production | Only the prod hostname; staging must not be indexable |
 | `STRIPE_SECRET_KEY` | Stripe dashboard → live restricted key (Developers → API keys) | YES | Production | Must start with `sk_live_` or `rk_live_`. Never `sk_test_`. |
 | `STRIPE_WEBHOOK_SECRET` | Created in step 5 (Stripe live webhook endpoint) | YES | Production | Starts with `whsec_`. Set after creating the endpoint in §5. |
-| `STRIPE_TAX_ENABLED` | `true` or `false` (D6) | no | Production | Set `true` only after GST/QST registered (D6). |
-| `STRIPE_TAX_CODE` | Stripe tax code for courses (D6, e.g. `txcd_10000000`) | no | Production | Required if `STRIPE_TAX_ENABLED=true`. |
+| `STRIPE_TAX_CODE` | Stripe tax code for courses (D6, e.g. `txcd_10000000`) | no | Production | Required if **Charge taxes (GST/QST)** is enabled. |
 | `RESEND_API_KEY` | Resend dashboard → API key (created for the prod domain) | YES | Production | Scope: send emails only |
 | `EMAIL_FROM` | `noreply@<email-sending-domain>` (D8) | no | Production | Must match the verified Resend domain. Bare address only, no display name. |
 | `EMAIL_FROM_NAME` | Sender name shown in inboxes (optional) | no | Production | Defaults to `Cook For Friends` when absent or blank. Line breaks, `<`, `>` and `"` are rejected at boot. |
@@ -198,7 +197,7 @@ vercel env ls --environment production | grep -E "DATABASE_URL|STRIPE_SECRET|SEN
 | Step | Action | Expected result | Abort |
 |------|--------|----------------|-------|
 | 5.1 | Complete Stripe account activation (identity verification, banking, business info). | Dashboard shows no "Activate your account" banner. | Stripe support. |
-| 5.2 | Register GST/QST if applicable (D6): Stripe dashboard → Tax → Registrations → Add. | Tax registrations show "Active". | Only required if `STRIPE_TAX_ENABLED=true`. |
+| 5.2 | Register GST/QST if applicable (D6): Stripe dashboard → Tax → Registrations → Add. | Tax registrations show "Active". | Only required if **Charge taxes (GST/QST)** is enabled. |
 | 5.3 | Set `STRIPE_TAX_CODE` env var (D6, e.g. `txcd_10000000` for general services). | — | Verify at checkout before go-live. |
 | 5.4 | Configure branding: Stripe → Settings → Branding. Add logo, brand colour. Set receipt email footer with FR/EN contact info. | Stripe-hosted checkout page shows brand. | — |
 | 5.5 | Create the production webhook endpoint in Stripe dashboard → Developers → Webhooks → Add endpoint: URL = `https://<prod-domain>/api/stripe/webhook`, API version = `2026-08-26.dahlia`, events = the 6 CONTRACT §6 events: `checkout.session.completed`, `checkout.session.async_payment_succeeded`, `checkout.session.async_payment_failed`, `checkout.session.expired`, `charge.refunded`, `invoice.finalized`. | Endpoint shows "Enabled". | — |

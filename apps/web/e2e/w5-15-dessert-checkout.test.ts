@@ -172,7 +172,7 @@ for (const locale of ["fr", "en"] as const) {
         await expect(page.locator("[data-co-fee]")).toHaveText(m.co_sum_nofee)
         await expect(page.locator("[data-co-delivery-fee]")).toHaveCount(0)
         await expect(page.locator("#dessert-co-address")).toHaveCount(0)
-        await expect(page.locator("[data-co-taxes]")).toHaveText(m.co_taxes_note)
+        await expect(page.locator("main")).not.toContainText(/\b(taxes?|tax|GST|QST|TPS|TVQ)\b/i, { useInnerText: true })
         await expect(page.locator("[data-co-refund]")).toContainText("48")
         await noSidewaysScroll(page, `${locale} checkout`)
         await capture(page, info, `${locale}-form-pickup`)
@@ -562,7 +562,7 @@ for (const locale of ["fr", "en"] as const) {
         await expect(page.getByRole("heading", { level: 1 })).toHaveText(m.cf_heading_pending)
         await expect(page.locator("[data-confirmation-pending]")).toContainText(m.cf_pending_body)
         await expect(page.locator("[data-confirmation-email]")).toHaveCount(0)
-        await expect(page.locator("[data-order-tax]")).toHaveText(m.cf_taxes_pending)
+        await expect(page.locator("[data-order-tax]")).toHaveCount(0)
         await expect(page.locator("[data-order-total]")).toHaveText(money(7000, locale))
         // Not paid yet: the cart stays.
         expect(await cartKept(page)).not.toBeNull()

@@ -546,7 +546,6 @@
       "quantity_label": "Number of seats",
       "total": "Total",
       "taxes_on": "Taxes (GST and QST) are calculated at checkout.",
-      "taxes_off": "Price before taxes.",
       "email_label": "Your email",
       "email_optional": "Optional. Stripe will ask for it at checkout.",
       "email_required": "Required: your confirmation is sent here.",

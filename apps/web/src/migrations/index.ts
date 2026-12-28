@@ -1,3 +1,4 @@
+import * as migration_20261228_120000_charge_taxes from './20261228_120000_charge_taxes';
 import * as migration_20261017_124119 from './20261017_124119';
 import * as migration_20261017_174125_0001_init from './20261017_174125_0001_init';
 import * as migration_20261017_183746_0002_auth_rate_limits from './20261017_183746_0002_auth_rate_limits';
@@ -77,5 +78,10 @@ export const migrations = [
     up: migration_20261224_134409_dessert_orders.up,
     down: migration_20261224_134409_dessert_orders.down,
     name: '20261224_134409_dessert_orders'
+  },
+  {
+    up: migration_20261228_120000_charge_taxes.up,
+    down: migration_20261228_120000_charge_taxes.down,
+    name: '20261228_120000_charge_taxes',
   },
 ];

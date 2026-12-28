@@ -26,9 +26,11 @@ export function publicSettings(settings: DessertSetting, booked: BookedCounts, n
   const display = (days: typeof dates.delivery) =>
     days.map(({ date, windows }) => ({
       date,
-      windows: windows.map(({ key, label, start, end }) =>
-        showHours ? { key, label, start, end } : { key, label },
-      ),
+      windows: windows.map(({ key, label, start, end }) => ({
+        key,
+        label: label?.trim() || key,
+        ...(showHours && { start, end }),
+      })),
     }))
   return {
     orderingOpen: true,
