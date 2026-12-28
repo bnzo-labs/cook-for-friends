@@ -39,10 +39,6 @@ export const serverSchema = z.object({
     .min(1, "STRIPE_WEBHOOK_SECRET is required")
     .optional()
     .or(z.literal("")),
-  STRIPE_TAX_ENABLED: z
-    .string()
-    .transform((v) => v === "true")
-    .default("false"),
   STRIPE_TAX_CODE: z.string().optional(),
 
   // Resend / Email

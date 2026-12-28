@@ -1,12 +1,16 @@
+import { notificationEmail } from "./notification-email"
 import type { TxContext } from "@/modules/_shared"
 import { enqueueEmail } from "@/modules/notifications"
 import type { DessertOrder } from "@/payload-types"
 
 export async function notifyPaid(tx: TxContext, order: DessertOrder) {
   const { req } = tx
-  const { notifyEmail, showHours } = await req.payload.findGlobal({ slug: "dessert-settings", req, depth: 0 })
+  const { notifyEmail: email, showHours } = await req.payload.findGlobal({ slug: "dessert-settings", req, depth: 0 })
+  const site = await req.payload.findGlobal({ slug: "site-settings", req, depth: 0 })
+  const notifyEmail = notificationEmail(email, site.contactEmail)
   const { id, number, locale, method, date, window, deliveryFee, taxGst, taxQst, total } = order
   const data = {
+    chargeTaxes: site.chargeTaxes === true,
     number: number ?? String(id), method, date, deliveryFee, taxGst, taxQst, total,
     lines: order.lines.map(({ name, flavour, size, quantity, unitPrice }) => ({
       name, flavour, size, quantity, unitPrice,
@@ -18,7 +22,6 @@ export async function notifyPaid(tx: TxContext, order: DessertOrder) {
     template: "dessert-order", locale, tx, to: order.email, data: { ...data, kind: "paid" },
     idempotencyKey: "dessert-paid-" + id,
   })
-  // Settings can be cleared after checkout closes. Never redirect private details.
   if (notifyEmail) {
     await enqueueEmail({
       template: "dessert-order", locale, tx, to: notifyEmail,

@@ -166,6 +166,7 @@ export const SITE_SETTINGS_DEFAULTS: SiteSettings = {
   holdMinutes: 15,
   waitlistNotifyCount: 3,
   reminderOffsetsHours: [48, 24],
+  chargeTaxes: false,
   contactEmail: null,
   legal: { termsPageId: null, privacyPageId: null, cancellationPageId: null },
 }
@@ -187,6 +188,7 @@ export function mapSiteSettings(doc: Rec | null | undefined): SiteSettings {
     holdMinutes: posInt(doc.holdMinutes, d.holdMinutes),
     waitlistNotifyCount: posInt(doc.waitlistNotifyCount, d.waitlistNotifyCount),
     reminderOffsetsHours: offsets.length > 0 ? offsets : [...d.reminderOffsetsHours],
+    chargeTaxes: doc.chargeTaxes === true,
     contactEmail: str(doc.contactEmail),
     legal: {
       termsPageId: relId(legal.termsPage),

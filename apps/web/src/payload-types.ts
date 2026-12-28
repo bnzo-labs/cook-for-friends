@@ -251,7 +251,7 @@ export interface Course {
    */
   price: number;
   /**
-   * In Canadian dollars, before tax. E.g. 45 or 45.50.
+   * In Canadian dollars. E.g. 45 or 45.50.
    */
   priceDollars?: string | null;
   /**
@@ -1941,6 +1941,10 @@ export interface PayloadMigrationsSelect<T extends boolean = true> {
  */
 export interface SiteSetting {
   id: number;
+  /**
+   * Applies to classes and desserts. Enable only after registering for both GST and QST.
+   */
+  chargeTaxes?: boolean | null;
   communityUrl?: string | null;
   /**
    * Max. seats per purchase (1–10)
@@ -2029,50 +2033,43 @@ export interface CakeFormSetting {
  */
 export interface DessertSetting {
   id: number;
-  notifyEmail?: string | null;
   /**
    * Enable after reviewing settings.
    */
   orderingOpen?: boolean | null;
   /**
-   * Choose the days offered each week.
+   * Leave blank to use the site contact email. Orders require at least one of the two addresses.
    */
-  deliveryDays?: ('0' | '1' | '2' | '3' | '4' | '5' | '6')[] | null;
+  notifyEmail?: string | null;
   /**
-   * Use Montréal time, HH:MM, without overlaps.
+   * Dollars before fees.
    */
-  deliveryWindows: {
-    /**
-     * Choose a unique key. Keep it unchanged after the first order.
-     */
-    key: string;
-    /**
-     * Name customers will see, such as Morning.
-     */
-    label: string;
-    /**
-     * Start time, for example 09:00.
-     */
-    start: string;
-    /**
-     * End time, for example 17:00.
-     */
-    end: string;
-    id?: string | null;
-  }[];
+  minimumOrderDollars?: string | null;
+  minimumOrder: number;
   /**
-   * Show times alongside window names.
+   * Hours before the window starts.
    */
-  showHours?: boolean | null;
+  noticeHours: number;
   /**
-   * Add each accepted postal prefix.
+   * Leave blank for no limit.
    */
-  deliveryArea?: string[] | null;
+  ordersPerWindow?: number | null;
   /**
-   * Dollars per delivery.
+   * Days from today, including the final day.
    */
-  deliveryFeeDollars?: string | null;
-  deliveryFee: number;
+  horizonDays: number;
+  /**
+   * Dates without service, YYYY-MM-DD.
+   */
+  closedDates?: string[] | null;
+  /**
+   * Hours required for a full refund, otherwise none.
+   */
+  refundNoticeHours: number;
+  /**
+   * Where customers collect orders.
+   */
+  pickupAddress: string;
   /**
    * Choose the days offered each week.
    */
@@ -2100,34 +2097,44 @@ export interface DessertSetting {
     id?: string | null;
   }[];
   /**
-   * Where customers collect orders.
+   * Choose the days offered each week.
    */
-  pickupAddress: string;
+  deliveryDays?: ('0' | '1' | '2' | '3' | '4' | '5' | '6')[] | null;
   /**
-   * Hours before the window starts.
+   * Use Montréal time, HH:MM, without overlaps.
    */
-  noticeHours: number;
+  deliveryWindows: {
+    /**
+     * Choose a unique key. Keep it unchanged after the first order.
+     */
+    key: string;
+    /**
+     * Name customers will see, such as Morning.
+     */
+    label: string;
+    /**
+     * Start time, for example 09:00.
+     */
+    start: string;
+    /**
+     * End time, for example 17:00.
+     */
+    end: string;
+    id?: string | null;
+  }[];
   /**
-   * Leave blank for no limit.
+   * Add each accepted postal prefix.
    */
-  ordersPerWindow?: number | null;
+  deliveryArea?: string[] | null;
   /**
-   * Dollars before fees.
+   * Dollars per delivery.
    */
-  minimumOrderDollars?: string | null;
-  minimumOrder: number;
+  deliveryFeeDollars?: string | null;
+  deliveryFee: number;
   /**
-   * Days from today, including the final day.
+   * Show times alongside window names.
    */
-  horizonDays: number;
-  /**
-   * Dates without service, YYYY-MM-DD.
-   */
-  closedDates?: string[] | null;
-  /**
-   * Hours required for a full refund, otherwise none.
-   */
-  refundNoticeHours: number;
+  showHours?: boolean | null;
   /**
    * Leave blank until confirmed.
    */
@@ -2144,6 +2151,7 @@ export interface DessertSetting {
  * via the `definition` "site-settings_select".
  */
 export interface SiteSettingsSelect<T extends boolean = true> {
+  chargeTaxes?: T;
   communityUrl?: T;
   maxSeatsPerPurchase?: T;
   holdMinutes?: T;
@@ -2206,22 +2214,16 @@ export interface CakeFormSettingsSelect<T extends boolean = true> {
  * via the `definition` "dessert-settings_select".
  */
 export interface DessertSettingsSelect<T extends boolean = true> {
-  notifyEmail?: T;
   orderingOpen?: T;
-  deliveryDays?: T;
-  deliveryWindows?:
-    | T
-    | {
-        key?: T;
-        label?: T;
-        start?: T;
-        end?: T;
-        id?: T;
-      };
-  showHours?: T;
-  deliveryArea?: T;
-  deliveryFeeDollars?: T;
-  deliveryFee?: T;
+  notifyEmail?: T;
+  minimumOrderDollars?: T;
+  minimumOrder?: T;
+  noticeHours?: T;
+  ordersPerWindow?: T;
+  horizonDays?: T;
+  closedDates?: T;
+  refundNoticeHours?: T;
+  pickupAddress?: T;
   pickupDays?: T;
   pickupWindows?:
     | T
@@ -2232,14 +2234,20 @@ export interface DessertSettingsSelect<T extends boolean = true> {
         end?: T;
         id?: T;
       };
-  pickupAddress?: T;
-  noticeHours?: T;
-  ordersPerWindow?: T;
-  minimumOrderDollars?: T;
-  minimumOrder?: T;
-  horizonDays?: T;
-  closedDates?: T;
-  refundNoticeHours?: T;
+  deliveryDays?: T;
+  deliveryWindows?:
+    | T
+    | {
+        key?: T;
+        label?: T;
+        start?: T;
+        end?: T;
+        id?: T;
+      };
+  deliveryArea?: T;
+  deliveryFeeDollars?: T;
+  deliveryFee?: T;
+  showHours?: T;
   dessertTaxCategory?: T;
   deliveryTaxCategory?: T;
   updatedAt?: T;

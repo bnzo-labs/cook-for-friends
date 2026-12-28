@@ -95,7 +95,6 @@ it("distinguishes notice, closure and capacity with the shared schedule", () => 
 })
 it("sends localized products, tax codes and only references in all metadata", () => {
   vi.stubEnv("NEXT_PUBLIC_SITE_URL", "https://example.org")
-  vi.stubEnv("STRIPE_TAX_ENABLED", "true")
   const order = {
     ...cart,
     ...price(cart, [product()], settings),
@@ -106,7 +105,9 @@ it("sends localized products, tax codes and only references in all metadata", ()
     order,
     { ...settings, dessertTaxCategory: "txcd_1", deliveryTaxCategory: " " },
     2000,
+    true,
   )
+  expect(sessionParams(order, settings, 2000, false)).not.toHaveProperty("automatic_tax")
   expect(params.line_items).toMatchObject([
     {
       quantity: 2,

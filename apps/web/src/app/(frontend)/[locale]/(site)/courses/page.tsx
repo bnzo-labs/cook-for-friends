@@ -1,5 +1,5 @@
 import { getTranslations } from "next-intl/server"
-import { listPublishedCourses } from "@/modules/catalog"
+import { getSiteSettings, listPublishedCourses } from "@/modules/catalog"
 import { assertLocale } from "@/i18n/locale"
 import { CourseCard } from "@/components/storefront/CourseCard"
 import { CourseFormatFilter } from "@/components/storefront/CourseFormatFilter"
@@ -45,9 +45,10 @@ export default async function CoursesPage({
   const rawFormat = Array.isArray(sp.format) ? sp.format[0] : sp.format
   const format = isValidFormat(rawFormat) ? rawFormat : undefined
 
-  const [courses, t] = await Promise.all([
+  const [courses, t, settings] = await Promise.all([
     listPublishedCourses(locale, format ? { format } : undefined),
     getTranslations({ locale, namespace: "storefront.courses" }),
+    getSiteSettings(),
   ])
 
   const formatLabel = {
@@ -99,7 +100,7 @@ export default async function CoursesPage({
                     formatLabel={formatLabel}
                     levelLabel={levelLabel}
                     formatNextSession={(date) => t("next_session", { date })}
-                    taxesLabel={t("taxes")}
+                    taxesLabel={settings.chargeTaxes ? t("taxes") : ""}
                     availableInFrenchLabel={t("available_in_french")}
                   />
                 </li>

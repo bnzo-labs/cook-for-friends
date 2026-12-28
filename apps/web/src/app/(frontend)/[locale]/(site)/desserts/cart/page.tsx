@@ -1,3 +1,4 @@
+import { getSiteSettings } from "@/modules/catalog"
 import { getTranslations } from "next-intl/server"
 import type { Metadata } from "next"
 import { headers } from "next/headers"
@@ -24,7 +25,8 @@ export default async function DessertCartPage({ params }: { params: Promise<{ lo
   // The customer's own pending reservation is left out of the counts: after a cancelled payment
   // it would show their window as full, although the checkout accepts it.
   const token = readCartToken(await headers())
-  const [desserts, settings, latest] = await Promise.all([
+  const [site, desserts, settings, latest] = await Promise.all([
+    getSiteSettings(),
     getDesserts(locale),
     getBookedCountsFor(token).then((booked) => getDessertSettings(locale, booked)),
     getLatestOrderState(token),
@@ -35,6 +37,7 @@ export default async function DessertCartPage({ params }: { params: Promise<{ lo
     <Section spacing="tight" tone="bg">
       <Container>
         <CartView
+          chargeTaxes={site.chargeTaxes}
           locale={locale}
           catalogue={toCatalogue(desserts)}
           orderingOpen={settings.orderingOpen}

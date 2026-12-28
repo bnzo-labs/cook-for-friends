@@ -66,6 +66,7 @@ export type EmailData = {
         window: string
         address: string
         deliveryFee: number
+        chargeTaxes?: boolean
         taxGst: number
         taxQst: number
         orderId?: number

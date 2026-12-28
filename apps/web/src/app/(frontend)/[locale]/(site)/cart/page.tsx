@@ -117,7 +117,7 @@ export default async function CartPage({
   const maxQuantity = selection.online ? 1 : Math.max(1, Math.min(maxSetting, selection.available))
   const rawQty = Number(Array.isArray(sp.qty) ? sp.qty[0] : sp.qty)
   const initialQuantity = Number.isInteger(rawQty) && rawQty >= 1 ? Math.min(rawQty, maxQuantity) : 1
-  const taxNote = process.env.STRIPE_TAX_ENABLED === "true" ? t("taxes_on") : t("taxes_off")
+  const taxNote = settings.chargeTaxes ? t("taxes_on") : ""
   const rows: Array<[string, string]> = [
     [t("course"), selection.title],
     ...(selection.date ? ([[t("date"), `${selection.date}, ${selection.time}`]] as Array<[string, string]>) : []),

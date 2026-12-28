@@ -97,7 +97,7 @@ type ApiResponse<T> = { ok: true; data: T } | { ok: false; error: { code: Module
 | `products` | `title` L, `slug` L, `description` L, `images[] → media`, `priceDisplay` L (text), `externalUrl?`, `status` — **display only** |
 | `pages` | `title` L, `slug` L, `layout: Block[]` (blocks: `hero`, `gallery`, `testimonials`, `cta`, `richText`), `seo` |
 | `media` | upload to R2. `alt` L. `access.read`: public for images; `materials` files are served via the signed route `/api/materials/:id` (access-checked) |
-| global `site-settings` | `communityUrl?`, `maxSeatsPerPurchase` (int, default **4**, min 1, max 10 hard cap — staff-editable; D9 / CCR-W2-6), `holdMinutes` (default 15), `waitlistNotifyCount` (default 3), `reminderOffsetsHours` (default `[48, 24]`), `contactEmail`, `legal { termsPage, privacyPage, cancellationPage }` |
+| global `site-settings` | `chargeTaxes` (boolean, default false, admin only for edits, applies to classes and desserts), `communityUrl?`, `maxSeatsPerPurchase` (int, default **4**, min 1, max 10 hard cap — staff-editable; D9 / CCR-W2-6), `holdMinutes` (default 15), `waitlistNotifyCount` (default 3), `reminderOffsetsHours` (default `[48, 24]`), `contactEmail`, `legal { termsPage, privacyPage, cancellationPage }` |
 | global `cancellation-policy` | `tiers: { minHoursBefore: number; outcome: 'refund'\|'credit'\|'none'; percent: number }[]` sorted desc, `customerCanSelfCancel: boolean` |
 
 ### 3.2 identity
@@ -541,3 +541,4 @@ Internal jobs (Payload Jobs Queue, task slugs): `stripe-sync-course`, `stripe-sy
 | 2026-11-17 | 1.4 | **Pending orchestrator review** — W4-08 (additive only). notifications `EmailData['waitlist-seat-available']` gains optional `removeUrl` (signed remove link). scheduling: `POST /api/waitlist/remove {token}` (Origin check, 10/IP/h, idempotent), page `/waitlist/remove` (fr `/liste-attente/retrait`), exports `removeWaitlistEntryByToken`, `signWaitlistRemoveToken`, `verifyWaitlistRemoveToken`. No schema change. | backend-engineer |
 | 2026-12-23 | 1.5 | W5-10 adds quotes collections, settings, submission route and notification job, two email templates and optional replyTo (§1, §3, §4, §5.1). | backend-engineer |
 | 2026-12-23 | 1.5 | W5-10 adds the localized cake form view, field errors and Spanish event display (§4, §5.1). | backend-engineer |
+| 2026-12-28 | 1.5 | W5-23 adds `site-settings.chargeTaxes` (§3.1) and checks Stripe Tax readiness before enabling collection. | backend |

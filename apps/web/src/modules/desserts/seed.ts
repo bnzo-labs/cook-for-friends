@@ -50,6 +50,7 @@ export async function seedDesserts(payload: Payload) {
     locale: "fr",
     data: {
       orderingOpen: true,
+      notifyEmail: "orders@example.org",
       deliveryWindows: defaults("delivery", "fr"),
       pickupWindows: defaults("pickup", "fr"),
       pickupAddress: "Adresse à confirmer",

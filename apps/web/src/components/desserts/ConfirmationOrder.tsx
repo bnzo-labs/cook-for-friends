@@ -5,7 +5,7 @@ import type { DessertConfirmation } from "@/modules/desserts"
 import { formatCalendarDate, formatClock } from "./dates"
 
 /** The order as the customer ordered it, in the page language's formats. Server component. */
-export async function ConfirmationOrder({ order, locale }: { order: DessertConfirmation; locale: Locale }) {
+export async function ConfirmationOrder({ order, locale, chargeTaxes }: { chargeTaxes: boolean; order: DessertConfirmation; locale: Locale }) {
   const t = await getTranslations({ locale, namespace: "storefront.desserts" })
   const money = (cents: number) => formatMoney(cents, locale)
   const { window: slot } = order
@@ -64,14 +64,14 @@ export async function ConfirmationOrder({ order, locale }: { order: DessertConfi
           <dt>{t("cf_delivery")}</dt>
           <dd className="tabular-nums" data-order-fee>{order.deliveryFee ? money(order.deliveryFee) : t("co_sum_nofee")}</dd>
         </div>
-        <div className="flex items-baseline justify-between gap-4">
+        {(chargeTaxes || order.tax > 0) && <div className="flex items-baseline justify-between gap-4">
           <dt>{t("cf_taxes")}</dt>
           <dd className="text-right tabular-nums" data-order-tax>
             {settled ? money(order.tax) : t("cf_taxes_pending")}
           </dd>
-        </div>
+        </div>}
         <div className="flex items-baseline justify-between gap-4 pt-1 text-lg font-semibold">
-          <dt>{t(settled ? "cf_total" : "cf_total_before_taxes")}</dt>
+          <dt>{t(settled || !chargeTaxes ? "cf_total" : "cf_total_before_taxes")}</dt>
           <dd className="font-display tabular-nums" data-order-total>{money(order.total)}</dd>
         </div>
       </dl>

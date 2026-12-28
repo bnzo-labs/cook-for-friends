@@ -21,7 +21,6 @@ describe("buildSessionParams", () => {
   const env = { ...process.env }
   beforeEach(() => {
     process.env.NEXT_PUBLIC_SITE_URL = "https://shop.example.com/"
-    delete process.env.STRIPE_TAX_ENABLED
   })
   afterEach(() => {
     process.env = { ...env }
@@ -99,11 +98,9 @@ describe("buildSessionParams", () => {
     expect(p).not.toHaveProperty("customer_email")
   })
 
-  it("D6: automatic_tax only when STRIPE_TAX_ENABLED=true", async () => {
-    process.env.STRIPE_TAX_ENABLED = "true"
-    expect((await build()).automatic_tax).toEqual({ enabled: true })
-    process.env.STRIPE_TAX_ENABLED = "false"
-    expect(await build()).not.toHaveProperty("automatic_tax")
+  it("D6: automatic_tax only when chargeTaxes=true", async () => {
+    expect((await build({ chargeTaxes: true })).automatic_tax).toEqual({ enabled: true })
+    expect(await build({ chargeTaxes: false })).not.toHaveProperty("automatic_tax")
   })
 
   it("missing NEXT_PUBLIC_SITE_URL is a configuration error", async () => {

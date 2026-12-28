@@ -35,6 +35,7 @@ import {
 import { formatCalendarDate, formatClock } from "./dates"
 
 export interface CartCheckoutProps {
+  chargeTaxes: boolean
   locale: Locale
   /** Lines that can be sold now, with prices from the server. */
   lines: readonly ValidLine[]
@@ -107,6 +108,7 @@ export function CartCheckout(props: CartCheckoutProps) {
 }
 
 function CheckoutForm({
+  chargeTaxes,
   locale,
   lines,
   subtotal,
@@ -507,11 +509,11 @@ function CheckoutForm({
             <dd className="tabular-nums" data-co-fee>{fee ? money(fee) : t("co_sum_nofee")}</dd>
           </div>
           <div className="flex items-baseline justify-between gap-3 font-semibold">
-            <dt>{t("co_sum_total")}</dt>
+            <dt>{t(chargeTaxes ? "co_sum_total" : "cf_total")}</dt>
             <dd className="tabular-nums" data-co-total>{money(subtotal + fee)}</dd>
           </div>
         </dl>
-        <p className="text-sm text-fg-muted" data-co-taxes>{t("co_taxes_note")}</p>
+        {chargeTaxes && <p className="text-sm text-fg-muted" data-co-taxes>{t("co_taxes_note")}</p>}
         <p className="text-sm text-fg-muted" data-co-refund>
           {t("co_refund_rule", { hours: schedule.refundNoticeHours })}
         </p>

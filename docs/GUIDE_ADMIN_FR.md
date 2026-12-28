@@ -26,7 +26,7 @@ Ce guide s’adresse à l’équipe de Cook for Friends. Il explique, étape par
 16. Ce qu’il ne faut jamais faire dans Stripe, dépannage et FAQ
 17. Glossaire
 
-> **Menu de gauche.** L'administration est rangée en cinq groupes : **Catalogue**, **Ventes**, **Clients**, **Apprentissage** et **Paramètres**. Chaque section ci-dessous indique où trouver l’écran.
+> **Menu de gauche.** Le groupe **Réglages** rassemble les réglages du site et des desserts, le formulaire de gâteau, les clients et les utilisateurs.
 
 ---
 
@@ -40,7 +40,7 @@ Ce guide s’adresse à l’équipe de Cook for Friends. Il explique, étape par
 Les clients n’ont pas accès à l’administration : ils utilisent leur propre espace « Mon compte ».
 
 ### Rôles : Administrateur et Personnel
-Dans **Paramètres → Personnel**, chaque personne a un **Rôle** :
+Dans **Réglages → Personnel**, chaque personne a un **Rôle** :
 
 | Rôle | Ce que la personne peut faire |
 |---|---|
@@ -79,7 +79,7 @@ Les textes du site existent en deux langues. Les champs traduisibles (titre, ré
 | **Description** | Le texte complet de la page du cours. |
 | **Niveau** | **Débutant**, **Intermédiaire** ou **Avancé**. |
 | **Durée (minutes)** | Durée totale indiquée sur la page. |
-| **Prix en dollars (taxes en sus)** | Le prix **avant taxes**, en dollars, voir l’encadré ci-dessous. |
+| **Prix** | Le prix **avant taxes**, en dollars, voir l’encadré ci-dessous. |
 | **Image principale** | La photo de couverture. |
 | **Galerie** | Photos supplémentaires. |
 | **Leçons (ordonnées)** | Cours **en ligne** seulement : les leçons, dans l’ordre d’affichage. |
@@ -88,7 +88,7 @@ Les textes du site existent en deux langues. Les champs traduisibles (titre, ré
 | **SEO** | Titre, description et image utilisés par Google et lors des partages sur les réseaux. Facultatif mais recommandé. |
 | **Statut** | Voir « Brouillon, publié, archivé » ci-dessous. |
 
-> **Le prix.** Le champ **Prix en dollars (taxes en sus)** se saisit **en dollars** : tapez 45 ou 45,50 (deux décimales au plus). Le prix est toujours **avant taxes** : la TPS et la TVQ sont ajoutées au paiement. Dans la liste des cours, la colonne **Prix en dollars (taxes en sus)** affiche le même montant.
+> **Le prix.** Saisissez le prix en dollars canadiens, par exemple 45 ou 45,50. Si la perception des taxes est activée, Stripe ajoute la TPS et la TVQ au paiement.
 
 ### Brouillon, publié, archivé
 - **Brouillon** : le cours n’est pas visible sur le site. Utilisez cet état pour préparer le cours.
@@ -270,7 +270,7 @@ La colonne **Présence** offre trois choix : **À confirmer**, **Présent** et 
 ## 8. Annulations et remboursements
 
 ### La politique d’annulation
-**Où :** Paramètres → Politique d’annulation (modifiable par un administrateur seulement).
+**Où :** Réglages → Politique d’annulation (modifiable par un administrateur seulement).
 
 La politique est une liste de **Paliers**. Chaque palier a :
 - **Heures minimum avant la séance** ;
@@ -374,17 +374,30 @@ Seuls les administrateurs peuvent modifier une commande ; en pratique, ne la mo
 ### Reçus et factures
 Le client retrouve ses reçus dans **Mon compte → Reçus**. La facture PDF est celle produite par Stripe.
 
-### TPS et TVQ
-Les taxes sont calculées automatiquement au paiement **une fois les numéros de TPS et de TVQ et le code de taxe fournis par le client et activés** par le développeur. Tant que ce n’est pas fait, les reçus n’indiquent pas la TPS ni la TVQ. C'est une décision du client encore ouverte.
+### Perception des taxes
+
+Dans **Réglages → Réglages du site**, la case **Percevoir les taxes (TPS/TVQ)** est décochée par défaut. Elle s’applique aux cours et aux desserts. Cochez-la seulement après votre inscription à la TPS et à la TVQ. Terminez la configuration de Stripe Tax et activez une inscription au Canada dans Stripe avant d’enregistrer. Si Stripe est inaccessible, réessayez plus tard. Vous pouvez décocher la case à tout moment. Les reçus des commandes déjà taxées conservent les montants perçus.
+
+### Commandes de desserts
+
+Dans **Réglages → Réglages des desserts**, ouvrez l’onglet voulu.
+
+- **Commandes** permet d’ouvrir les commandes et de choisir le courriel de notification. Si vous le laissez vide, les avis vont au courriel de contact des **Réglages du site**. Il faut au moins une des deux adresses pour accepter des commandes.
+- **Cueillette** contient l’adresse, les jours et les créneaux.
+- **Livraison** contient les jours, les créneaux, la zone, les frais et l’affichage des heures.
+- **Taxes** contient les catégories fiscales des desserts et de la livraison.
+
+Enregistrez les modifications dans chaque langue de contenu, français et anglais. Les avertissements en haut de la page indiquent les adresses à confirmer et les noms de créneaux manquants. Ils ne bloquent pas l’enregistrement. Gardez la clé du créneau lorsque vous changez son nom.
 
 ---
 
 ## 12. Réglages du site
 
-**Où :** Paramètres → Réglages du site (administrateur seulement).
+**Où :** Réglages → Réglages du site (administrateur seulement).
 
 | Réglage | Rôle | Valeur par défaut |
 |---|---|---|
+| **Percevoir les taxes (TPS/TVQ)** | Ajoute les taxes au paiement des cours et des desserts une fois Stripe Tax configuré. | Désactivé |
 | **Lien communauté** | Adresse de votre communauté (groupe, Discord, etc.). **Si vous laissez le champ vide, le lien est masqué sur le site.** | Vide (masqué) |
 | **Places max. par achat** | Nombre maximal de places qu’un client peut acheter en une fois (de 1 à 10). Les cours en ligne se vendent toujours à l’unité. | 4 |
 | **Durée de réservation (min)** | Temps pendant lequel une place est retenue pendant le paiement. | 15 minutes |
@@ -466,7 +479,7 @@ Les rappels sont envoyés toutes les heures par un traitement automatique. Si de
 - Ne supprimez pas de clients ni de paiements.
 - Ne modifiez pas les « webhooks » ni les clés.
 
-La seule raison d’aller dans Stripe est la configuration initiale des taxes, faite une fois avec le développeur.
+La configuration initiale des taxes se fait dans Stripe. La perception se règle ensuite dans l’administration du site.
 
 ### Dépannage
 
@@ -478,7 +491,7 @@ La seule raison d’aller dans Stripe est la configuration initiale des taxes, f
 
 **Un client dit ne pas avoir reçu de courriel.**
 1. Demandez-lui de vérifier ses courriels indésirables.
-2. Vérifiez l’adresse dans Clients → Clients et dans la commande (faute de frappe fréquente).
+2. Vérifiez l’adresse dans Réglages → Clients et dans la commande (faute de frappe fréquente).
 3. Vérifiez que la commande est **Payée**.
 4. S'il manque seulement le lien de connexion, il peut en redemander un.
 5. Si le problème persiste, contactez le développeur avec le numéro de commande.

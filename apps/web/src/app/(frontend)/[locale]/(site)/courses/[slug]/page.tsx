@@ -217,7 +217,7 @@ export default async function CourseDetailPage({
               {/* Price */}
               <div className="flex items-baseline gap-2 border-t border-border pt-4">
                 <span className="font-display text-2xl font-semibold text-fg">{price}</span>
-                <span className="text-sm text-fg-muted">{t("courses.taxes")}</span>
+                {settings.chargeTaxes && <span className="text-sm text-fg-muted">{t("courses.taxes")}</span>}
               </div>
 
               {!isInPerson && (

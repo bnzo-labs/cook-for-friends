@@ -38,8 +38,12 @@ export async function renderDessert(locale: Locale, d: EmailData["dessert-order"
         </ul>
         <BodyText>
           {labels.fee} {money(d.deliveryFee)}<br />
-          {labels.gst} {money(d.taxGst)}<br />
-          {labels.qst} {money(d.taxQst)}
+          {(d.chargeTaxes || d.taxGst > 0 || d.taxQst > 0) && (
+            <>
+              {labels.gst} {money(d.taxGst)}<br />
+              {labels.qst} {money(d.taxQst)}
+            </>
+          )}
         </BodyText>
       </>
     )
