@@ -1,0 +1,108 @@
+/* Scene length: about 17 screens. svh keeps it steady when a phone's address bar hides. */
+.track {
+  --cake-top: calc(var(--header-height) + 1px); /* sticky header + its border */
+  --cake-length: 1755svh;
+  height: 1755vh;
+  height: var(--cake-length);
+  background: var(--color-bg);
+  overflow: clip;
+}
+
+/* The video failed: the still stays and the scene shrinks so the classes are close. */
+.track[data-failed] {
+  height: auto;
+}
+
+.stage {
+  position: sticky;
+  top: var(--cake-top);
+  height: calc(100vh - var(--cake-top));
+  height: calc(100svh - var(--cake-top));
+  overflow: hidden;
+  background: #6b4a6e; /* matches the start picture while it decodes */
+  --cake-fade: 0;
+}
+
+.stage > * {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  object-position: 68% 50%;
+}
+
+.stage img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  object-position: inherit;
+}
+
+.stage > picture {
+  display: block;
+}
+
+.video {
+  opacity: 0;
+  transition: opacity 0.25s;
+  pointer-events: none;
+}
+
+.stage[data-ready] .video {
+  opacity: 1;
+}
+
+/* The last picture melts into the page background, so the classes follow without a seam. */
+.fade {
+  inset: auto 0 0 0;
+  height: min(10svh, 6rem);
+  background: linear-gradient(to bottom, transparent, var(--color-bg));
+  opacity: var(--cake-fade);
+  pointer-events: none;
+}
+
+@media (max-aspect-ratio: 1/1) {
+  .stage > * {
+    object-position: 50% 50%;
+  }
+}
+
+/* Reduced motion: only the final still, one screen high; the video is never requested. */
+@media (prefers-reduced-motion: reduce) {
+  .track {
+    height: auto;
+  }
+  .video {
+    display: none;
+  }
+  .stage {
+    --cake-fade: 1;
+  }
+}
+
+/* Skip link: visible only on keyboard focus. */
+.skip {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+
+.skip:focus {
+  position: fixed;
+  top: calc(var(--header-height) + 1rem);
+  left: 1rem;
+  z-index: 50;
+  width: auto;
+  height: auto;
+  overflow: visible;
+  clip-path: none;
+  padding: 0.75rem 1rem;
+  border-radius: var(--radius-control);
+  background: var(--color-primary);
+  color: var(--color-primary-fg);
+  box-shadow: var(--shadow-raised);
+}

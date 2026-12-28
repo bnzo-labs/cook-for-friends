@@ -334,6 +334,10 @@
       "see_all_courses": "Tous les cours",
       "see_all_products": "Tous les produits"
     },
+    "experience": {
+      "scene_description": "Un gâteau est recouvert de crème au beurre, décoré puis coupé, et une part se transforme en marquesa aux fruits de la passion, puis en marquesa au chocolat, puis en tres leches, qui se défait en ses ingrédients.",
+      "skip_to_classes": "Passer l’animation du gâteau et aller aux cours"
+    },
     "courses": {
       "heading": "Cours",
       "meta_title": "Cours — Cook for Friends",
