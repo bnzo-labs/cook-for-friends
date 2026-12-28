@@ -550,7 +550,6 @@
       "quantity_label": "Nombre de places",
       "total": "Total",
       "taxes_on": "Les taxes (TPS et TVQ) sont calculées au paiement.",
-      "taxes_off": "Prix avant taxes.",
       "email_label": "Votre courriel",
       "email_optional": "Facultatif. Stripe vous le demandera au paiement.",
       "email_required": "Obligatoire : votre confirmation y sera envoyée.",

@@ -1,7 +1,9 @@
+import { settingsGroup } from "@/lib/settings-group"
+import { notificationEmail } from "../notification-email"
 import { ValidationError, type Field, type GlobalConfig } from "payload"
 import { applyDollarMirror } from "@/lib/dollars"
 import { isAdmin, isStaffOrAdmin } from "@/modules/identity"
-import { amount, group, t } from "./common"
+import { amount, t } from "./common"
 
 const weekdays = [
   t("Dimanche", "Sunday", "Domingo"),
@@ -77,6 +79,9 @@ function schedule(method: "delivery" | "pickup"): Field[] {
           name: "label",
           type: "text",
           required: true,
+          // Keep the non-null column and allow untranslated empty strings.
+          validate: () => true as const,
+          hooks: { beforeChange: [({ value, previousValue }) => value === undefined ? previousValue ?? "" : value ?? ""] },
           localized: true,
           label: t("Nom", "Label", "Nombre"),
           admin: {
@@ -199,175 +204,220 @@ export function prepareSettings(data: SettingsInput, originalDoc?: SettingsInput
 export const settings: GlobalConfig = {
   slug: "dessert-settings",
   label: t("Réglages des desserts", "Dessert settings", "Ajustes de postres"),
-  admin: { group },
+  admin: { group: settingsGroup },
   access: { read: isStaffOrAdmin, update: isAdmin },
   hooks: {
     beforeValidate: [
-      ({ data, originalDoc, req }) => {
-        if (data?.orderingOpen && !originalDoc?.id && !req.user && data.notifyEmail === undefined) {
-          data.notifyEmail = process.env.EMAIL_REPLY_TO || process.env.EMAIL_FROM
-        }
+      async ({ data, originalDoc, req }) => {
         const current = { ...originalDoc, ...data }
-        if (current.orderingOpen && (typeof current.notifyEmail !== "string" || !current.notifyEmail.trim())) {
-          throw new ValidationError({
-            errors: [{ path: "notifyEmail", message: "Courriel requis / Email required / Correo obligatorio" }],
-          })
+        if (current.orderingOpen && !notificationEmail(current.notifyEmail)) {
+          const site = await req.payload.findGlobal({ slug: "site-settings", req, depth: 0 })
+          if (!notificationEmail(null, site.contactEmail)) {
+            const lang = req.i18n.language
+            const message = t(
+              "Ajoutez un courriel de notification ou définissez le courriel de contact du site.",
+              "Enter a notification email or set the contact email in Site settings.",
+              "Añade un correo de aviso o configura el correo de contacto del sitio.",
+            )[lang === "es" || lang === "en" ? lang : "fr"]
+            throw new ValidationError({ errors: [{ path: "notifyEmail", message }] })
+          }
         }
         return prepareSettings(data ?? {}, originalDoc)
       },
     ],
   },
   fields: [
-    { name: "notifyEmail", type: "email", label: t("Courriel de notification", "Notification email", "Correo de aviso") },
     {
-      name: "orderingOpen",
-      type: "checkbox",
-      defaultValue: false,
-      label: t("Commandes ouvertes", "Ordering open", "Pedidos abiertos"),
-      admin: {
-        description: t(
-          "Activez après vérification des réglages.",
-          "Enable after reviewing settings.",
-          "Activa después de revisar los ajustes.",
-        ),
-      },
-    },
-    ...schedule("delivery"),
-    {
-      name: "showHours",
-      type: "checkbox",
-      defaultValue: false,
-      label: t("Afficher les heures", "Show hours", "Mostrar horas"),
-      admin: {
-        description: t(
-          "Ajoute les heures au nom du créneau.",
-          "Show times alongside window names.",
-          "Muestra las horas junto al nombre de la franja.",
-        ),
-      },
+      name: "settingsWarnings",
+      type: "ui",
+      admin: { components: { Field: "/modules/desserts/SettingsWarnings#SettingsWarnings" } },
     },
     {
-      name: "deliveryArea",
-      type: "text",
-      hasMany: true,
-      defaultValue: ["H"],
-      label: t("Zone de livraison", "Delivery area", "Zona de entrega"),
-      admin: {
-        description: t(
-          "Ajoutez chaque préfixe postal accepté.",
-          "Add each accepted postal prefix.",
-          "Añade cada prefijo postal aceptado.",
-        ),
-      },
+      type: "tabs",
+      tabs: [
+        {
+          label: t("Commandes", "Orders", "Pedidos"),
+          fields: [
+            {
+              name: "orderingOpen",
+              type: "checkbox",
+              defaultValue: false,
+              label: t("Commandes ouvertes", "Ordering open", "Pedidos abiertos"),
+              admin: {
+                description: t(
+                  "Activez après vérification des réglages.",
+                  "Enable after reviewing settings.",
+                  "Activa después de revisar los ajustes.",
+                ),
+              },
+            },
+            {
+              name: "notifyEmail",
+              type: "email",
+              label: t("Courriel de notification", "Notification email", "Correo de aviso"),
+              admin: { description: t(
+                "Si vide, le courriel de contact du site est utilisé. Les commandes exigent au moins une des deux adresses.",
+                "Leave blank to use the site contact email. Orders require at least one of the two addresses.",
+                "Si se deja vacío, se usa el correo de contacto del sitio. Los pedidos requieren al menos una de las dos direcciones.",
+              ) },
+            },
+            ...amount(
+              "minimumOrder",
+              t("Commande minimale", "Minimum order", "Pedido mínimo"),
+              t("Montant en dollars avant frais.", "Dollars before fees.", "Dólares antes de gastos."),
+              0,
+            ),
+            integer(
+              "noticeHours",
+              48,
+              8760,
+              t("Préavis", "Notice", "Antelación"),
+              t(
+                "Heures avant le début du créneau.",
+                "Hours before the window starts.",
+                "Horas antes del inicio de la franja.",
+              ),
+            ),
+            integer(
+              "ordersPerWindow",
+              10,
+              1000,
+              t("Commandes par créneau", "Orders per window", "Pedidos por franja"),
+              t(
+                "Laissez vide pour un nombre illimité.",
+                "Leave blank for no limit.",
+                "Deja en blanco para no limitar.",
+              ),
+            ),
+            integer(
+              "horizonDays",
+              30,
+              365,
+              t("Horizon de réservation", "Booking horizon", "Plazo de reserva"),
+              t(
+                "Jours à partir d’aujourd’hui, dernier jour inclus.",
+                "Days from today, including the final day.",
+                "Días desde hoy, último día incluido.",
+              ),
+            ),
+            {
+              name: "closedDates",
+              type: "text",
+              hasMany: true,
+              label: t("Fermetures", "Closed dates", "Fechas de cierre"),
+              admin: {
+                description: t(
+                  "Dates sans service, AAAA-MM-JJ.",
+                  "Dates without service, YYYY-MM-DD.",
+                  "Fechas sin servicio, AAAA-MM-DD.",
+                ),
+              },
+              validate: (values) =>
+                !values ||
+                values.every(
+                  (v) =>
+                    /^\d{4}-\d\d-\d\d$/.test(v) &&
+                    Number.isFinite(Date.parse(v)) &&
+                    new Date(v).toISOString().startsWith(v),
+                ) ||
+                "Date invalide / Invalid date / Fecha no válida (YYYY-MM-DD)",
+            },
+            integer(
+              "refundNoticeHours",
+              48,
+              8760,
+              t("Annulation", "Cancellation", "Cancelación"),
+              t(
+                "Heures requises pour un remboursement complet, sinon aucun.",
+                "Hours required for a full refund, otherwise none.",
+                "Horas para el reembolso total, después no hay reembolso.",
+              ),
+            ),
+          ],
+        },
+        {
+          label: t("Cueillette", "Pickup", "Recogida"),
+          fields: [
+            {
+              name: "pickupAddress",
+              type: "text",
+              localized: true,
+              required: true,
+              validate: () => true as const,
+              hooks: { beforeChange: [({ value, previousValue }) => value === undefined ? previousValue ?? "" : value ?? ""] },
+              defaultValue: ({ locale }) => (locale === "en" ? "Address to be confirmed" : "Adresse à confirmer"),
+              label: t("Adresse de cueillette", "Pickup address", "Dirección de recogida"),
+              admin: {
+                description: t(
+                  "Lieu de remise des commandes.",
+                  "Where customers collect orders.",
+                  "Lugar de recogida de pedidos.",
+                ),
+              },
+            },
+            ...schedule("pickup"),
+          ],
+        },
+        {
+          label: t("Livraison", "Delivery", "Entrega"),
+          fields: [
+            ...schedule("delivery"),
+            {
+              name: "deliveryArea",
+              type: "text",
+              hasMany: true,
+              defaultValue: ["H"],
+              label: t("Zone de livraison", "Delivery area", "Zona de entrega"),
+              admin: {
+                description: t(
+                  "Ajoutez chaque préfixe postal accepté.",
+                  "Add each accepted postal prefix.",
+                  "Añade cada prefijo postal aceptado.",
+                ),
+              },
+            },
+            ...amount(
+              "deliveryFee",
+              t("Frais de livraison", "Delivery fee", "Coste de entrega"),
+              t("Dollars par livraison.", "Dollars per delivery.", "Dólares por entrega."),
+              1000,
+            ),
+            {
+              name: "showHours",
+              type: "checkbox",
+              defaultValue: false,
+              label: t("Afficher les heures", "Show hours", "Mostrar horas"),
+              admin: {
+                description: t(
+                  "Ajoute les heures au nom du créneau.",
+                  "Show times alongside window names.",
+                  "Muestra las horas junto al nombre de la franja.",
+                ),
+              },
+            },
+          ],
+        },
+        {
+          label: t("Taxes", "Taxes", "Impuestos"),
+          fields: [
+            ...["dessertTaxCategory", "deliveryTaxCategory"].map((name): Field => ({
+              name,
+              type: "text",
+              label:
+                name === "dessertTaxCategory"
+                  ? t("Catégorie fiscale des desserts", "Dessert tax category", "Categoría fiscal de postres")
+                  : t("Catégorie fiscale de livraison", "Delivery tax category", "Categoría fiscal de entrega"),
+              admin: {
+                description: t(
+                  "Laissez vide jusqu’à confirmation.",
+                  "Leave blank until confirmed.",
+                  "Deja en blanco hasta confirmar.",
+                ),
+              },
+            })),
+          ],
+        },
+      ],
     },
-    ...amount(
-      "deliveryFee",
-      t("Frais de livraison", "Delivery fee", "Coste de entrega"),
-      t("Dollars par livraison.", "Dollars per delivery.", "Dólares por entrega."),
-      1000,
-    ),
-    ...schedule("pickup"),
-    {
-      name: "pickupAddress",
-      type: "text",
-      localized: true,
-      required: true,
-      defaultValue: ({ locale }) => (locale === "en" ? "Address to be confirmed" : "Adresse à confirmer"),
-      label: t("Adresse de cueillette", "Pickup address", "Dirección de recogida"),
-      admin: {
-        description: t(
-          "Lieu de remise des commandes.",
-          "Where customers collect orders.",
-          "Lugar de recogida de pedidos.",
-        ),
-      },
-    },
-    integer(
-      "noticeHours",
-      48,
-      8760,
-      t("Préavis", "Notice", "Antelación"),
-      t(
-        "Heures avant le début du créneau.",
-        "Hours before the window starts.",
-        "Horas antes del inicio de la franja.",
-      ),
-    ),
-    integer(
-      "ordersPerWindow",
-      10,
-      1000,
-      t("Commandes par créneau", "Orders per window", "Pedidos por franja"),
-      t(
-        "Laissez vide pour un nombre illimité.",
-        "Leave blank for no limit.",
-        "Deja en blanco para no limitar.",
-      ),
-    ),
-    ...amount(
-      "minimumOrder",
-      t("Commande minimale", "Minimum order", "Pedido mínimo"),
-      t("Montant en dollars avant frais.", "Dollars before fees.", "Dólares antes de gastos."),
-      0,
-    ),
-    integer(
-      "horizonDays",
-      30,
-      365,
-      t("Horizon de réservation", "Booking horizon", "Plazo de reserva"),
-      t(
-        "Jours à partir d’aujourd’hui, dernier jour inclus.",
-        "Days from today, including the final day.",
-        "Días desde hoy, último día incluido.",
-      ),
-    ),
-    {
-      name: "closedDates",
-      type: "text",
-      hasMany: true,
-      label: t("Fermetures", "Closed dates", "Fechas de cierre"),
-      admin: {
-        description: t(
-          "Dates sans service, AAAA-MM-JJ.",
-          "Dates without service, YYYY-MM-DD.",
-          "Fechas sin servicio, AAAA-MM-DD.",
-        ),
-      },
-      validate: (values) =>
-        !values ||
-        values.every(
-          (v) =>
-            /^\d{4}-\d\d-\d\d$/.test(v) &&
-            Number.isFinite(Date.parse(v)) &&
-            new Date(v).toISOString().startsWith(v),
-        ) ||
-        "Date invalide / Invalid date / Fecha no válida (YYYY-MM-DD)",
-    },
-    integer(
-      "refundNoticeHours",
-      48,
-      8760,
-      t("Annulation", "Cancellation", "Cancelación"),
-      t(
-        "Heures requises pour un remboursement complet, sinon aucun.",
-        "Hours required for a full refund, otherwise none.",
-        "Horas para el reembolso total, después no hay reembolso.",
-      ),
-    ),
-    ...["dessertTaxCategory", "deliveryTaxCategory"].map((name): Field => ({
-      name,
-      type: "text",
-      label:
-        name === "dessertTaxCategory"
-          ? t("Catégorie fiscale des desserts", "Dessert tax category", "Categoría fiscal de postres")
-          : t("Catégorie fiscale de livraison", "Delivery tax category", "Categoría fiscal de entrega"),
-      admin: {
-        description: t(
-          "Laissez vide jusqu’à confirmation.",
-          "Leave blank until confirmed.",
-          "Deja en blanco hasta confirmar.",
-        ),
-      },
-    })),
   ],
 }

@@ -26,6 +26,7 @@ import type { CheckoutSchedule } from "./checkout-form"
 import { useDessertCart, writeCart } from "./cart-store"
 
 export interface CartViewProps {
+  chargeTaxes: boolean
   locale: Locale
   /** Every variant on sale right now, from the server. */
   catalogue: readonly CatalogueItem[]
@@ -41,7 +42,7 @@ export interface CartViewProps {
 const noop = () => () => {}
 const useHydrated = () => useSyncExternalStore(noop, () => true, () => false)
 
-export function CartView({ locale, catalogue, orderingOpen, earliest, schedule, latest }: CartViewProps) {
+export function CartView({ chargeTaxes, locale, catalogue, orderingOpen, earliest, schedule, latest }: CartViewProps) {
   const t = useTranslations("storefront.desserts")
   const hydrated = useHydrated()
   const cart = useDessertCart()
@@ -251,7 +252,7 @@ export function CartView({ locale, catalogue, orderingOpen, earliest, schedule, 
               {money(state.subtotal)}
             </span>
           </p>
-          <p className="text-sm text-fg-muted">{t("taxes_note")}</p>
+          {chargeTaxes && <p className="text-sm text-fg-muted">{t("taxes_note")}</p>}
           {earliest.pickup || earliest.delivery ? (
             <div className="flex flex-col gap-1 border-t border-border pt-4 text-sm text-fg" data-earliest>
               <p className="font-medium">{t("earliest_label")}</p>
@@ -268,6 +269,7 @@ export function CartView({ locale, catalogue, orderingOpen, earliest, schedule, 
         {/* After the summary in the page order, so reading and tab order match the screen on phones (one
             column). From `lg` it sits under the items in the wide column and the summary stays beside it. */}
         <CartCheckout
+          chargeTaxes={chargeTaxes}
           locale={locale}
           lines={state.valid}
           subtotal={state.subtotal}

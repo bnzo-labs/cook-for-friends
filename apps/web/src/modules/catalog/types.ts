@@ -145,6 +145,7 @@ export type SiteSettings = {
   holdMinutes: number
   waitlistNotifyCount: number
   reminderOffsetsHours: number[]
+  chargeTaxes: boolean
   contactEmail: string | null
   legal: { termsPageId: ID | null; privacyPageId: ID | null; cancellationPageId: ID | null }
 }

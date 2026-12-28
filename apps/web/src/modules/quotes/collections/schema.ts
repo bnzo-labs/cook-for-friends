@@ -1,3 +1,4 @@
+import { settingsGroup } from "@/lib/settings-group"
 import type { CollectionConfig, GlobalConfig, NumberFieldSingleValidation } from "payload"
 import { denyAll, isAdmin, isStaffOrAdmin } from "@/modules/identity"
 import fr from "@/i18n/messages/fr.json"
@@ -150,7 +151,7 @@ const help = (fr: string, en: string, es: string) => ({ description: label(fr, e
 export const settings: GlobalConfig = {
   slug: "cake-form-settings",
   label: label("Formulaire de gâteau", "Cake form", "Formulario de pasteles"),
-  admin: { group },
+  admin: { group: settingsGroup },
   access: { read: isStaffOrAdmin, update: isAdmin },
   fields: [
     {

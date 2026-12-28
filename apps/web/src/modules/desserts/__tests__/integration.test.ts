@@ -102,6 +102,7 @@ describe.skipIf(!hasTestDb)("desserts with Postgres", { timeout: 30_000 }, () =>
       slug,
       data: {
         orderingOpen: true,
+        notifyEmail: "orders@example.org",
         deliveryWindows,
         pickupWindows,
         deliveryDays: ["4"],

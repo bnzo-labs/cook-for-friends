@@ -2,6 +2,7 @@ import { errorIdentifiers } from "@/lib/log-error"
 import fr from "@/i18n/messages/fr.json"
 import en from "@/i18n/messages/en.json"
 import { sql } from "@payloadcms/db-postgres/drizzle"
+import { notificationEmail } from "./notification-email"
 import type Stripe from "stripe"
 import { z } from "zod"
 import { getStripeClient } from "@/lib/stripe"
@@ -97,7 +98,7 @@ export function chooseWindow(
       [method].find((d) => d.date === date)
       ?.windows.find((w) => w.key === windowKey)
   const window = find(s, booked)
-  if (window) return { key: window.key, label: window.label, start: window.start, end: window.end }
+  if (window) return { key: window.key, label: window.label?.trim() || window.key, start: window.start, end: window.end }
   if (find(s, {})) throw new CheckoutError("WINDOW_FULL")
   if (find({ ...s, noticeHours: 0 }, {})) throw new CheckoutError("WINDOW_TOO_EARLY")
   throw new CheckoutError("WINDOW_CLOSED")
@@ -112,7 +113,10 @@ async function reserve(cart: Cart, cartToken: string) {
     await db.execute(sql`SELECT pg_advisory_xact_lock(hashtextextended(${cartToken},1))`)
     await lockWindow(db, slot)
     const settings = await payload.findGlobal({ slug: "dessert-settings", locale, depth: 0, req })
-    if (!settings.orderingOpen || !settings.notifyEmail) throw new CheckoutError("ORDERING_CLOSED", 403)
+    const site = await payload.findGlobal({ slug: "site-settings", depth: 0, req })
+    if (!settings.orderingOpen || !notificationEmail(settings.notifyEmail, site.contactEmail)) {
+      throw new CheckoutError("ORDERING_CLOSED", 403)
+    }
     const { docs } = await payload.find({
       collection: "desserts",
       locale,
@@ -156,7 +160,7 @@ async function reserve(cart: Cart, cartToken: string) {
       id: order.id,
       data: { number: "CFF-D-" + String(order.id).padStart(6, "0") },
     })
-    return { order, settings, expires, previous: previous.rows }
+    return { order, settings, chargeTaxes: site.chargeTaxes === true, expires, previous: previous.rows }
   })
 }
 
@@ -164,6 +168,7 @@ export function sessionParams(
   o: DessertOrder,
   s: DessertSetting,
   expires: number,
+  chargeTaxes: boolean,
 ): Stripe.Checkout.SessionCreateParams {
   const metadata = { kind: "dessert", orderId: String(o.id), cartToken: o.cartToken }
   const base = new URL(process.env.NEXT_PUBLIC_SITE_URL!).origin + "/" + o.locale
@@ -192,7 +197,7 @@ export function sessionParams(
     metadata,
     payment_intent_data: { metadata },
     invoice_creation: { enabled: true, invoice_data: { metadata } },
-    ...(process.env.STRIPE_TAX_ENABLED === "true" && { automatic_tax: { enabled: true } }),
+    ...(chargeTaxes && { automatic_tax: { enabled: true } }),
     success_url: base + success + "?session_id={CHECKOUT_SESSION_ID}",
     cancel_url: base + cancel,
   }
@@ -224,11 +229,11 @@ async function finish(id: number, sessionId?: string) {
 }
 
 export async function dessertCheckout(body: unknown, token: string) {
-  const { order, settings, expires, previous } = await reserve(parseCart(body), token)
+  const { order, settings, chargeTaxes, expires, previous } = await reserve(parseCart(body), token)
   let session: Stripe.Checkout.Session | undefined
   try {
     for (const row of previous) if (row.stripe_checkout_session_id) await expire(row.stripe_checkout_session_id, row.id)
-    session = await getStripeClient().checkout.sessions.create(sessionParams(order, settings, expires), {
+    session = await getStripeClient().checkout.sessions.create(sessionParams(order, settings, expires, chargeTaxes), {
       idempotencyKey: "dessert-checkout-" + order.id,
     })
     if (!session.url || !(await finish(order.id, session.id))) throw new CheckoutError("SESSION_UNAVAILABLE", 502)

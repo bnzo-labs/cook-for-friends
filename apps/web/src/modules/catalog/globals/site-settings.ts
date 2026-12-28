@@ -1,3 +1,5 @@
+import { revalidatePath } from "next/cache"
+import { checkTaxChange } from "./taxes"
 import type { GlobalConfig } from "payload"
 
 import { allowAll, isAdmin } from "@/modules/identity"
@@ -29,7 +31,30 @@ export const SiteSettings: GlobalConfig = {
     read: allowAll,
     update: isAdmin,
   },
+  hooks: {
+    beforeChange: [async ({ data, originalDoc, req }) => {
+      await checkTaxChange(originalDoc?.chargeTaxes, data.chargeTaxes, req.i18n.language)
+      return data
+    }],
+    afterChange: [({ doc, previousDoc }) => {
+      if (!!doc.chargeTaxes !== !!previousDoc?.chargeTaxes) {
+        // Include route groups so the layout tag covers the list and every detail page.
+        revalidatePath("/(frontend)/[locale]/(site)/courses", "layout")
+      }
+    }],
+  },
   fields: [
+    {
+      name: "chargeTaxes",
+      type: "checkbox",
+      defaultValue: false,
+      label: { fr: "Percevoir les taxes (TPS/TVQ)", en: "Charge taxes (GST/QST)", es: "Cobrar impuestos (GST/QST)" },
+      admin: { description: {
+        fr: "Pour les cours et les desserts. Activez seulement après inscription à la TPS et à la TVQ.",
+        en: "Applies to classes and desserts. Enable only after registering for both GST and QST.",
+        es: "Se aplica a cursos y postres. Actívalo solo después de registrarte para el GST y el QST.",
+      } },
+    },
     { name: "communityUrl", type: "text", label: { fr: "Lien communauté", en: "Community link" } },
     {
       name: "maxSeatsPerPurchase",

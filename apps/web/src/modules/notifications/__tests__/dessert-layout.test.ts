@@ -31,3 +31,11 @@ it("shows a Spanish date, separate contact lines and an admin link", async () =>
   expect(html).toContain("<p>Buyer</p><p>1234567</p><p>buyer@example.org</p>")
   expect(html).toContain("https://example.org/admin/collections/dessert-orders/42")
 })
+
+it.each(["fr", "en"] as const)("uses the switch or recorded taxes on %s receipts", async locale => {
+  const receipt = { ...order, kind: "paid" as const }
+  const labels = locale === "fr" ? /TPS|TVQ/ : /GST|QST/
+  expect((await renderDessert(locale, receipt)).text).not.toMatch(labels)
+  expect((await renderDessert(locale, { ...receipt, chargeTaxes: true })).text).toMatch(labels)
+  expect((await renderDessert(locale, { ...receipt, taxGst: 25 })).text).toMatch(labels)
+})
