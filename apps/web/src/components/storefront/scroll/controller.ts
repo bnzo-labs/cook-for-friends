@@ -39,6 +39,9 @@ export function startCakeScroll({ track, stage, video }: CakeScrollElements): ()
   let before = 0
   let format: Format = "mp4"
   let destroyed = false
+  let sourceId = 0
+  let lastProgress = 0
+  let restoreProgress: number | null = null
 
   const shape = (): Shape => (tallMql.matches ? "tall" : "wide")
 
@@ -75,8 +78,10 @@ export function startCakeScroll({ track, stage, video }: CakeScrollElements): ()
     setReady(false)
     shown = -1
     busySince = 0
+    sourceId++
     video.src = mediaUrl(shape(), f)
     video.load()
+    armTouch()
   }
 
   const loadForShape = async () => {
@@ -89,6 +94,7 @@ export function startCakeScroll({ track, stage, video }: CakeScrollElements): ()
 
   const unload = () => {
     loadToken++
+    sourceId++
     video.removeAttribute("src")
     video.load()
     setReady(false)
@@ -108,7 +114,15 @@ export function startCakeScroll({ track, stage, video }: CakeScrollElements): ()
     before = now
     const pinnedTop = parseFloat(getComputedStyle(stage).top) || 0
     const range = track.offsetHeight - stage.offsetHeight
+    if (restoreProgress !== null && range > 0) {
+      // The device was turned: the track changed length in pixels, so put the scroll
+      // position back at the same progress before reading a new one.
+      const trackTop = track.getBoundingClientRect().top + scrollY
+      scrollTo({ top: trackTop - pinnedTop + restoreProgress * range, left: 0, behavior: "instant" })
+      restoreProgress = null
+    }
     const progress = scrollProgress(pinnedTop - track.getBoundingClientRect().top, range)
+    lastProgress = progress
     position = ease(position, framePosition(progress), elapsed)
     const index = Math.round(position)
     if (index !== shown) seek(index, now)
@@ -140,25 +154,35 @@ export function startCakeScroll({ track, stage, video }: CakeScrollElements): ()
       setFailed(true)
     }
   }
-  // iPhones only draw a paused video after it has been started once.
+  // iPhones only draw a paused video after it has been started once. Armed on every load and
+  // removed only once play() has worked for the current source.
   const onTouch = () => {
+    if (!video.getAttribute("src")) return
+    const id = sourceId
     video
       .play()
       .then(() => {
+        if (id !== sourceId) return
         video.pause()
+        removeEventListener("touchstart", onTouch)
         shown = -1
         busySince = 0
       })
       .catch(() => {})
   }
+  function armTouch() {
+    removeEventListener("touchstart", onTouch)
+    addEventListener("touchstart", onTouch, { passive: true })
+  }
   const onShapeChange = () => {
-    if (running) void loadForShape()
+    if (!running) return
+    restoreProgress = lastProgress > 0 && lastProgress < 1 ? lastProgress : null
+    void loadForShape()
   }
 
   const start = () => {
     if (running || destroyed || reducedMql.matches) return
     running = true
-    addEventListener("touchstart", onTouch, { once: true, passive: true })
     syncLoop()
     void loadForShape()
   }
