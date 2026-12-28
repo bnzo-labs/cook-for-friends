@@ -1,5 +1,5 @@
 import { getTranslations } from "next-intl/server"
-import { listPublishedCourses } from "@/modules/catalog"
+import { getSiteSettings, listPublishedCourses } from "@/modules/catalog"
 import { assertLocale } from "@/i18n/locale"
 import { CourseCard } from "@/components/storefront/CourseCard"
 import { CakeScroll } from "@/components/storefront/scroll/CakeScroll"
@@ -30,10 +30,11 @@ export default async function ExperiencePage({ params }: { params: Promise<{ loc
   const { locale: rawLocale } = await params
   const locale = assertLocale(rawLocale)
 
-  const [courses, t, te] = await Promise.all([
+  const [courses, t, te, settings] = await Promise.all([
     listPublishedCourses(locale),
     getTranslations({ locale, namespace: "storefront.courses" }),
     getTranslations({ locale, namespace: "storefront.experience" }),
+    getSiteSettings(),
   ])
 
   const formatLabel = { in_person: t("in_person"), online: t("online") } as const
@@ -74,7 +75,7 @@ export default async function ExperiencePage({ params }: { params: Promise<{ loc
                     formatLabel={formatLabel}
                     levelLabel={levelLabel}
                     formatNextSession={(date) => t("next_session", { date })}
-                    taxesLabel={t("taxes")}
+                    taxesLabel={settings.chargeTaxes ? t("taxes") : ""}
                     availableInFrenchLabel={t("available_in_french")}
                   />
                 </li>

@@ -1,4 +1,5 @@
 import { expect, test, type Page } from "./fixtures"
+import en from "../src/i18n/messages/en.json"
 
 /**
  * W5-24 cake scroll draft page (/fr/experience, /en/experience).
@@ -233,3 +234,20 @@ for (const width of [390, 1440]) {
     await page.screenshot({ path: testInfo.outputPath(`w5-24-${width}-classes.png`) })
   })
 }
+
+test("class prices show the taxes label the same way as the courses page", async ({ page }) => {
+  const label = en.storefront.courses.taxes
+  const hasLabel = async (path: string): Promise<boolean> => {
+    const html = await (await page.request.get(path)).text()
+    return html.includes(label)
+  }
+  expect(await hasLabel("/en/experience")).toBe(await hasLabel("/en/courses"))
+})
+
+test("scroll media is served with a one-year immutable cache header", async ({ page }) => {
+  for (const file of ["wide-start.webp", "wide.mp4"]) {
+    const res = await page.request.head(`/scroll/cake-v1/${file}`)
+    expect(res.status(), file).toBe(200)
+    expect(res.headers()["cache-control"], file).toBe("public, max-age=31536000, immutable")
+  }
+})
