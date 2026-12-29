@@ -1,16 +1,26 @@
 /**
  * Primary navigation. `labelKey` is a key under the `layout.nav` namespace.
  * Hrefs are locale-less (next-intl adds the prefix). Translated pathnames
- * (/cours vs /courses) arrive with the storefront (W2-05) via `routing.ts`.
+ * (/cours vs /courses) come from `routing.ts`.
  */
-const NAV_ITEMS = [
-  { href: "/courses", labelKey: "courses" },
-  { href: "/products", labelKey: "products" },
-  { href: "/account", labelKey: "account" },
-] as const
+export type NavItem =
+  | { kind: "route"; labelKey: "courses" | "products" | "account"; href: "/courses" | "/products" | "/account" }
+  | { kind: "online"; labelKey: "online" }
+  | { kind: "anchor"; labelKey: "contact"; id: string }
 
-export type NavItem = (typeof NAV_ITEMS)[number]
+/** Id of the footer block that holds the address; "Contact" scrolls to it from every page. */
+export const CONTACT_ID = "contact"
 
-export function navItems(shop: boolean) {
-  return NAV_ITEMS.filter((item) => shop || item.href !== "/products")
+/**
+ * Classes, Online (only while an online course is published), Products (only with the shop on),
+ * Contact, My account. Nothing mentions online classes when none is published.
+ */
+export function navItems(shop: boolean, online: boolean): NavItem[] {
+  return [
+    { kind: "route", labelKey: "courses", href: "/courses" },
+    ...(online ? [{ kind: "online", labelKey: "online" } as const] : []),
+    ...(shop ? [{ kind: "route", labelKey: "products", href: "/products" } as const] : []),
+    { kind: "anchor", labelKey: "contact", id: CONTACT_ID },
+    { kind: "route", labelKey: "account", href: "/account" },
+  ]
 }

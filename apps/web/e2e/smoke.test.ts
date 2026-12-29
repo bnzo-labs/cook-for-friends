@@ -12,7 +12,7 @@ test("smoke: /fr loads and renders site heading", async ({ page }) => {
 
   // The CMS home (seeded) renders its hero as the single h1; the site name lives in the banner link.
   await expect(page.getByRole("banner").getByRole("link", { name: /Cook for Friends/ })).toBeVisible()
-  await expect(page.getByRole("heading", { level: 1, name: /cuisinez entre amis/i })).toBeVisible()
+  await expect(page.getByRole("heading", { level: 1, name: /la pâtisserie, ça se fait entre amis/i })).toBeVisible()
 })
 
 // Locale redirect depends on Accept-Language; pin it so the result never

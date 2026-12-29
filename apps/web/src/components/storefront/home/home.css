@@ -1,0 +1,249 @@
+/*
+ * Public home: the opening (film + photo) and the class list.
+ * Values come from the approved prototype (storefront-film). Colours and the font come from the
+ * shared tokens (tokens.css); nothing here hard-codes a palette except the picture overlays.
+ */
+
+.home-hero {
+  --edge: clamp(20px, 5.556vw, 160px);   /* the opening follows the screen, not the page column */
+}
+@media (min-width: 720px) {
+  .home-hero { --edge: clamp(40px, 5.556vw, 160px); }
+}
+
+/* ───────── Opening ─────────
+   The picture is the whole first screen. Within the 16:9 frame the plate runs from 42.1% to 80.7% across
+   (centre 61.4%), the cake from 23.5% (cherry stems) to 87.6% (plate) down. */
+.home-hero {
+  position: relative; isolation: isolate; overflow: hidden;
+  display: flex; flex-direction: column;
+  min-height: max(520px, 100vh); min-height: max(520px, 100svh);
+  background: var(--brand-plum); color: #fff;
+}
+.home-hero :focus-visible { outline-color: #fff; }
+.home-copy { position: relative; z-index: 1; padding: calc(var(--header-height) + 20px) var(--edge) 0; }
+.home-hero h1 {
+  font-family: var(--font-display);
+  font-size: calc(min(9.8vw, 4.5rem, max(2rem, 10svh)) * var(--scale, 1));
+  font-weight: 500; line-height: 1.08; letter-spacing: -.022em;
+  white-space: pre-line;   /* a line break typed in the CMS is kept */
+  text-wrap: balance; overflow-wrap: break-word;
+}
+.home-hero p { max-width: 25em; margin: 14px 0 0; font-size: 1.0625rem; line-height: 1.5; color: #f0e8f3; text-wrap: balance; }
+.home-cta {
+  display: inline-flex; align-items: center; min-height: 48px; margin-top: 22px; padding: 0 22px;
+  border-radius: 8px; background: #fff; color: var(--color-fg);
+  font-weight: 500; text-decoration: none; transition: background-color 140ms;
+}
+.home-cta:hover { background: #f0e6f4; }
+.home-cta:active { background: #e2d2e9; }
+
+/* A longer headline gets smaller type instead of more height over the cake */
+.home-hero[data-length="long"] { --scale: .78; }
+.home-hero[data-length="longer"] { --scale: .62; }
+
+/* Shade between the picture and the words */
+.home-hero::before {
+  content: ""; position: absolute; inset: 0; z-index: 1; pointer-events: none;
+  background: linear-gradient(rgba(30, 14, 40, .5), rgba(30, 14, 40, 0) 36%);
+}
+
+/* Upright screens: words above, whole cake below. A plain "cover" would cut the plate on both sides,
+   so the frame is sized to the cake and the photo's own top edge is drawn out behind the words. */
+.home-stage {
+  /* plate at 92% of the screen width, or less if the cherries would touch the button */
+  --w: max(100cqw, min(238cqw, 248cqh - 60px));
+  --left: max(50cqw - .614 * var(--w), 100cqw - var(--w));
+  position: relative; container-type: size;
+  flex: 1 0 max(200px, 40.4vw + 24px);   /* never too low for the whole cake, cherries included */
+}
+/* Same width and place as the frame, so the colours meet. The blur removes the photo's grain,
+   which would otherwise be stretched into vertical streaks; 80px on each side keep its soft edge out of view. */
+.home-backdrop {
+  position: absolute; left: calc(var(--left) - 80px); bottom: -80px;
+  width: calc(var(--w) + 160px); height: calc(100% + 800px); overflow: hidden;
+  background: linear-gradient(90deg, #20112a 50%, #301939 50%);
+  filter: blur(28px);
+}
+.home-backdrop img {
+  position: absolute; left: 80px; top: 0; width: var(--w); height: 1000%; max-width: none; object-fit: fill;
+}
+.home-frame {
+  position: absolute; inset: 0; overflow: hidden;
+  /* nothing in the film can pass behind the words or the button */
+  -webkit-mask-image: linear-gradient(transparent, #000 32px); mask-image: linear-gradient(transparent, #000 32px);
+}
+.home-media {
+  position: absolute; width: var(--w); aspect-ratio: 16 / 9; left: var(--left);
+  bottom: clamp(-.028 * var(--w), -.028 * var(--w) + (248cqh - 60px - var(--w)) * .3, -1px);
+  -webkit-mask-image: linear-gradient(transparent, #000 10%); mask-image: linear-gradient(transparent, #000 10%);
+}
+.home-media > * { position: absolute; inset: 0; width: 100%; height: 100%; max-width: none; object-fit: cover; }
+/* No glimpse of the finished cake before the film. The film element shows its first frame at once,
+   so this is covered from the first paint; any trouble sets data-film="rest" and the photo shows. */
+.home-hero:not([data-film="rest"]) .home-photo { opacity: 0; }
+.home-film { transition: opacity 400ms; }
+.home-hero[data-film="rest"] .home-film { opacity: 0; pointer-events: none; }
+.home-film[hidden] { display: none; }
+
+@media (max-height: 640px) {
+  .home-copy { padding-top: calc(var(--header-height) + 8px); }
+  .home-hero p { margin-top: 10px; font-size: 1rem; line-height: 1.45; }
+  .home-cta { margin-top: 16px; }
+}
+
+/* Wide screens: the photo covers everything, words in its dark left side */
+@media (min-aspect-ratio: 5/4) and (min-width: 560px) {
+  .home-hero {
+    --photo: max(100vw, 179svh);   /* width of the covering photo */
+    --h1: clamp(2rem, min(5.4vw, 9.6svh), 7.5rem);
+    /* the words stop at 38% of the photo; the plate starts at 42% */
+    --col: min(27.9rem, .38 * var(--photo) + min(0px, 97.5vw - .8065 * var(--photo)) - var(--edge));
+    --clear: calc(var(--edge) + max(var(--col), 5.5 * var(--h1)));   /* right end of the words */
+    justify-content: center; min-height: max(320px, 100vh); min-height: max(320px, 100svh);
+  }
+  .home-hero::before {
+    background:
+      linear-gradient(rgba(30, 14, 40, .36), rgba(30, 14, 40, 0) 130px),
+      linear-gradient(90deg, rgba(34, 17, 46, .34), rgba(34, 17, 46, .28) 28%, rgba(34, 17, 46, 0) 44%);
+  }
+  .home-backdrop { display: none; }
+  .home-copy { padding-block: calc(var(--header-height) + 8px) 16px; }
+  .home-hero h1 { max-width: 6em; font-size: calc(var(--h1) * var(--scale, 1)); line-height: 1.04; }
+  .home-hero[data-length] h1 { max-width: min(var(--col), 100%); }
+  .home-hero p { max-width: var(--col); }
+
+  .home-stage {
+    --w: max(100cqw, 179cqh);
+    --left: min(0px, 97.5cqw - .8065 * var(--w));   /* the plate never leaves on the right */
+    --cap: calc(var(--header-height) + 8px);        /* on low windows the cherries stay under the menu, the plate gives way */
+    --top: min(0px, max((100cqh - .5625 * var(--w)) * .62, var(--cap) - .1322 * var(--w)));
+    position: absolute; inset: 0;
+  }
+  .home-frame { -webkit-mask-image: none; mask-image: none; }
+  .home-media { top: var(--top); bottom: auto; -webkit-mask-image: none; mask-image: none; }
+
+  /* While toppings fly, the film is let through only beside the words and below the menu.
+     There it opens onto the same empty background in the finished photo, whose cake stays hidden until the end. */
+  .home-film {
+    --beside: linear-gradient(90deg, transparent calc(var(--clear) - var(--left)), #000 calc(var(--clear) - var(--left) + .05 * var(--w)));
+    --below: linear-gradient(transparent calc(var(--header-height) - var(--top) - 24px), #000 calc(var(--header-height) - var(--top) + 8px));
+    -webkit-mask-image: var(--beside), var(--below); mask-image: var(--beside), var(--below);
+    -webkit-mask-composite: source-in; mask-composite: intersect;
+  }
+  .home-hero[data-film="playing"][data-lit] .home-photo {
+    --rest: linear-gradient(#000 23.5%, transparent 23.5%);
+    opacity: 1;
+    -webkit-mask-image: linear-gradient(90deg, #000 43%, transparent 43%), var(--rest);
+    mask-image: linear-gradient(90deg, #000 43%, transparent 43%), var(--rest);
+  }
+}
+@media (min-aspect-ratio: 5/4) and (min-width: 560px) and (min-height: 641px) {
+  .home-hero p { margin-top: 20px; font-size: 1.125rem; }
+  .home-cta { margin-top: 28px; }
+}
+/* Phones held sideways: everything fits in the first screen, and the menu shrinks to stay off the cherries */
+@media (min-aspect-ratio: 5/4) and (min-width: 560px) and (max-height: 480px) {
+  .home-hero { --h1: clamp(1.75rem, min(5.4vw, 9.6svh), 7.5rem); }
+  .home-copy { padding-block: calc(var(--header-height) + 4px) 12px; }
+  .home-hero p { margin-top: 8px; font-size: .9375rem; line-height: 1.4; }
+  .home-cta { min-height: 44px; margin-top: 12px; }
+  .home-stage { --cap: 24px; }
+  .home-film { --below: radial-gradient(30% 40% at 100% 0, transparent 60%, #000); }
+  .home-hero[data-film="playing"][data-lit] .home-photo { --rest: radial-gradient(30% 40% at 100% 0, #000 99%, transparent); }
+}
+
+/* Reduced motion: the photo, directly */
+@media (prefers-reduced-motion: reduce) {
+  .home-film { display: none; }
+  .home-hero:not([data-film="rest"]) .home-photo { opacity: 1; }
+}
+
+/* ───────── Classes ───────── */
+.home-classes {
+  --gutter: 20px; --out: 20px; --gap: 24px;
+  padding: 48px max(var(--gutter), (100% - 1280px) / 2) 0;
+}
+.home-online { margin-top: 0; }
+.home-head { display: grid; gap: 10px; }
+.home-head h2 { font-size: 1.75rem; font-weight: 400; line-height: 1.15; letter-spacing: -.015em; }
+
+.home-list { margin: 20px 0 0; padding: 0; list-style: none; }
+.home-course { position: relative; margin-inline: calc(var(--out) * -1); transition: background-color 160ms; }
+.home-course::before {
+  content: ""; position: absolute; top: 0; left: var(--out); right: var(--out); height: 1px; background: var(--color-border);
+  transition: opacity 160ms;
+}
+.home-course:first-child::before, .home-course:hover::before, .home-course:hover + .home-course::before { opacity: 0; }
+.home-course.same-day::before { left: calc(var(--out) + 68px); }
+.home-course.online { margin-top: 24px; }
+
+.home-row {
+  display: grid; grid-template-columns: 58px auto minmax(0, 1fr) auto 16px; column-gap: 10px; row-gap: 1px; align-items: baseline;
+  width: 100%; min-height: 76px; padding: 15px var(--out); align-content: center;
+  border-radius: 8px; color: inherit; text-decoration: none;
+}
+.home-row:focus-visible { outline-offset: -3px; }
+.home-date { grid-column: 1; grid-row: 1 / 3; align-self: center; display: flex; align-items: center; gap: 7px; }
+.home-date b { min-width: 17px; font-size: 1.75rem; font-weight: 400; line-height: 1; letter-spacing: -.02em; }
+.home-date small { font-size: .8125rem; line-height: 1.2; color: var(--color-fg-muted); }
+.online .home-date { font-size: .9375rem; line-height: 1.25; color: var(--color-fg-muted); }
+.home-name { grid-column: 2 / 4; grid-row: 1; font-size: 1.0625rem; font-weight: 500; line-height: 1.3; overflow-wrap: anywhere; }
+.home-time { grid-column: 2; grid-row: 2; }
+.home-left { grid-column: 3 / 5; grid-row: 2; text-align: right; }
+.home-time, .home-left { font-size: .9375rem; line-height: 1.4; color: var(--color-fg-muted); white-space: nowrap; }
+.home-left.few { color: var(--color-fg); }
+.home-price { grid-column: 4; grid-row: 1; text-align: right; font-variant-numeric: lining-nums tabular-nums; white-space: nowrap; }
+.full .home-name, .full .home-date b { color: var(--color-fg-muted); }
+.full .home-name { font-weight: 400; }
+.online .home-price { grid-row: 1; }
+.home-chev { grid-column: 5; grid-row: 1 / 3; align-self: center; width: 16px; height: 16px; color: var(--color-fg-subtle); transition: color 140ms; }
+@media (hover: hover) {
+  .home-course:hover { background: var(--color-surface-muted); }
+  .home-course:hover .home-chev { color: var(--color-primary); }
+}
+.home-course:active { background: var(--color-surface); }
+
+.home-empty { margin: 20px 0 0; color: var(--color-fg-muted); }
+.home-more {
+  display: inline-flex; align-items: center; min-height: 44px; margin-top: 12px;
+  color: var(--color-primary); text-decoration: underline; text-decoration-color: #b79cc5; text-underline-offset: 4px;
+  transition: text-decoration-color 140ms, color 140ms;
+}
+.home-more:hover { text-decoration-color: currentColor; }
+.home-more:active { color: var(--color-primary-dark); }
+
+@media (min-width: 720px) {
+  .home-classes { --gutter: max(clamp(40px, 5.556vw, 80px), (100% - 1280px) / 2); padding-top: 80px; padding-inline: var(--gutter); }
+  .home-head h2 { font-size: 2.25rem; }
+  .home-list { margin-top: 26px; }
+  .home-course { border-radius: 8px; }
+  .home-course.same-day::before { left: calc(var(--out) + 104px); }
+  .home-course.online { margin-top: 32px; }
+  .home-row { grid-template-columns: 88px minmax(0, 1fr) 124px 52px 16px; column-gap: 16px; min-height: 80px; }
+  .home-date { gap: 9px; }
+  .home-date b { min-width: 19px; font-size: 1.875rem; }
+  .home-name { grid-column: 2; font-size: 1.1875rem; letter-spacing: -.005em; }
+  .home-left { grid-column: 3; grid-row: 1 / 3; align-self: center; text-align: left; }
+  .full .home-left { grid-column: 3 / 5; }
+  .home-price { grid-column: 4; grid-row: 1 / 3; align-self: center; }
+}
+/* The list keeps the 7 | 5 split of the approved layout, ready for the booking sheet beside it */
+@media (min-width: 1080px) {
+  .home-list, .home-more { width: calc((100% - 11 * var(--gap)) / 12 * 7 + 6 * var(--gap)); }
+  .home-more { width: auto; }
+  .home-course { margin-right: calc(var(--gap) * -1); }
+  .home-row { min-height: 72px; padding-right: var(--gap); }
+}
+/* Room for one line per class: date, name, time, places, price on a shared baseline */
+@media (min-width: 1280px) {
+  .home-row { grid-template-columns: 88px minmax(0, 1fr) 72px 124px 52px 16px; row-gap: 0; }
+  .home-date, .home-name, .home-time, .home-left, .home-price, .home-chev { grid-row: 1; }
+  .home-date { margin-block: -8px; }
+  .home-time { grid-column: 3; }
+  .home-left { grid-column: 4; align-self: baseline; }
+  .full .home-left { grid-column: 4 / 6; }
+  .home-price { grid-column: 5; align-self: baseline; }
+  .home-chev { grid-column: 6; }
+}
+.home-rest { margin-top: 48px; }

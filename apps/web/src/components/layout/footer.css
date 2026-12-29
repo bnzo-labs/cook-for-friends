@@ -1,0 +1,33 @@
+/* Footer: "Have a question?", the address, the links and the language. Values from the approved prototype. */
+.site-footer {
+  --gap: 24px;
+  display: grid; gap: 20px;
+  padding: 40px max(20px, calc((100% - 1280px) / 2)) 24px;
+  border-top: 1px solid var(--color-border);
+  margin-top: 48px;
+}
+.site-footer-head h2 { font-size: 1.75rem; font-weight: 400; line-height: 1.15; letter-spacing: -.015em; }
+.site-footer-head p { max-width: 27em; margin-top: 10px; font-size: .9375rem; color: var(--color-fg-muted); text-wrap: balance; }
+.site-footer-mail {
+  display: inline-flex; align-items: center; min-height: 44px;
+  font-size: min(1.75rem, 7.2vw); line-height: 1.15; letter-spacing: -.015em;
+  text-decoration-line: underline; text-decoration-thickness: 1px; text-decoration-color: var(--color-fg-subtle); text-underline-offset: 6px;
+  overflow-wrap: anywhere; transition: color 140ms;
+}
+.site-footer-mail:hover { color: var(--color-primary); text-decoration-color: currentColor; }
+.site-footer-nav { display: flex; flex-wrap: wrap; align-items: center; column-gap: 24px; margin-top: 8px; font-size: .9375rem; color: var(--color-fg-muted); }
+.site-footer-links { display: flex; flex-wrap: wrap; column-gap: 24px; }
+.site-footer-links a { display: inline-flex; align-items: center; min-height: 44px; text-decoration: none; }
+.site-footer-links a:hover { color: var(--color-primary); }
+
+@media (min-width: 720px) {
+  .site-footer {
+    grid-template-columns: repeat(12, minmax(0, 1fr)); column-gap: var(--gap); row-gap: 0;
+    padding: 56px max(clamp(40px, 5.556vw, 80px), calc((100% - 1280px) / 2)) 24px;
+    margin-top: 80px;
+  }
+  .site-footer-head { grid-column: span 7; }
+  .site-footer-address { grid-column: span 5; }
+  .site-footer-mail { font-size: clamp(1.5rem, 3.33vw, 2.25rem); }
+  .site-footer-nav { grid-column: 1 / -1; margin-top: 40px; }
+}

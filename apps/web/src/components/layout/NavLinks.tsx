@@ -7,19 +7,59 @@ import { navItems } from "./nav-items"
 
 interface NavLinksProps {
   shop: boolean
+  /** An online course is published: the Online link shows. */
+  online: boolean
   orientation?: "horizontal" | "vertical"
   /** Called after a link is activated (used to close the mobile sheet). */
   onNavigate?: () => void
   className?: string
 }
 
-export function NavLinks({ shop, orientation = "horizontal", onNavigate, className }: NavLinksProps) {
+/** Colours come from the surrounding bar (`currentColor`), so the same links read on the picture and on the light bar. */
+export function NavLinks({ shop, online, orientation = "horizontal", onNavigate, className }: NavLinksProps) {
   const t = useTranslations("layout.nav")
   const pathname = usePathname()
+  const vertical = orientation === "vertical"
+  const linkClass = (active: boolean) =>
+    cn(
+      "nav-link inline-flex min-h-11 items-center rounded-sm px-3 text-[0.9375rem] underline-offset-[6px] decoration-1",
+      active ? "underline" : "hover:underline",
+      vertical && "w-full px-0 text-2xl",
+    )
 
   return (
-    <ul className={cn("flex", orientation === "horizontal" ? "items-center gap-8" : "flex-col gap-1", className)}>
-      {navItems(shop).map((item) => {
+    <ul className={cn("flex", vertical ? "flex-col gap-1" : "items-center", className)}>
+      {navItems(shop, online).map((item) => {
+        if (item.kind === "anchor") {
+          return (
+            <li key={item.labelKey}>
+              <a
+                href={`#${item.id}`}
+                className={linkClass(false)}
+                onClick={() => {
+                  onNavigate?.()
+                  // The sheet locks scrolling while it closes; scroll once it has.
+                  setTimeout(() => document.getElementById(item.id)?.scrollIntoView(), 50)
+                }}
+              >
+                {t(item.labelKey)}
+              </a>
+            </li>
+          )
+        }
+        if (item.kind === "online") {
+          return (
+            <li key={item.labelKey}>
+              <Link
+                href={{ pathname: "/courses", query: { format: "online" } }}
+                onClick={onNavigate}
+                className={linkClass(false)}
+              >
+                {t(item.labelKey)}
+              </Link>
+            </li>
+          )
+        }
         const active = pathname === item.href || pathname.startsWith(`${item.href}/`)
         return (
           <li key={item.href}>
@@ -27,22 +67,9 @@ export function NavLinks({ shop, orientation = "horizontal", onNavigate, classNa
               href={item.href}
               aria-current={active ? "page" : undefined}
               onClick={onNavigate}
-              className={cn(
-                "group relative inline-block rounded-sm text-base font-medium transition-colors duration-(--duration-fast)",
-                active ? "text-fg" : "text-fg-muted hover:text-fg",
-                orientation === "vertical" && "w-full py-3 font-display text-2xl font-medium",
-              )}
+              className={linkClass(active)}
             >
               {t(item.labelKey)}
-              {orientation === "horizontal" ? (
-                <span
-                  aria-hidden="true"
-                  className={cn(
-                    "absolute inset-x-0 -bottom-1 h-px origin-left bg-primary transition-transform duration-(--duration-normal) ease-out",
-                    active ? "scale-x-100" : "scale-x-0 group-hover:scale-x-100",
-                  )}
-                />
-              ) : null}
             </Link>
           </li>
         )

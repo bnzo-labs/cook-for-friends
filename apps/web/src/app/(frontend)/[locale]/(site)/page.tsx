@@ -1,14 +1,15 @@
 import { getTranslations } from "next-intl/server"
 import { getPayload } from "@/lib/payload"
 import { assertLocale } from "@/i18n/locale"
-import { BlockRenderer } from "@/components/storefront/blocks/BlockRenderer"
+import { HomeView } from "@/components/storefront/home/HomeView"
 import { FallbackHomePage } from "@/components/storefront/FallbackHomePage"
 import { buildPageMetadata, staticPaths } from "@/components/storefront/seo/metadata"
 import { pickHomePage } from "@/lib/storefront/pick-home-page"
 import type { Metadata } from "next"
 import type { Page } from "@/payload-types"
 
-export const revalidate = 300
+// Seat counts must be live: the home page is rendered on every request, never cached.
+export const dynamic = "force-dynamic"
 
 /** Map locale to its home page slug (see seed: accueil / home). */
 const HOME_SLUG: Record<string, string> = { fr: "accueil", en: "home" }
@@ -82,7 +83,5 @@ export default async function HomePage({
     return <FallbackHomePage locale={locale} />
   }
 
-  const blocks = page.layout ?? []
-
-  return <BlockRenderer blocks={blocks} />
+  return <HomeView locale={locale} blocks={page.layout ?? []} />
 }

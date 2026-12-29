@@ -130,8 +130,15 @@
     "mobile_nav_label": "Navigation mobile",
     "nav": {
       "courses": "Cours",
+      "online": "En ligne",
       "products": "Produits",
-      "account": "Mon compte"
+      "contact": "Contact",
+      "account": "Mon compte",
+      "book": "Réserver"
+    },
+    "not_found": {
+      "title": "Cette page n’existe pas ou a changé d’adresse.",
+      "link": "Voir les cours"
     },
     "open_menu": "Ouvrir le menu",
     "menu_title": "Menu",
@@ -151,7 +158,10 @@
       "place": "Montréal, Québec",
       "cake_quote": "Gâteaux sur mesure",
       "desserts": "Desserts",
-      "rights": "© {year} Cook for Friends. Tous droits réservés."
+      "rights": "© {year} Cook for Friends. Tous droits réservés.",
+      "question": "Une question?",
+      "question_text": "Écrivez-nous au sujet d’un cours.",
+      "email": "info@cookforfriends.ca"
     }
   },
   "ui": {
@@ -330,6 +340,19 @@
   },
   "storefront": {
     "home": {
+      "hero_heading": "La pâtisserie, ça se fait entre amis.",
+      "hero_text": "Des cours en petit groupe dans notre studio de Montréal. Choisissez une date et venez entre amis ou en famille.",
+      "hero_cta": "Choisir un cours",
+      "hero_alt": "Gâteau de fête nappé de glaçage rose d’un côté et de chocolat de l’autre, garni de cerises et de biscuits",
+      "classes_title": "Prochains cours",
+      "classes_empty": "Aucun cours n’est prévu pour le moment.",
+      "places_one": "{count} place",
+      "places_other": "{count} places",
+      "places_few_one": "Il reste {count} place",
+      "places_few_other": "Il reste {count} places",
+      "full": "Complet, liste d’attente",
+      "online": "En ligne",
+      "see_all": "Voir tous les cours",
       "discover_courses": "Découvrir nos cours",
       "see_all_courses": "Tous les cours",
       "see_all_products": "Tous les produits"
