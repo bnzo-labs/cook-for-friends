@@ -1,9 +1,11 @@
 import { Link } from "@/i18n/navigation"
 import type { CourseFormat } from "@/modules/_shared"
+import "./classes/classes.css"
 
 export interface CourseFormatFilterProps {
   current: CourseFormat | undefined
   labels: {
+    aria: string
     all: string
     in_person: string
     online: string
@@ -13,9 +15,9 @@ export interface CourseFormatFilterProps {
 type Option = { value: CourseFormat | undefined; label: string }
 
 /**
- * Course format filter.
- * Server-rendered links that update the `format` search param.
- * No client component needed — selection state driven by current prop.
+ * Course format filter: "all / in person / online".
+ * Server-rendered links that set the `format` search param. The page shows it only when both
+ * kinds are published, so with one kind there is nothing to filter.
  */
 export function CourseFormatFilter({ current, labels }: CourseFormatFilterProps) {
   const options: Option[] = [
@@ -25,7 +27,7 @@ export function CourseFormatFilter({ current, labels }: CourseFormatFilterProps)
   ]
 
   return (
-    <nav aria-label="Filter by format" className="flex flex-wrap gap-2">
+    <nav aria-label={labels.aria} className="cls-filter">
       {options.map((opt) => {
         const isActive = opt.value === current
         const href =
@@ -34,19 +36,7 @@ export function CourseFormatFilter({ current, labels }: CourseFormatFilterProps)
             : ({ pathname: "/courses" as const, query: { format: opt.value } } as never)
 
         return (
-          <Link
-            key={opt.value ?? "all"}
-            href={href}
-            aria-current={isActive ? "page" : undefined}
-            className={[
-              "rounded-control border px-4 py-1.5 text-sm font-medium",
-              "transition-colors duration-[var(--duration-fast)] ease-out",
-              "focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-focus",
-              isActive
-                ? "border-primary bg-primary text-primary-fg"
-                : "border-border bg-surface text-fg-muted hover:border-fg/30 hover:text-fg",
-            ].join(" ")}
-          >
+          <Link key={opt.value ?? "all"} href={href} aria-current={isActive ? "page" : undefined} className="cls-filter-link">
             {opt.label}
           </Link>
         )

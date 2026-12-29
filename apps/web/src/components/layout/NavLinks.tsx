@@ -1,5 +1,7 @@
 "use client"
 
+import { Suspense } from "react"
+import { useSearchParams } from "next/navigation"
 import { useTranslations } from "next-intl"
 import { Link, usePathname } from "@/i18n/navigation"
 import { cn } from "@/lib/utils"
@@ -15,11 +17,37 @@ interface NavLinksProps {
   className?: string
 }
 
-/** Colours come from the surrounding bar (`currentColor`), so the same links read on the picture and on the light bar. */
-export function NavLinks({ shop, online, orientation = "horizontal", onNavigate, className }: NavLinksProps) {
+/**
+ * Colours come from the surrounding bar (`currentColor`), so the same links read on the picture and on the light bar.
+ * The address's `?format=online` decides which of Classes and Online is the current page, which only the browser
+ * knows: until it does, the links show as on `/courses` with no filter.
+ */
+export function NavLinks(props: NavLinksProps) {
+  return (
+    <Suspense fallback={<NavLinksList {...props} onlineCurrent={false} />}>
+      <NavLinksWithQuery {...props} />
+    </Suspense>
+  )
+}
+
+function NavLinksWithQuery(props: NavLinksProps) {
+  const params = useSearchParams()
+  return <NavLinksList {...props} onlineCurrent={params.get("format") === "online"} />
+}
+
+function NavLinksList({
+  shop,
+  online,
+  onlineCurrent,
+  orientation = "horizontal",
+  onNavigate,
+  className,
+}: NavLinksProps & { onlineCurrent: boolean }) {
   const t = useTranslations("layout.nav")
   const pathname = usePathname()
   const vertical = orientation === "vertical"
+  // On /courses?format=online the Online link is the current page, not Classes.
+  const onlineActive = online && onlineCurrent && pathname === "/courses"
   const linkClass = (active: boolean) =>
     cn(
       "nav-link inline-flex min-h-11 items-center rounded-sm px-3 text-[0.9375rem] underline-offset-[6px] decoration-1",
@@ -52,15 +80,17 @@ export function NavLinks({ shop, online, orientation = "horizontal", onNavigate,
             <li key={item.labelKey}>
               <Link
                 href={{ pathname: "/courses", query: { format: "online" } }}
+                aria-current={onlineActive ? "page" : undefined}
                 onClick={onNavigate}
-                className={linkClass(false)}
+                className={linkClass(onlineActive)}
               >
                 {t(item.labelKey)}
               </Link>
             </li>
           )
         }
-        const active = pathname === item.href || pathname.startsWith(`${item.href}/`)
+        const active =
+          (pathname === item.href || pathname.startsWith(`${item.href}/`)) && !(item.href === "/courses" && onlineActive)
         return (
           <li key={item.href}>
             <Link

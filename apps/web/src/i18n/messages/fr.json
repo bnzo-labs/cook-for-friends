@@ -361,6 +361,7 @@
       "heading": "Cours",
       "meta_title": "Cours — Cook for Friends",
       "meta_description": "Cours de pâtisserie en personne à Montréal ou en ligne.",
+      "filter_label": "Filtrer par format",
       "filter_all": "Tous",
       "filter_in_person": "En personne",
       "filter_online": "En ligne",
@@ -372,7 +373,10 @@
       "available_in_french": "Disponible en français",
       "in_person": "En personne",
       "online": "En ligne",
-      "empty": "Aucun cours disponible pour le moment.",
+      "empty": "Aucun cours pour le moment. Écrivez-nous à {email}.",
+      "next_open": "Prochain cours : {date}",
+      "all_full": "Complet, liste d’attente",
+      "no_dates": "Aucune date prévue pour le moment.",
       "taxes": "taxes en sus",
       "up_to_seats": "Jusqu'à {n} places par réservation"
     },
@@ -384,6 +388,7 @@
       "online": "En ligne",
       "upcoming_sessions": "Séances à venir",
       "no_sessions": "Aucune séance à venir.",
+      "place": "Lieu",
       "lessons": "Contenu du cours",
       "materials": "Matériel inclus",
       "not_found": "Cours introuvable."
@@ -609,7 +614,18 @@
       "hint_one": "Vous + 1 invité",
       "hint_other": "Vous + {guests} invités",
       "seats_left_message_one": "Dernière place disponible.",
-      "seats_left_message_other": "Plus que {count} places disponibles."
+      "seats_left_message_other": "Plus que {count} places disponibles.",
+      "seat_label": "{count, plural, one {# place} other {# places}}, {total}",
+      "book_places": "{count, plural, one {Réserver # place} other {Réserver # places}}",
+      "per_place": "{price} par place"
+    },
+    "sheet": {
+      "map": "Plan",
+      "new_tab": "(s’ouvre dans un nouvel onglet)",
+      "close": "Fermer la réservation",
+      "just_full": "Ce cours vient de se remplir.",
+      "full_note": "Ce cours est complet. Vous pouvez vous inscrire à la liste d’attente.",
+      "loading": "Chargement…"
     },
     "waitlist": {
       "cta": "Liste d'attente",

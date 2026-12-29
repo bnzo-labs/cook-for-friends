@@ -1,8 +1,10 @@
 /* Footer: "Have a question?", the address, the links and the language. Values from the approved prototype. */
 .site-footer {
   --gap: 24px;
+  /* Left and right edge of the content: the page column's, the same the header uses on every page but the home */
+  --fx: max(1rem, calc((100% - var(--container-max)) / 2 + 1rem));
   display: grid; gap: 20px;
-  padding: 40px max(20px, calc((100% - 1280px) / 2)) 24px;
+  padding: 40px var(--fx) 24px;
   border-top: 1px solid var(--color-border);
   margin-top: 48px;
 }
@@ -20,10 +22,16 @@
 .site-footer-links a { display: inline-flex; align-items: center; min-height: 44px; text-decoration: none; }
 .site-footer-links a:hover { color: var(--color-primary); }
 
+@media (min-width: 40rem) { .site-footer { --fx: max(1.5rem, calc((100% - var(--container-max)) / 2 + 1.5rem)); } }
+@media (min-width: 64rem) { .site-footer { --fx: max(2rem, calc((100% - var(--container-max)) / 2 + 2rem)); } }
+/* The home page's opening and class list follow the wider approved column, and so does its footer */
+body:has([data-home-hero]) .site-footer { --fx: max(20px, calc((100% - 1280px) / 2)); }
+
 @media (min-width: 720px) {
+  body:has([data-home-hero]) .site-footer { --fx: max(clamp(40px, 5.556vw, 80px), calc((100% - 1280px) / 2)); }
   .site-footer {
     grid-template-columns: repeat(12, minmax(0, 1fr)); column-gap: var(--gap); row-gap: 0;
-    padding: 56px max(clamp(40px, 5.556vw, 80px), calc((100% - 1280px) / 2)) 24px;
+    padding: 56px var(--fx) 24px;
     margin-top: 80px;
   }
   .site-footer-head { grid-column: span 7; }

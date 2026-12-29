@@ -34,6 +34,9 @@ function readIssues(raw: unknown): Issue[] {
   )
 }
 
+/** How long the checkout answer is awaited. */
+export const CHECKOUT_TIMEOUT_MS = 30_000
+
 /** POST /api/checkout and normalise the CONTRACT §2 envelope. */
 export async function submitCheckout(body: CheckoutBody): Promise<CheckoutOutcome> {
   let res: Response
@@ -42,6 +45,8 @@ export async function submitCheckout(body: CheckoutBody): Promise<CheckoutOutcom
       method: "POST",
       headers: { "content-type": "application/json" },
       body: JSON.stringify(body),
+      // An answer that never comes becomes an error the buyer can retry, not a form stuck on "redirecting".
+      signal: AbortSignal.timeout(CHECKOUT_TIMEOUT_MS),
     })
   } catch {
     return { kind: "error", key: "UPSTREAM" }
