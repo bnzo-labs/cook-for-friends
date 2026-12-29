@@ -14,8 +14,8 @@
     "test": "vitest run",
     "test:watch": "vitest",
     "test:e2e": "playwright test",
-    "payload": "payload",
-    "seed": "payload run src/seed/index.ts"
+    "payload": "node --import ./scripts/must-finish.mjs node_modules/payload/bin.js",
+    "seed": "pnpm payload run src/seed/index.ts"
   },
   "dependencies": {
     "@aws-sdk/client-s3": "3.1149.0",
