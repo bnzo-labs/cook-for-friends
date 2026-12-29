@@ -196,12 +196,11 @@ test.describe("W4-20 admin polish screenshots", () => {
     const { context, page } = await loginInContext(browser, MOBILE, "es-ES")
     try {
       await page.waitForTimeout(1000)
-      // The nav toggle is the first button in .app-header regardless of its
-      // exact class name (.hamburger / .nav-toggler / etc.)
-      const toggle = page.locator(".app-header").getByRole("button").first()
-      await toggle.waitFor({ state: "visible", timeout: 5000 })
-      await toggle.click()
-      await page.waitForTimeout(600) // wait for slide-in animation
+      // W6-02: no hamburger. The phone's bottom bar has a "More" tab that opens the full menu.
+      const more = page.locator("nav.cff-tabs").getByRole("link", { name: /^(Más|More)$/ })
+      await more.waitFor({ state: "visible", timeout: 5000 })
+      await more.click()
+      await page.waitForURL(/\/admin\/more/)
       await page.screenshot({ path: "e2e/__screenshots__/w4-20-nav-open-390.png", fullPage: false })
     } finally {
       await context.close()

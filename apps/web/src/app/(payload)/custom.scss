@@ -11,45 +11,32 @@
  */
 
 /* ── Fonts — self-hosted (CSP: font-src 'self') ─────────────────────── */
+/* W6-02: Source Sans 3, the admin's only text face. The variable file is served from
+   public/admin/fonts/ (no request to another domain). Until it is added the browser
+   falls back to the system font. */
 @font-face {
-  font-family: "Fredoka";
-  src: url("../../styles/fonts-files/fredoka-latin-ext-var.woff2") format("woff2");
-  font-weight: 300 700;
-  font-style: normal;
-  font-display: swap;
-  unicode-range: U+0100-02BA, U+02BD-02C5, U+02C7-02CC, U+02CE-02D7, U+02DD-02FF,
-    U+0304, U+0308, U+0329, U+1D00-1DBF, U+1E00-1E9F, U+1EF2-1EFF, U+2020,
-    U+20A0-20AB, U+20AD-20C0, U+2113, U+2C60-2C7F, U+A720-A7FF;
-}
-@font-face {
-  font-family: "Fredoka";
-  src: url("../../styles/fonts-files/fredoka-latin-var.woff2") format("woff2");
-  font-weight: 300 700;
-  font-style: normal;
-  font-display: swap;
-  unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA,
-    U+02DC, U+0300-0301, U+0303-0304, U+0308-0309, U+0323, U+0329, U+2000-206F,
-    U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD;
-}
-@font-face {
-  font-family: "Nunito";
-  src: url("../../styles/fonts-files/nunito-latin-ext-var.woff2") format("woff2");
+  font-family: "Source Sans 3";
+  src: local("Source Sans 3"), url("/admin/fonts/source-sans-3-latin-var.woff2") format("woff2");
   font-weight: 200 900;
   font-style: normal;
   font-display: swap;
-  unicode-range: U+0100-02BA, U+02BD-02C5, U+02C7-02CC, U+02CE-02D7, U+02DD-02FF,
-    U+0304, U+0308, U+0329, U+1D00-1DBF, U+1E00-1E9F, U+1EF2-1EFF, U+2020,
-    U+20A0-20AB, U+20AD-20C0, U+2113, U+2C60-2C7F, U+A720-A7FF;
 }
+
+/* Older admin rules below still name "Nunito" and "Fredoka". Both names now load the same
+   Source Sans 3 file, so every admin screen uses one face and no brand font is downloaded. */
 @font-face {
-  font-family: "Nunito";
-  src: url("../../styles/fonts-files/nunito-latin-var.woff2") format("woff2");
+  font-family: "Fredoka";
+  src: local("Source Sans 3"), url("/admin/fonts/source-sans-3-latin-var.woff2") format("woff2");
   font-weight: 200 900;
   font-style: normal;
   font-display: swap;
-  unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA,
-    U+02DC, U+0300-0301, U+0303-0304, U+0308-0309, U+0323, U+0329, U+2000-206F,
-    U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD;
+}
+@font-face {
+  font-family: "Nunito";
+  src: local("Source Sans 3"), url("/admin/fonts/source-sans-3-latin-var.woff2") format("woff2");
+  font-weight: 200 900;
+  font-style: normal;
+  font-display: swap;
 }
 
 /* ═══════════════════════════════════════════════════════════════════════
@@ -59,20 +46,21 @@
    ═══════════════════════════════════════════════════════════════════════ */
 :root {
   /* ── CFF brand palette ─────────────────────────────────────────── */
-  --cff-purple:        #9d24b2;
-  --cff-purple-light:  #f2d6f8;
-  --cff-purple-dark:   #7a1b8e;
+  /* W6-02: the approved admin palette. Purple marks the main action and where you are. */
+  --cff-purple:        #73408d;
+  --cff-purple-light:  #f4edf8;
+  --cff-purple-dark:   #5b3071;
   --cff-amber:         #f8aa40;
   --cff-amber-light:   #fef0d0;
   --cff-blue:          #4dc1ea;
-  --cff-cream:         #faf8fc;
+  --cff-cream:         #ffffff;
   --cff-surface:       #ffffff;
-  --cff-surface-2:     #f8f1fc;
-  --cff-surface-3:     #f2e8f7;
-  --cff-ink:           #1a0d24;
-  --cff-muted:         #7a6585;
-  --cff-border:        #e8d8f2;
-  --cff-border-strong: #d4bae8;
+  --cff-surface-2:     #f4f2f6;
+  --cff-surface-3:     #eae6ee;
+  --cff-ink:           #221d27;
+  --cff-muted:         #5e5766;
+  --cff-border:        #e6e2ea;
+  --cff-border-strong: #c9c2d0;
 
   /* ── Payload theme-variable overrides (light only) ────────────── */
   /* Background and surfaces */
@@ -96,8 +84,8 @@
   --theme-border-color:  var(--cff-border);
 
   /* Fonts — Payload reads these in component CSS */
-  --font-body:  "Nunito", system-ui, sans-serif;
-  --font-serif: "Fredoka", system-ui, sans-serif;
+  --font-body:  "Source Sans 3", system-ui, sans-serif;
+  --font-serif: "Source Sans 3", system-ui, sans-serif;
   --font-mono:  "JetBrains Mono", ui-monospace, monospace;
 
   /* Radii — Payload uses these in cards, buttons, inputs */
@@ -112,7 +100,7 @@
 
 /* ── Global body font ──────────────────────────────────────────────── */
 html, body {
-  font-family: "Nunito", system-ui, sans-serif;
+  font-family: "Source Sans 3", system-ui, sans-serif;
   background: var(--cff-cream);
   color: var(--cff-ink);
 }

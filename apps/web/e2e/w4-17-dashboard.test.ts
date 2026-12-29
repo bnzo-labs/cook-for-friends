@@ -15,7 +15,7 @@ const { E2E_STAFF_EMAIL, E2E_STAFF_PASSWORD } = process.env
 test.describe("W4-17 owner dashboard", () => {
   test.skip(!E2E_STAFF_EMAIL || !E2E_STAFF_PASSWORD, "needs seeded staff creds (E2E_STAFF_EMAIL / E2E_STAFF_PASSWORD)")
 
-  test("staff: dashboard shows KPI section and quick-action tiles", async ({ page }) => {
+  test("staff: home shows the calendar frame with Add class and the menu", async ({ page }) => {
     await page.goto("/admin/login")
     await page.locator("input#field-email").fill(E2E_STAFF_EMAIL!)
     await page.locator("input#field-password").fill(E2E_STAFF_PASSWORD!)
@@ -23,15 +23,11 @@ test.describe("W4-17 owner dashboard", () => {
     // Wait for the admin dashboard to fully load (URL + RSC stream may take a moment in CI).
     await page.waitForURL(/\/admin(\/)?$/, { timeout: 20000 })
 
-    // Verify the OwnerDashboard beforeDashboard slot rendered its quick-action tiles.
-    // These links appear both in OwnerDashboard and in the Payload sidebar, so there
-    // may be 2 matches per href — use .first() to avoid strict-mode violation.
-    // Allow 20s for RSC streaming to complete in CI environments.
-    const newCourseLink = page.locator("a[href='/admin/collections/courses/create']").first()
-    await expect(newCourseLink).toBeVisible({ timeout: 20000 })
-
-    const newSessionLink = page.locator("a[href='/admin/collections/sessions/create']").first()
-    await expect(newSessionLink).toBeVisible({ timeout: 10000 })
+    // W6-02: the quick-action tiles are gone. "Add class" sits in the top bar on every screen,
+    // and courses are reached from the Teaching group of the menu. Allow 20s for RSC streaming in CI.
+    await expect(page.getByRole("link", { name: /^(Add class|Añadir clase)$/ })).toBeVisible({ timeout: 20000 })
+    await expect(page.locator("a[href='/admin/collections/sessions/create']").first()).toBeVisible()
+    await expect(page.locator("nav.cff-nav a[href='/admin/collections/courses']")).toBeVisible()
   })
 
   test("customer: no admin access — redirected to login", async ({ page }) => {

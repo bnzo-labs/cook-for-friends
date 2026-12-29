@@ -1,0 +1,54 @@
+/* Revenue and More screens (W6-02). Tokens come from frame.css. */
+.cff-revenue table {
+  width: 100%;
+  max-width: 760px;
+  border-collapse: collapse;
+}
+.cff-revenue th,
+.cff-revenue td {
+  padding: 12px 14px 12px 0;
+  text-align: left;
+  border-bottom: 1px solid var(--cf-line);
+  font-weight: 400;
+}
+.cff-revenue thead th {
+  font-size: 13px;
+  color: var(--cf-soft);
+  border-bottom-color: var(--cf-edge);
+}
+.cff-revenue tbody th {
+  font-weight: 600;
+}
+.cff-revenue .is-num {
+  text-align: right;
+}
+.cff-revenue p {
+  margin-bottom: 12px;
+}
+.cff-more section + section {
+  margin-top: 8px;
+}
+.cff-more h2 {
+  padding: 16px 0 4px;
+  font-size: 14px;
+  font-weight: 400;
+  color: var(--cf-soft);
+}
+.cff-more li a {
+  display: flex;
+  align-items: center;
+  min-height: 44px;
+  border-bottom: 1px solid var(--cf-line);
+  font-weight: 500;
+  text-decoration: none;
+}
+.cff-more a[aria-current] {
+  color: var(--cf-brand);
+  font-weight: 600;
+}
+@media (max-width: 820px) {
+  .cff-revenue table {
+    display: block;
+    overflow-x: auto;
+  }
+}

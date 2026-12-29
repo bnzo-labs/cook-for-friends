@@ -41,7 +41,11 @@ import { ArrayCell as ArrayCell_8c0d5b8d9ff8677dcdd11134a72d3a1b } from '../../.
 import { SettingsWarnings as SettingsWarnings_24922c60fa7440d9215647e3fd14b05c } from '../../../modules/desserts/SettingsWarnings'
 import { Icon as Icon_9c7f21efe338c769559b882b536c0ff7 } from '@/admin/Icon'
 import { Logo as Logo_e7bd77da3186b43b37d9ef658548455c } from '@/admin/Logo'
-import { OwnerDashboard as OwnerDashboard_1cbf7497b29bd2253c11ac80e60568e1 } from '@/admin/views/OwnerDashboard'
+import { AdminNav as AdminNav_70e31a898b2c68d2eb0aec02ff1a4994 } from '@/admin/frame/AdminNav'
+import { AdminHeader as AdminHeader_2e02e8c85b919acae5ce5d09325ad978 } from '@/admin/frame/AdminHeader'
+import { HomeView as HomeView_291c336b5a5c870c69537ee3850a6117 } from '@/admin/home/HomeView'
+import { RevenueView as RevenueView_05d96ce5f2784085790b4b0c26667f5b } from '@/admin/revenue/RevenueView'
+import { MoreView as MoreView_6bc40251920126585cb997ea83df19e5 } from '@/admin/frame/MoreView'
 import { PrepView as PrepView_2e15e0b475be2ea37de4c16943f151d9 } from '../../../modules/desserts/PrepView'
 import { CollectionCards as CollectionCards_f9c02e79a4aed9a3924487c0cd4cafb1 } from '@payloadcms/next/rsc'
 import { S3ClientUploadHandler as S3ClientUploadHandler_f97aa6c64367fa259c5bc0567239ef24 } from '@payloadcms/storage-s3/client'
@@ -91,7 +95,11 @@ export const importMap = {
   "/modules/desserts/SettingsWarnings#SettingsWarnings": SettingsWarnings_24922c60fa7440d9215647e3fd14b05c,
   "@/admin/Icon#Icon": Icon_9c7f21efe338c769559b882b536c0ff7,
   "@/admin/Logo#Logo": Logo_e7bd77da3186b43b37d9ef658548455c,
-  "@/admin/views/OwnerDashboard#OwnerDashboard": OwnerDashboard_1cbf7497b29bd2253c11ac80e60568e1,
+  "@/admin/frame/AdminNav#AdminNav": AdminNav_70e31a898b2c68d2eb0aec02ff1a4994,
+  "@/admin/frame/AdminHeader#AdminHeader": AdminHeader_2e02e8c85b919acae5ce5d09325ad978,
+  "@/admin/home/HomeView#HomeView": HomeView_291c336b5a5c870c69537ee3850a6117,
+  "@/admin/revenue/RevenueView#RevenueView": RevenueView_05d96ce5f2784085790b4b0c26667f5b,
+  "@/admin/frame/MoreView#MoreView": MoreView_6bc40251920126585cb997ea83df19e5,
   "/modules/desserts/PrepView#PrepView": PrepView_2e15e0b475be2ea37de4c16943f151d9,
   "@payloadcms/next/rsc#CollectionCards": CollectionCards_f9c02e79a4aed9a3924487c0cd4cafb1,
   "@payloadcms/storage-s3/client#S3ClientUploadHandler": S3ClientUploadHandler_f97aa6c64367fa259c5bc0567239ef24

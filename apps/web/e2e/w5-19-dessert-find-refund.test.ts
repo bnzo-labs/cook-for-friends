@@ -26,13 +26,10 @@ async function seed(payload: Awaited<ReturnType<typeof getTestPayload>>, date: s
   })
 }
 
-test("dessert orders show on the dashboard and prep page, and a completed one offers a refund", async ({ page, baseURL }, info) => {
+test("dessert orders show on the prep page, stay off the home calendar, and a completed one offers a refund", async ({ page, baseURL }, info) => {
   test.setTimeout(150000)
   const payload = await getTestPayload()
   const today = prepDate(undefined)
-  const empty = await payload.count({
-    collection: "dessert-orders", where: { and: [{ date: { greater_than_equal: today } }, { status: { in: ["paid", "ready"] } }] },
-  })
   const created: number[] = []
   async function shot(name: string) {
     for (const width of [390, 1440]) {
@@ -52,15 +49,8 @@ test("dessert orders show on the dashboard and prep page, and a completed one of
     await page.waitForURL(/\/admin\/?$/)
     await page.context().addCookies([{ name: "payload-lng", value: "en", url: baseURL! }])
 
-    // Without dessert orders: only checkable on a database with no open future orders.
-    if (!empty.totalDocs) {
-      await page.goto("/admin")
-      await expect(page.getByText("No upcoming dessert orders.")).toBeVisible()
-      await expect(page.getByRole("link", { name: /View all dessert orders/ })).toBeVisible()
-      await expect(page.getByRole("link", { name: /Dessert prep/ }).first()).toBeVisible()
-      await shot("dashboard-empty")
-    }
-
+    // W6-02: the old home page no longer lists dessert orders (desserts are out of the calendar
+    // until they launch). The same checks now run on the dessert prep page, which still lists them.
     const soon = shiftDate(today, 1)
     const later = shiftDate(today, 5)
     const paid = await seed(payload, later, "paid", "Dash Paid")
@@ -69,17 +59,12 @@ test("dessert orders show on the dashboard and prep page, and a completed one of
     created.push(paid.id, ready.id, done.id)
 
     await page.goto("/admin")
-    await expect(page.getByText("Latest class orders")).toBeVisible()
-    const row = page.locator(`a[href="/admin/collections/dessert-orders/${ready.id}"]`)
-    await expect(row).toContainText(ready.number!)
-    await expect(row).toContainText("Dash Ready")
-    await expect(row).toContainText("$10.00")
-    await expect(row).toContainText("Pickup")
-    await expect(page.locator(`a[href="/admin/collections/dessert-orders/${done.id}"]`)).toHaveCount(0)
-    await expect(row).toBeVisible()
-    await expect(page.getByRole("link", { name: /View all dessert orders/ })).toBeVisible()
-    await shot("dashboard-with-orders")
-    await row.click()
+    await expect(page.locator(`a[href="/admin/collections/dessert-orders/${ready.id}"]`)).toHaveCount(0)
+    await page.goto("/admin/dessert-prep?date=" + soon)
+    await expect(page.getByText(ready.number!).first()).toBeVisible()
+    await expect(page.getByText("Dash Ready").first()).toBeVisible()
+    await shot("prep-with-orders")
+    await page.goto("/admin/collections/dessert-orders/" + ready.id)
     await page.waitForURL(new RegExp(`/dessert-orders/${ready.id}`))
 
     // Empty day with upcoming days.

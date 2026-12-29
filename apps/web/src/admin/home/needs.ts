@@ -1,0 +1,227 @@
+/**
+ * "Needs you": what applies right now, most urgent first.
+ * 1. a refund that did not go through, 2. a class with free seats and people waiting,
+ * 3. a published course that cannot be bought (Stripe sync failed), 4. comments to approve.
+ * Each source is read on its own and with the signed-in person's permissions: a source
+ * they cannot read, or one that fails, is left out and never hides the others.
+ */
+import type { PayloadRequest } from "payload"
+
+import {
+  contentLocale,
+  courseTitleOf,
+  fallbackLocaleOf,
+  type Finder,
+  type SessionDoc,
+} from "./calendar-data"
+
+export type NeedItem =
+  | { kind: "refund"; enrollmentId: number; orderNumber: string }
+  | { kind: "waitlist"; classId: number; courseTitle: string; startsAt: string; waiting: number; free: number }
+  | { kind: "stripe"; courseId: number; title: string }
+  | { kind: "comments"; count: number }
+
+const idOf = (v: number | { id: number }): number => (typeof v === "object" ? v.id : v)
+
+/**
+ * A seat whose cancellation committed but whose Stripe refund never got requested.
+ * Same rule as `isPendingRefund` in the scheduling module (not exported from its index).
+ */
+export function isPendingRefund(e: {
+  status: string
+  cancellationOutcome?: string | null
+  cancellationAmount?: number | null
+  refundedAmount: number
+}): boolean {
+  return (
+    e.status === "cancelled" &&
+    e.cancellationOutcome === "refund" &&
+    e.refundedAmount === 0 &&
+    (e.cancellationAmount === null || e.cancellationAmount === undefined || e.cancellationAmount > 0)
+  )
+}
+
+type EnrollmentDoc = {
+  id: number
+  status: string
+  cancellationOutcome?: string | null
+  cancellationAmount?: number | null
+  order?: number | { number?: string | null; refunds?: { amount?: number | null; enrollment?: number | { id: number } | null }[] | null } | null
+}
+
+/** Money already refunded for one seat: Σ of the order's refunds linked to it. */
+export function refundedFor(order: EnrollmentDoc["order"], enrollmentId: number): number {
+  if (typeof order !== "object" || order === null) return 0
+  return (order.refunds ?? [])
+    .filter((r) => r.enrollment !== null && r.enrollment !== undefined && idOf(r.enrollment) === enrollmentId)
+    .reduce((sum, r) => sum + Number(r.amount ?? 0), 0)
+}
+
+async function refundItems(payload: Finder, req: PayloadRequest): Promise<NeedItem[]> {
+  const { docs } = await payload.find({
+    collection: "enrollments",
+    where: { and: [{ status: { equals: "cancelled" } }, { cancellationOutcome: { equals: "refund" } }] },
+    select: { status: true, cancellationOutcome: true, cancellationAmount: true, order: true },
+    populate: { orders: { number: true, refunds: true } },
+    depth: 1,
+    pagination: false,
+    overrideAccess: false,
+    req,
+  })
+  return (docs as unknown as EnrollmentDoc[])
+    .filter((e) => isPendingRefund({ ...e, refundedAmount: refundedFor(e.order, e.id) }))
+    .map((e) => ({
+      kind: "refund" as const,
+      enrollmentId: e.id,
+      orderNumber: typeof e.order === "object" && e.order ? (e.order.number ?? "") : "",
+    }))
+}
+
+async function waitlistItems(payload: Finder, req: PayloadRequest, lang: string, now: Date): Promise<NeedItem[]> {
+  const waiting = await payload.find({
+    collection: "waitlist-entries",
+    where: { status: { in: ["waiting", "notified"] } },
+    select: { session: true },
+    depth: 0,
+    pagination: false,
+    overrideAccess: false,
+    req,
+  })
+  const perClass = new Map<number, number>()
+  for (const w of waiting.docs as unknown as { session: number | { id: number } }[]) {
+    const id = idOf(w.session)
+    perClass.set(id, (perClass.get(id) ?? 0) + 1)
+  }
+  if (perClass.size === 0) return []
+
+  const ids = [...perClass.keys()]
+  const locale = contentLocale(lang)
+  const sessions = await payload.find({
+    collection: "sessions",
+    where: {
+      and: [
+        { id: { in: ids } },
+        { startsAt: { greater_than_equal: now.toISOString() } },
+        { status: { equals: "scheduled" } },
+      ],
+    },
+    select: { startsAt: true, capacity: true, status: true, course: true },
+    populate: { courses: { title: true } },
+    sort: "startsAt",
+    depth: 1,
+    pagination: false,
+    locale,
+    fallbackLocale: fallbackLocaleOf(locale),
+    overrideAccess: false,
+    req,
+  })
+  const upcoming = sessions.docs as unknown as SessionDoc[]
+  if (upcoming.length === 0) return []
+  const upcomingIds = upcoming.map((s) => s.id)
+
+  const [seats, holds] = await Promise.all([
+    payload.find({
+      collection: "enrollments",
+      where: { and: [{ session: { in: upcomingIds } }, { status: { equals: "confirmed" } }] },
+      select: { session: true },
+      depth: 0,
+      pagination: false,
+      overrideAccess: false,
+      req,
+    }),
+    payload.find({
+      collection: "seat-holds",
+      where: {
+        and: [
+          { session: { in: upcomingIds } },
+          { status: { equals: "active" } },
+          { expiresAt: { greater_than: now.toISOString() } },
+        ],
+      },
+      select: { session: true, quantity: true },
+      depth: 0,
+      pagination: false,
+      overrideAccess: false,
+      req,
+    }),
+  ])
+  const taken = new Map<number, number>()
+  for (const e of seats.docs as unknown as { session: number | { id: number } }[]) {
+    taken.set(idOf(e.session), (taken.get(idOf(e.session)) ?? 0) + 1)
+  }
+  for (const h of holds.docs as unknown as { session: number | { id: number }; quantity?: number | null }[]) {
+    taken.set(idOf(h.session), (taken.get(idOf(h.session)) ?? 0) + (h.quantity ?? 1))
+  }
+
+  return upcoming.flatMap((s) => {
+    const free = (s.capacity ?? 0) - (taken.get(s.id) ?? 0)
+    if (free <= 0) return []
+    return [{
+      kind: "waitlist" as const,
+      classId: s.id,
+      courseTitle: courseTitleOf(s.course),
+      startsAt: s.startsAt,
+      waiting: perClass.get(s.id) ?? 0,
+      free,
+    }]
+  })
+}
+
+async function stripeItems(payload: Finder, req: PayloadRequest, lang: string): Promise<NeedItem[]> {
+  const locale = contentLocale(lang)
+  const { docs } = await payload.find({
+    collection: "courses",
+    where: { and: [{ status: { equals: "published" } }, { stripeSyncStatus: { equals: "error" } }] },
+    select: { title: true },
+    depth: 0,
+    pagination: false,
+    locale,
+    fallbackLocale: fallbackLocaleOf(locale),
+    overrideAccess: false,
+    req,
+  })
+  return (docs as unknown as { id: number; title?: string | null }[]).map((c) => ({
+    kind: "stripe" as const,
+    courseId: c.id,
+    title: c.title || "—",
+  }))
+}
+
+async function commentItems(payload: Finder, req: PayloadRequest): Promise<NeedItem[]> {
+  const { totalDocs } = await payload.find({
+    collection: "comments",
+    where: { status: { equals: "pending" } },
+    limit: 1,
+    depth: 0,
+    select: {},
+    overrideAccess: false,
+    req,
+  })
+  return totalDocs > 0 ? [{ kind: "comments", count: totalDocs }] : []
+}
+
+async function safely(name: string, run: () => Promise<NeedItem[]>): Promise<NeedItem[]> {
+  try {
+    return await run()
+  } catch (e) {
+    console.error("home.needs.failed", name, e instanceof Error ? e.name : "unknown")
+    return []
+  }
+}
+
+export async function fetchNeeds(
+  payload: Finder,
+  req: PayloadRequest,
+  lang: string,
+  now = new Date(),
+): Promise<NeedItem[]> {
+  const [refunds, waitlist, stripe, comments] = await Promise.all([
+    safely("refunds", () => refundItems(payload, req)),
+    safely("waitlist", () => waitlistItems(payload, req, lang, now)),
+    safely("stripe", () => stripeItems(payload, req, lang)),
+    safely("comments", () => commentItems(payload, req)),
+  ])
+  // Soonest class first, so the one that is about to happen leads.
+  const byStart = [...waitlist].sort((a, b) => (a.kind === "waitlist" && b.kind === "waitlist" ? a.startsAt.localeCompare(b.startsAt) : 0))
+  return [...refunds, ...byStart, ...stripe, ...comments]
+}

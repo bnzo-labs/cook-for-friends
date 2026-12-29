@@ -100,7 +100,7 @@ test.describe("W4-22 admin CRM polish screenshots", () => {
       await page.waitForLoadState("networkidle")
       await page.waitForTimeout(800)
       // Item 4 check: sidebar nav should be visible without clicking hamburger
-      const nav = page.locator(".nav, [class*='nav--']").first()
+      const nav = page.locator("nav.cff-nav") // W6-02: the calendar frame's menu
       await expect(nav).toBeVisible()
       await page.screenshot({ path: "e2e/__screenshots__/w4-22-courses-list-es-1440.png", fullPage: true })
     } finally {
