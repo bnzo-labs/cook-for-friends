@@ -617,7 +617,9 @@
       "seats_left_message_other": "Only {count} seats left.",
       "seat_label": "{count, plural, one {# spot} other {# spots}}, {total}",
       "book_places": "{count, plural, one {Book # spot} other {Book # spots}}",
-      "per_place": "{price} per spot"
+      "per_place": "{price} per spot",
+      "slow_message": "This is taking longer than usual. Keep this page open.",
+      "needs_js": "Payment needs JavaScript. Turn it on, or write to us at {email}."
     },
     "sheet": {
       "map": "Map",
@@ -628,8 +630,6 @@
       "loading": "Loading…"
     },
     "waitlist": {
-      "cta": "Join waitlist",
-      "cta_aria": "Join the waitlist for the session on {date}",
       "email_label": "Your email",
       "help": "We'll email you if a seat frees up. The first person to book gets it: no seat is held for you.",
       "submit": "Notify me",

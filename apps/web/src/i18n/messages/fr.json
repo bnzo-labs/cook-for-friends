@@ -617,7 +617,9 @@
       "seats_left_message_other": "Plus que {count} places disponibles.",
       "seat_label": "{count, plural, one {# place} other {# places}}, {total}",
       "book_places": "{count, plural, one {Réserver # place} other {Réserver # places}}",
-      "per_place": "{price} par place"
+      "per_place": "{price} par place",
+      "slow_message": "Cela prend plus de temps que d'habitude. Gardez cette page ouverte.",
+      "needs_js": "Le paiement demande JavaScript. Activez-le, ou écrivez-nous à {email}."
     },
     "sheet": {
       "map": "Plan",
@@ -628,8 +630,6 @@
       "loading": "Chargement…"
     },
     "waitlist": {
-      "cta": "Liste d'attente",
-      "cta_aria": "Rejoindre la liste d'attente de la séance du {date}",
       "email_label": "Votre courriel",
       "help": "Nous vous écrirons si une place se libère. La première personne à réserver l'obtient : aucune place n'est mise de côté.",
       "submit": "Me prévenir",

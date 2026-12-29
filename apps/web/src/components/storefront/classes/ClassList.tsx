@@ -98,6 +98,8 @@ export function ClassList(props: ClassListProps) {
   const onRowClick = (event: MouseEvent<HTMLAnchorElement>, row: ClassRowData) => {
     if (event.defaultPrevented || event.button !== 0 || event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return
     event.preventDefault()
+    // A checkout is on its way: the row stays where it is until the answer comes.
+    if (state.busy) return
     anchor.current = { id: row.sessionId, top: event.currentTarget.getBoundingClientRect().top }
     dispatch({ type: "choose", id: row.sessionId, beside })
   }
@@ -105,6 +107,7 @@ export function ClassList(props: ClassListProps) {
   const onKeyDown = (event: KeyboardEvent<HTMLElement>) => {
     if (event.key !== "Escape" || !state.chosenId || event.defaultPrevented) return
     event.preventDefault()
+    if (state.busy) return
     close()
   }
 
@@ -121,13 +124,15 @@ export function ClassList(props: ClassListProps) {
       dataEdge={beside ? sheetEdge(live, chosen.sessionId) : undefined}
       onWanted={(quantity) => dispatch({ type: "wanted", quantity })}
       onAvailability={(id, left) => dispatch({ type: "seats", id, left })}
+      busy={state.busy}
+      onBusyChange={(busy) => dispatch({ type: "busy", busy })}
       onClose={close}
     />
   ) : null
 
   return (
     // The key handler is on the whole region so Escape works from the rows and from inside the sheet.
-    <div className="cls-booking" onKeyDown={onKeyDown} data-solo={solo ? "" : undefined}>
+    <div className="cls-booking" onKeyDown={onKeyDown} data-solo={solo ? "" : undefined} aria-busy={state.busy} data-busy={state.busy ? "" : undefined}>
       <div className="cls-main">
         <ul className="home-list" aria-label={props.label}>
           {live.map((row) => {

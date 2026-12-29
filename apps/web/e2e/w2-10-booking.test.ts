@@ -79,7 +79,9 @@ test.describe("W2-10 availability", () => {
     await page.getByRole("link", { name: /buy/i }).click()
     await expect(page).toHaveURL(/course=\d+/)
     await expect(page.locator(".cls-places")).toHaveCount(0)
-    await expect(submit(page)).toBeVisible()
+    // One button, named "Buy" (and the price), not a seat button.
+    await expect(page.getByRole("button", { name: /^Buy\b/ })).toBeVisible()
+    await expect(page.getByRole("button", { name: /spot/i })).toHaveCount(0)
   })
 })
 

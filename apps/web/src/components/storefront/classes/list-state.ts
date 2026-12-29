@@ -10,6 +10,8 @@ export interface ListState {
   seats: Record<string, number>
   /** The class that checkout just said is full. */
   justFull: string | null
+  /** A checkout request is on its way: the list keeps still until it answers. */
+  busy: boolean
 }
 
 export type ListAction =
@@ -17,11 +19,16 @@ export type ListAction =
   | { type: "close" }
   | { type: "wanted"; quantity: number }
   | { type: "seats"; id: string; left: number }
+  | { type: "busy"; busy: boolean }
 
-export const INITIAL_LIST_STATE: ListState = { chosenId: null, wanted: 1, seats: {}, justFull: null }
+export const INITIAL_LIST_STATE: ListState = { chosenId: null, wanted: 1, seats: {}, justFull: null, busy: false }
 
 export function listReducer(state: ListState, action: ListAction): ListState {
+  // While a checkout is being sent, choosing another class or closing would let its answer land on the wrong class.
+  if (state.busy && (action.type === "choose" || action.type === "close")) return state
   switch (action.type) {
+    case "busy":
+      return state.busy === action.busy ? state : { ...state, busy: action.busy }
     case "choose":
       // Beside the list a second tap on the open row keeps it open; under the row it closes it.
       if (state.chosenId === action.id) {

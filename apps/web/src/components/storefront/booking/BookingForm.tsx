@@ -1,13 +1,13 @@
 "use client"
 
-import { useEffect, useRef, useState, type FormEvent } from "react"
+import { useEffect, useRef, useState, useSyncExternalStore, type FormEvent } from "react"
 import { useTranslations } from "next-intl"
 import { Input } from "@/components/ui/input"
 import { Label } from "@/components/ui/label"
 import "../classes/classes.css"
 import { GuestFields } from "./GuestFields"
 import { SeatPicker } from "./SeatPicker"
-import { submitCheckout } from "./booking-api"
+import { CHECKOUT_SLOW_MS, submitCheckout } from "./booking-api"
 import {
   applyAvailability,
   effectiveBuyerEmail,
@@ -25,6 +25,9 @@ import {
   type FieldErrors,
   type GuestDraft,
 } from "./booking-validation"
+
+/** Nothing to subscribe to: only the difference between the server render (false) and the browser (true) is used. */
+const noSubscription = () => () => {}
 
 export interface BookingFormProps {
   locale: "fr" | "en"
@@ -46,6 +49,8 @@ export interface BookingFormProps {
   onQuantityChange?: (quantity: number) => void
   /** Called when checkout says how many places are really left. */
   onAvailability?: (left: number) => void
+  /** Called with true while a checkout request is on its way, false when it ends without leaving the page. */
+  onBusyChange?: (busy: boolean) => void
 }
 
 type Banner = { text: string }
@@ -68,8 +73,33 @@ export function BookingForm(props: BookingFormProps) {
   const [errors, setErrors] = useState<FieldErrors>({})
   const [banner, setBanner] = useState<Banner | null>(null)
   const [loading, setLoading] = useState(false)
+  const [slow, setSlow] = useState(false)
+  // False until the page's script has run: before that, a submit would put names and emails in the address.
+  const ready = useSyncExternalStore(noSubscription, () => true, () => false)
   const submitting = useRef(false)
+  const slowTimer = useRef<ReturnType<typeof setTimeout> | null>(null)
   const bannerRef = useRef<HTMLDivElement>(null)
+  const onBusyChange = useRef(props.onBusyChange)
+  useEffect(() => {
+    onBusyChange.current = props.onBusyChange
+  })
+
+  /** One place for "a checkout is being sent": the lock, the slow-answer sentence, and telling the list. */
+  const setBusy = (busy: boolean) => {
+    submitting.current = busy
+    setLoading(busy)
+    setSlow(false)
+    if (slowTimer.current) clearTimeout(slowTimer.current)
+    slowTimer.current = busy ? setTimeout(() => setSlow(true), CHECKOUT_SLOW_MS) : null
+    onBusyChange.current?.(busy)
+  }
+
+  useEffect(
+    () => () => {
+      if (slowTimer.current) clearTimeout(slowTimer.current)
+    },
+    [],
+  )
 
   // Back from Stripe in the browser's cache: the form is shown again as it was left, not stuck on "redirecting".
   useEffect(() => {
@@ -77,6 +107,8 @@ export function BookingForm(props: BookingFormProps) {
       if (!event.persisted) return
       submitting.current = false
       setLoading(false)
+      setSlow(false)
+      onBusyChange.current?.(false)
     }
     window.addEventListener("pageshow", onShow)
     return () => window.removeEventListener("pageshow", onShow)
@@ -126,8 +158,7 @@ export function BookingForm(props: BookingFormProps) {
       focusAfterRender(fieldKeyToId(Object.keys(found)[0] ?? ""))
       return
     }
-    submitting.current = true
-    setLoading(true)
+    setBusy(true)
     setErrors({})
     setBanner(null)
     const outcome = await submitCheckout(
@@ -137,8 +168,7 @@ export function BookingForm(props: BookingFormProps) {
       window.location.assign(outcome.url)
       return
     }
-    submitting.current = false
-    setLoading(false)
+    setBusy(false)
     if (outcome.kind === "sold_out") {
       const next = applyAvailability({ maxQty, quantity, soldOut }, outcome.available)
       setMaxQty(next.state.maxQty)
@@ -170,7 +200,7 @@ export function BookingForm(props: BookingFormProps) {
       : t("book_places", { count: quantity })
 
   return (
-    <form onSubmit={onSubmit} noValidate className="cls-form" data-booking-form>
+    <form onSubmit={onSubmit} method="post" noValidate className="cls-form" data-booking-form data-ready={ready ? "" : undefined}>
       <div id="booking-alert" ref={bannerRef} tabIndex={-1} role="alert" aria-live="assertive" className="cls-alert">
         {banner ? (
           <p className="cls-banner error">{banner.text}</p>
@@ -178,6 +208,11 @@ export function BookingForm(props: BookingFormProps) {
           <p className="cls-banner">{t("sold_out_message")}</p>
         ) : null}
       </div>
+      {slow ? (
+        <p role="status" className="cls-banner" data-slow>
+          {t("slow_message")}
+        </p>
+      ) : null}
 
       {isOnline ? null : (
         <SeatPicker
@@ -231,7 +266,7 @@ export function BookingForm(props: BookingFormProps) {
       ) : null}
 
       <div className="cls-send">
-        <button type="submit" className="cls-submit" disabled={soldOut || loading} aria-busy={loading}>
+        <button type="submit" className="cls-submit" disabled={soldOut || loading || !ready} aria-busy={loading}>
           <span>{label}</span>
           {loading ? null : <span aria-live="polite">{total}</span>}
         </button>

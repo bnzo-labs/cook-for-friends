@@ -85,6 +85,12 @@ describe("applyAvailability (what the sheet does with checkout's answer)", () =>
     expect(r.state).toEqual({ maxQty: 2, quantity: 2, soldOut: false })
     expect(r.notice).toEqual({ kind: "seats_left", count: 2 })
   })
+  it("never raises the limit the form started with", () => {
+    const r = applyAvailability({ maxQty: 4, quantity: 3, soldOut: false }, 7)
+    expect(r.state.maxQty).toBe(4)
+    expect(r.state.quantity).toBe(3)
+    expect(r.notice).toEqual({ kind: "seats_left", count: 7 })
+  })
   it("keeps a choice that still fits", () => {
     expect(applyAvailability({ ...state, quantity: 1 }, 3).state.quantity).toBe(1)
   })

@@ -53,7 +53,7 @@ async function loadSelection(sp: SearchParams, locale: Locale): Promise<Selectio
     const view = await getSessionView(sessionId, locale)
     if (!view || view.status !== "scheduled" || new Date(view.startsAt) <= new Date()) return null
     const record = await getCourseCommerceRecord(view.courseId)
-    if (!record || record.format !== "in_person") return null
+    if (!record || record.status !== "published" || record.format !== "in_person") return null
     return {
       courseId: Number(view.courseId),
       sessionId: Number(view.id),
@@ -68,7 +68,7 @@ async function loadSelection(sp: SearchParams, locale: Locale): Promise<Selectio
   }
   if (courseId) {
     const record = await getCourseCommerceRecord(courseId)
-    if (!record || record.format !== "online") return null
+    if (!record || record.status !== "published" || record.format !== "online") return null
     return {
       courseId: Number(record.id),
       sessionId: null,
@@ -93,8 +93,9 @@ export default async function CartPage({
 }) {
   const locale = assertLocale((await params).locale)
   const sp = await searchParams
-  const [t, tsh, settings, selection] = await Promise.all([
+  const [t, tl, tsh, settings, selection] = await Promise.all([
     getTranslations({ locale, namespace: "storefront.booking" }),
+    getTranslations({ locale, namespace: "layout" }),
     getTranslations({ locale, namespace: "storefront.sheet" }),
     getSiteSettings(),
     loadSelection(sp, locale),
@@ -154,6 +155,11 @@ export default async function CartPage({
           <p className="cls-quiet">{selection.online ? money : t("per_place", { price: money })}</p>
         </section>
         <div className="cls-panel">
+          <noscript>
+            <p className="cls-banner error" data-needs-js>
+              {t("needs_js", { email: tl("footer.email") })}
+            </p>
+          </noscript>
           <ClientMessages locale={locale} scope="cart">
             <BookingForm
               locale={locale}

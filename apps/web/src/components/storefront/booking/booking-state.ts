@@ -53,7 +53,12 @@ export function applyAvailability(
     return { state: { ...state, maxQty: 0, soldOut: true }, notice: { kind: "sold_out" } }
   }
   return {
-    state: { ...state, maxQty: left, quantity: clampQuantity(state.quantity, left) },
+    // Never above the limit the form started with: the answer can only lower it.
+    state: {
+      ...state,
+      maxQty: Math.min(state.maxQty, left),
+      quantity: clampQuantity(state.quantity, Math.min(state.maxQty, left)),
+    },
     notice: { kind: "seats_left", count: left },
   }
 }

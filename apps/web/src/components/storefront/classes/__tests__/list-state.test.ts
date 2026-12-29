@@ -53,6 +53,32 @@ describe("listReducer", () => {
   })
 })
 
+describe("listReducer while a checkout is being sent", () => {
+  const sending = () => {
+    const open = listReducer(INITIAL_LIST_STATE, { type: "choose", id: "7", beside: true })
+    return listReducer(open, { type: "busy", busy: true })
+  }
+  it("ignores choosing another class", () => {
+    expect(listReducer(sending(), { type: "choose", id: "8", beside: true }).chosenId).toBe("7")
+  })
+  it("ignores a second tap that would close the sheet under the row", () => {
+    expect(listReducer(sending(), { type: "choose", id: "7", beside: false }).chosenId).toBe("7")
+  })
+  it("ignores close (Escape, the close button)", () => {
+    expect(listReducer(sending(), { type: "close" }).chosenId).toBe("7")
+  })
+  it("still takes the answer's places and the number chosen", () => {
+    const s = listReducer(sending(), { type: "seats", id: "7", left: 1 })
+    expect(s.seats).toEqual({ "7": 1 })
+    expect(listReducer(s, { type: "wanted", quantity: 2 }).wanted).toBe(2)
+  })
+  it("unlocks on an error answer or coming back from payment", () => {
+    const s = listReducer(sending(), { type: "busy", busy: false })
+    expect(s.busy).toBe(false)
+    expect(listReducer(s, { type: "choose", id: "8", beside: true }).chosenId).toBe("8")
+  })
+})
+
 describe("liveRows", () => {
   it("lowers the places of a row checkout said are fewer", () => {
     const rows = liveRows([row("1", 5), row("2", 5)], { "1": 2 })

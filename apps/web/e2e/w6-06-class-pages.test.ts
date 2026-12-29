@@ -1,6 +1,7 @@
 import path from "node:path"
 import type { Payload } from "payload"
 
+import { makeCourse } from "../test/fixtures"
 import { getTestPayload, uid } from "../test/integration"
 import { makeNamedCustomer, makePaidOrder, makeSeat } from "../test/portal-fixtures"
 import { expect, test, type Page, type Route } from "./fixtures"
@@ -10,7 +11,8 @@ import { expect, test, type Page, type Route } from "./fixtures"
  * The tests create their own courses and sessions on the throwaway DB branch (TEST_DATABASE_URL)
  * and cancel the sessions afterwards. /api/checkout and /api/waitlist are answered by the test:
  * the sheet's job is to send the right request and show the answer; the real purchase is covered by W4-01.
- * Pictures land in test-results/w6-06/ (CI uploads that folder).
+ * Pictures land in test-results/w6-06/ (CI uploads that folder). They are in their own describe,
+ * outside the ordered group, so one failed check can't stop them.
  */
 const SHOT_DIR = path.join(process.cwd(), "test-results", "w6-06")
 const HAS_DB = Boolean(process.env.TEST_DATABASE_URL)
@@ -25,6 +27,8 @@ const cartPath = (l: Loc) => (l === "fr" ? "/fr/panier" : "/en/cart")
 
 const submit = (page: Page) => page.locator("button.cls-submit")
 const sheet = (page: Page) => page.locator("#class-sheet")
+const row = (page: Page, sessionId: number) => page.locator(`li.home-course[data-session-id="${sessionId}"]`)
+const coursePath = (l: Loc, c: { slugFr: string; slugEn: string }) => `${coursesPath(l)}/${l === "fr" ? c.slugFr : c.slugEn}`
 
 const okStub = (route: Route) =>
   route.fulfill({
@@ -44,26 +48,45 @@ async function stubCheckout(page: Page, handler: (route: Route) => Promise<void>
   return bodies
 }
 
+/** A promise the test settles by hand: holds an answer back until the test lets it go. */
+function gate() {
+  let release!: () => void
+  const wait = new Promise<void>((resolve) => {
+    release = resolve
+  })
+  return { wait, release }
+}
+
 async function noSidewaysScroll(page: Page) {
   const overflow = await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth)
   expect(overflow).toBeLessThanOrEqual(0)
 }
 
-test.describe("class pages", () => {
-  test.skip(!HAS_DB, "needs a throwaway DB branch (local / CI)")
-  test.describe.configure({ mode: "serial" })
+interface ClassCourse {
+  id: number
+  slugFr: string
+  slugEn: string
+  title: string
+}
+interface World {
+  open: ClassCourse & { session: number }
+  second: { session: number }
+  full: ClassCourse & { session: number }
+  full2: ClassCourse & { session: number }
+  none: { slugFr: string; slugEn: string; title: string }
+}
 
+/**
+ * Creates the courses and classes the tests use and cancels the classes afterwards. Called once per describe,
+ * so the pictures have their own data. CI runs one worker, so the two groups never overlap.
+ */
+function useWorld() {
   let payload: Payload
   const run = uid()
   const created = { sessions: [] as number[] }
-  const world = {} as {
-    open: { id: number; slugFr: string; slugEn: string; title: string; session: number }
-    second: { session: number }
-    full: { id: number; slugFr: string; slugEn: string; title: string; session: number }
-    none: { slugFr: string; slugEn: string; title: string }
-  }
+  const world = {} as World
 
-  async function course(label: string) {
+  async function course(label: string): Promise<ClassCourse> {
     const slugFr = `e2e-cls-${label}-fr-${run}`
     const slugEn = `e2e-cls-${label}-en-${run}`
     const title = `[E2E cls] ${label} ${run}`
@@ -92,18 +115,25 @@ test.describe("class pages", () => {
     return Number(doc.id)
   }
 
+  async function fillSeat(c: ClassCourse, sessionId: number, first: string) {
+    const customer = await makeNamedCustomer(payload, { firstName: first, lastName: "Guest" })
+    const order = await makePaidOrder(payload, customer.id, { id: c.id, title: c.title } as never, { sessionId })
+    await makeSeat(payload, { sessionId, customerId: customer.id, orderId: order.id, index: 0 })
+  }
+
   test.beforeAll(async () => {
     test.setTimeout(180_000)
     payload = await getTestPayload()
     const open = await course("open")
     const full = await course("full")
+    const full2 = await course("fulltwo")
     const none = await course("none")
     world.open = { ...open, session: await session(open.id, 2, 8) }
     world.second = { session: await session(open.id, 26, 8) }
     world.full = { ...full, session: await session(full.id, 3, 1) }
-    const customer = await makeNamedCustomer(payload, { firstName: "Test", lastName: "Guest" })
-    const order = await makePaidOrder(payload, customer.id, { id: full.id, title: full.title } as never, { sessionId: world.full.session })
-    await makeSeat(payload, { sessionId: world.full.session, customerId: customer.id, orderId: order.id, index: 0 })
+    world.full2 = { ...full2, session: await session(full2.id, 4, 1) }
+    await fillSeat(full, world.full.session, "Test")
+    await fillSeat(full2, world.full2.session, "Other")
     world.none = { slugFr: none.slugFr, slugEn: none.slugEn, title: none.title }
   })
 
@@ -114,8 +144,13 @@ test.describe("class pages", () => {
     }
   })
 
-  const row = (page: Page, sessionId: number) => page.locator(`li.home-course[data-session-id="${sessionId}"]`)
-  const coursePath = (l: Loc, c: { slugFr: string; slugEn: string }) => `${coursesPath(l)}/${l === "fr" ? c.slugFr : c.slugEn}`
+  return { world, course, session, payload: () => payload }
+}
+
+test.describe("class pages", () => {
+  test.skip(!HAS_DB, "needs a throwaway DB branch (local / CI)")
+  test.describe.configure({ mode: "serial" })
+  const { world, course, session, payload } = useWorld()
 
   // ───────── Sheet on the home page ─────────
 
@@ -210,6 +245,97 @@ test.describe("class pages", () => {
         await expect(submit(page)).toBeEnabled()
       })
 
+      test("while a checkout is being sent, the list ignores Escape, close and other rows; one request only", async ({ page }) => {
+        await page.setViewportSize({ width: 1440, height: 900 })
+        const hold = gate()
+        const bodies = await stubCheckout(page, async (route) => {
+          await hold.wait
+          await okStub(route)
+        })
+        await page.goto(home(locale))
+        const open = row(page, world.open.session)
+        await open.getByRole("link").click()
+        await submit(page).click()
+
+        await expect(page.locator(".cls-booking")).toHaveAttribute("aria-busy", "true")
+        await expect(sheet(page)).toHaveAttribute("aria-busy", "true")
+        const close = sheet(page).locator("[data-sheet-close]")
+        await expect(close).toBeDisabled()
+
+        await page.keyboard.press("Escape")
+        await expect(sheet(page)).toHaveAttribute("data-session-id", String(world.open.session))
+        await row(page, world.second.session).getByRole("link").click()
+        await expect(sheet(page)).toHaveAttribute("data-session-id", String(world.open.session))
+        await expect(page.locator("#class-sheet")).toHaveCount(1)
+        await expect(submit(page)).toBeDisabled()
+        expect(bodies).toHaveLength(1)
+
+        hold.release()
+        await page.waitForURL(STUB_URL)
+        expect(bodies).toHaveLength(1)
+      })
+
+      test("the list unlocks on an error answer, and when the page comes back from payment", async ({ page }) => {
+        await page.setViewportSize({ width: 1440, height: 900 })
+        const hold = gate()
+        await stubCheckout(page, async (route) => {
+          await hold.wait
+          await route.abort("failed")
+        })
+        await page.goto(home(locale))
+        await row(page, world.open.session).getByRole("link").click()
+        await submit(page).click()
+        await expect(page.locator(".cls-booking")).toHaveAttribute("aria-busy", "true")
+        hold.release()
+        await expect(page.locator("#booking-alert")).toContainText(/.{8,}/)
+        await expect(page.locator(".cls-booking")).toHaveAttribute("aria-busy", "false")
+        await expect(sheet(page).locator("[data-sheet-close]")).toBeEnabled()
+        await page.keyboard.press("Escape")
+        await expect(sheet(page)).toHaveCount(0)
+
+        // Back from Stripe in the browser's cache: the page is shown again as it was left.
+        const never = gate()
+        await page.unroute("**/api/checkout")
+        await stubCheckout(page, async (route) => {
+          await never.wait
+          await okStub(route)
+        })
+        await row(page, world.open.session).getByRole("link").click()
+        await submit(page).click()
+        await expect(page.locator(".cls-booking")).toHaveAttribute("aria-busy", "true")
+        await page.evaluate(() => window.dispatchEvent(new PageTransitionEvent("pageshow", { persisted: true })))
+        await expect(page.locator(".cls-booking")).toHaveAttribute("aria-busy", "false")
+        await expect(submit(page)).toBeEnabled()
+      })
+
+      test("after 30 seconds the button stays locked and one calm sentence asks to keep the page open; the request is not cancelled", async ({ page }) => {
+        await page.setViewportSize({ width: 1440, height: 900 })
+        await page.clock.install()
+        const hold = gate()
+        const failed: string[] = []
+        page.on("requestfailed", (req) => {
+          if (req.url().includes("/api/checkout")) failed.push(req.url())
+        })
+        const bodies = await stubCheckout(page, async (route) => {
+          await hold.wait
+          await okStub(route)
+        })
+        await page.goto(home(locale))
+        await row(page, world.open.session).getByRole("link").click()
+        await submit(page).click()
+        await expect(page.locator("[data-slow]")).toHaveCount(0)
+        await page.clock.fastForward(31_000)
+        await expect(page.locator("[data-slow]")).toContainText(locale === "fr" ? /plus de temps que d'habitude/ : /longer than usual/)
+        await expect(submit(page)).toBeDisabled()
+        await page.keyboard.press("Escape")
+        await expect(sheet(page)).toBeVisible()
+        expect(bodies).toHaveLength(1)
+        expect(failed).toEqual([])
+        hold.release()
+        await page.waitForURL(STUB_URL)
+        expect(bodies).toHaveLength(1)
+      })
+
       test("seats run out while the sheet is open: fewer left, then none", async ({ page }) => {
         await page.setViewportSize({ width: 1440, height: 900 })
         let answer = 1
@@ -263,6 +389,43 @@ test.describe("class pages", () => {
         expect(sent).toMatchObject({ sessionId: String(world.full.session), email: "wait@example.com", locale })
         const text = (await sheet(page).innerText()).toLowerCase()
         expect(text).not.toMatch(/offre|offer|réservée pour vous|reserved for you|held|mise de côté pour/)
+      })
+
+      test("two full classes: each has its own waitlist form, and a late answer for one never shows on the other", async ({ page }) => {
+        await page.setViewportSize({ width: 1440, height: 900 })
+        const hold = gate()
+        const sent: string[] = []
+        await page.route("**/api/waitlist", async (route) => {
+          const body = route.request().postDataJSON() as { sessionId: string }
+          sent.push(body.sessionId)
+          // The answer for the first class comes late, after the buyer moved to the second.
+          if (body.sessionId === String(world.full.session)) await hold.wait
+          await route.fulfill({ status: 200, contentType: "application/json", body: JSON.stringify({ ok: true }) })
+        })
+        await page.goto(home(locale))
+
+        await row(page, world.full.session).getByRole("link").click()
+        await expect(sheet(page)).toHaveAttribute("data-session-id", String(world.full.session))
+        await sheet(page).locator('input[type="email"]').fill("a@example.com")
+        await sheet(page).locator("[data-waitlist-submit]").click()
+        await expect.poll(() => sent.length).toBe(1)
+
+        await row(page, world.full2.session).getByRole("link").click()
+        await expect(sheet(page)).toHaveAttribute("data-session-id", String(world.full2.session))
+        await expect(sheet(page).locator("[data-waitlist-form]")).toBeVisible()
+        await expect(sheet(page).locator("[data-waitlist-confirmation]")).toHaveCount(0)
+        await expect(sheet(page).locator('input[type="email"]')).toHaveValue("")
+
+        hold.release()
+        // Give the late answer time to land; it must not show on the second class.
+        await page.evaluate(() => new Promise((resolve) => setTimeout(resolve, 400)))
+        await expect(sheet(page).locator("[data-waitlist-confirmation]")).toHaveCount(0)
+        await expect(sheet(page).locator("[data-waitlist-form]")).toBeVisible()
+
+        await sheet(page).locator('input[type="email"]').fill("b@example.com")
+        await sheet(page).locator("[data-waitlist-submit]").click()
+        await expect(sheet(page).locator("[data-waitlist-confirmation]")).toBeVisible()
+        expect(sent).toEqual([String(world.full.session), String(world.full2.session)])
       })
 
       test("under the chosen row on a phone; the list does not move; Escape and the close button close it and give focus back", async ({ page }) => {
@@ -334,6 +497,14 @@ test.describe("class pages", () => {
     await page.goto(home("en"))
     await expect(row(page, world.open.session).getByRole("link")).toHaveAttribute("href", new RegExp(`/en/cart\\?session=${world.open.session}$`))
     await expect(row(page, world.full.session).getByRole("link")).toHaveAttribute("href", new RegExp(`/en/courses/${world.full.slugEn}$`))
+    // Follow both links: the booking page shows the class, the class page of the full class lists it as full.
+    await page.goto(await row(page, world.open.session).getByRole("link").getAttribute("href") ?? "/")
+    await expect(page.locator(".cls-summary")).toContainText(world.open.title)
+    await page.goto(home("en"))
+    await page.goto(await row(page, world.full.session).getByRole("link").getAttribute("href") ?? "/")
+    await expect(page).toHaveURL(new RegExp(`/en/courses/${world.full.slugEn}$`))
+    await expect(page.getByRole("heading", { level: 1 })).toHaveText(world.full.title)
+    await expect(row(page, world.full.session)).toHaveClass(/\bfull\b/)
     await page.goto(home("fr"))
     await expect(row(page, world.open.session).getByRole("link")).toHaveAttribute("href", new RegExp(`/fr/panier\\?session=${world.open.session}$`))
     await context.close()
@@ -346,8 +517,8 @@ test.describe("class pages", () => {
       context.waitForEvent("page"),
       row(page, world.open.session).getByRole("link").click({ modifiers: ["ControlOrMeta"] }),
     ])
-    await popup.waitForLoadState("domcontentloaded")
-    expect(popup.url()).toContain(`/en/cart?session=${world.open.session}`)
+    // The new tab starts at about:blank: wait for its address.
+    await popup.waitForURL(new RegExp(`/en/cart\\?session=${world.open.session}`))
     await expect(sheet(page)).toHaveCount(0)
   })
 
@@ -402,6 +573,18 @@ test.describe("class pages", () => {
     await expect(nav.getByRole("link", { name: /^classes$/i })).toHaveAttribute("aria-current", "page")
   })
 
+  test("the filter links are at least 44px tall and wide on a phone", async ({ page }) => {
+    await page.setViewportSize({ width: 375, height: 800 })
+    await page.goto(coursesPath("en"))
+    const links = page.locator("a.cls-filter-link")
+    const count = await links.count()
+    for (let i = 0; i < count; i++) {
+      const box = await links.nth(i).boundingBox()
+      expect(box!.height).toBeGreaterThanOrEqual(44)
+      expect(box!.width).toBeGreaterThanOrEqual(44)
+    }
+  })
+
   // ───────── Class page ─────────
 
   for (const locale of LOCALES) {
@@ -454,7 +637,49 @@ test.describe("class pages", () => {
         await expect(page.getByRole("main").getByRole("link", { name: locale === "fr" ? "Voir les cours" : "Browse courses" })).toBeVisible()
       }
     })
+
+    test(`${locale}: without JavaScript the form cannot send names and emails in the address, and says payment needs JavaScript`, async ({ browser, baseURL }) => {
+      const context = await browser.newContext({ baseURL, javaScriptEnabled: false })
+      const page = await context.newPage()
+      await page.goto(`${cartPath(locale)}?session=${world.open.session}&qty=2`)
+      await expect(page.locator("form[data-booking-form]")).toHaveAttribute("method", "post")
+      await expect(submit(page)).toBeDisabled()
+      await expect(page.locator("[data-needs-js]")).toContainText(locale === "fr" ? /demande JavaScript/ : /needs JavaScript/)
+      await expect(page.locator("[data-needs-js]")).toContainText("@")
+      const before = page.url()
+      await page.locator("#buyer-email").fill("someone@example.com")
+      await page.locator("#buyer-email").press("Enter")
+      await page.locator("#guest-0-firstName").fill("Ana")
+      await page.locator("#guest-0-firstName").press("Enter")
+      expect(page.url()).toBe(before)
+      expect(page.url()).not.toMatch(/example\.com|firstName|email=/)
+      await context.close()
+    })
   }
+
+  test("an archived course (online or with classes) is not available in the booking page", async ({ page }) => {
+    const archive = (id: number) =>
+      payload().update({ collection: "courses", id, overrideAccess: true, context: { skipStripeSync: true }, data: { status: "archived" } })
+    const notAvailable = async (url: string) => {
+      await page.goto(url)
+      await expect(page.locator(".cls-empty-state")).toBeVisible()
+      await expect(page.locator("form[data-booking-form]")).toHaveCount(0)
+      await expect(page.getByRole("main").getByRole("link", { name: "Browse courses" })).toBeVisible()
+    }
+
+    const online = await makeCourse(payload(), "online")
+    await page.goto(`/en/cart?course=${online.id}`)
+    await expect(page.getByRole("button", { name: /^Buy\b/ })).toBeVisible()
+    await archive(Number(online.id))
+    await notAvailable(`/en/cart?course=${online.id}`)
+
+    const inPerson = await course("archived")
+    const sessionId = await session(inPerson.id, 30, 4)
+    await page.goto(`/en/cart?session=${sessionId}`)
+    await expect(page.locator("form[data-booking-form]")).toBeVisible()
+    await archive(inPerson.id)
+    await notAvailable(`/en/cart?session=${sessionId}`)
+  })
 
   // ───────── Header and footer ─────────
 
@@ -470,48 +695,72 @@ test.describe("class pages", () => {
       }
     }
   })
+})
 
-  // ───────── Pictures ─────────
+// ───────── Pictures ─────────
+// Their own describe, not ordered: a failure above can't stop them. One test per picture.
 
-  test("pictures: home sheet, home full class, class list, class page top, class page sheet, booking page with 3 places", async ({ browser, baseURL }) => {
-    test.setTimeout(300_000)
-    for (const locale of LOCALES) {
-      for (const width of [390, 1440]) {
-        const context = await browser.newContext({ baseURL, viewport: { width, height: width === 390 ? 844 : 900 } })
-        const page = await context.newPage()
-        const shot = async (name: string, locator?: ReturnType<Page["locator"]>) => {
-          await page.addStyleTag({ content: "nextjs-portal { display: none !important; }" })
-          await page.evaluate(() => document.fonts.ready)
-          const file = path.join(SHOT_DIR, `${locale}-${name}-${width}.png`)
-          if (locator) await locator.screenshot({ path: file })
-          else await page.screenshot({ path: file, fullPage: true })
-        }
+test.describe("class pages: pictures", () => {
+  test.skip(!HAS_DB, "needs a throwaway DB branch (local / CI)")
+  const { world } = useWorld()
 
+  for (const locale of LOCALES) {
+    for (const width of [390, 1440]) {
+      const height = width === 390 ? 844 : 900
+
+      async function shoot(page: Page, name: string, target?: ReturnType<Page["locator"]>) {
+        await page.addStyleTag({ content: "nextjs-portal { display: none !important; }" })
+        await page.evaluate(() => document.fonts.ready)
+        const file = path.join(SHOT_DIR, `${locale}-${name}-${width}.png`)
+        if (target) await target.screenshot({ path: file })
+        else await page.screenshot({ path: file, fullPage: true })
+      }
+
+      test(`${locale} ${width}: home with the sheet open`, async ({ page }) => {
+        await page.setViewportSize({ width, height })
         await page.goto(home(locale))
         await row(page, world.open.session).getByRole("link").click()
         await expect(sheet(page)).toBeVisible()
-        await shot("home-sheet-open", page.locator("#classes"))
+        await shoot(page, "home-sheet-open", page.locator("#classes"))
+      })
 
+      test(`${locale} ${width}: home with a full class open`, async ({ page }) => {
+        await page.setViewportSize({ width, height })
+        await page.goto(home(locale))
         await row(page, world.full.session).getByRole("link").click()
         await expect(sheet(page).locator("[data-waitlist-form]")).toBeVisible()
-        await shot("home-full-class-open", page.locator("#classes"))
+        await shoot(page, "home-full-class-open", page.locator("#classes"))
+      })
 
+      test(`${locale} ${width}: class list`, async ({ page }) => {
+        await page.setViewportSize({ width, height })
         await page.goto(coursesPath(locale))
-        await shot("class-list")
+        await expect(page.locator("article.cls-card").first()).toBeVisible()
+        await shoot(page, "class-list")
+      })
 
+      test(`${locale} ${width}: class page top`, async ({ page }) => {
+        await page.setViewportSize({ width, height })
         await page.goto(coursePath(locale, world.open))
+        await expect(page.getByRole("heading", { level: 1 })).toBeVisible()
         await page.evaluate(() => window.scrollTo(0, 0))
         await page.screenshot({ path: path.join(SHOT_DIR, `${locale}-class-page-top-${width}.png`) })
+      })
 
+      test(`${locale} ${width}: class page with the sheet open`, async ({ page }) => {
+        await page.setViewportSize({ width, height })
+        await page.goto(coursePath(locale, world.open))
         await row(page, world.open.session).getByRole("link").click()
         await expect(sheet(page)).toBeVisible()
-        await shot("class-page-sheet-open")
+        await shoot(page, "class-page-sheet-open")
+      })
 
+      test(`${locale} ${width}: booking page with three places`, async ({ page }) => {
+        await page.setViewportSize({ width, height })
         await page.goto(`${cartPath(locale)}?session=${world.open.session}&qty=3`)
         await expect(page.locator('input[data-seat="3"]')).toBeChecked()
-        await shot("booking-page-3-places")
-        await context.close()
-      }
+        await shoot(page, "booking-page-3-places")
+      })
     }
-  })
+  }
 })

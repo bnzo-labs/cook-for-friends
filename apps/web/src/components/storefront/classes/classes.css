@@ -138,7 +138,10 @@
   position: absolute; top: -4px; right: -10px; display: inline-flex; align-items: center; justify-content: center;
   width: 44px; height: 44px; border: 0; border-radius: 8px; background: none; color: var(--color-fg-muted); cursor: pointer;
 }
-.cls-close:hover { background: var(--color-surface-muted); color: var(--color-fg); }
+.cls-close:disabled { opacity: .4; cursor: default; }
+.cls-booking[data-busy] .home-course:not(.on) { opacity: .55; }
+.cls-booking[data-busy] .home-row { cursor: progress; }
+.cls-close:not(:disabled):hover { background: var(--color-surface-muted); color: var(--color-fg); }
 .cls-close:focus-visible { outline: 2px solid var(--color-focus); outline-offset: 0; }
 .cls-close svg { width: 18px; height: 18px; }
 .cls-waiting { margin-bottom: 20px; font-size: .9375rem; color: var(--color-fg-muted); }
@@ -262,9 +265,11 @@
 .cls-photo { position: relative; aspect-ratio: 4 / 3; overflow: hidden; border-radius: 8px; background: var(--color-surface); }
 
 /* Class list: photo, name, price, next date */
-.cls-filter { display: flex; flex-wrap: wrap; gap: 4px 20px; }
-.cls-filter-link {
-  display: inline-flex; align-items: center; min-height: 44px; border-radius: 4px; color: var(--color-fg-muted);
+.cls-filter { display: flex; flex-wrap: wrap; gap: 4px 14px; margin-left: -6px; }
+/* The links themselves are 44px tall and at least 44px wide: the target is the link, not a wrapper around it. */
+.cls-filter a.cls-filter-link {
+  display: flex; align-items: center; justify-content: center; box-sizing: border-box;
+  min-height: 44px; min-width: 44px; padding: 0 6px; border-radius: 4px; color: var(--color-fg-muted);
   text-decoration: none; text-underline-offset: 6px; transition: color 140ms;
 }
 .cls-filter-link:hover { color: var(--color-fg); text-decoration: underline; }

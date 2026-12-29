@@ -22,6 +22,9 @@ export interface ClassSheetProps {
   dataEdge?: "top" | "bottom"
   onWanted: (quantity: number) => void
   onAvailability: (sessionId: string, left: number) => void
+  /** A checkout is on its way: the close button waits. */
+  busy: boolean
+  onBusyChange: (busy: boolean) => void
   onClose: () => void
 }
 
@@ -60,6 +63,7 @@ export function ClassSheet(props: ClassSheetProps) {
       role="region"
       aria-labelledby="class-sheet-title"
       data-edge={props.dataEdge}
+      aria-busy={props.busy}
       data-class-sheet
       data-session-id={row.sessionId}
       tabIndex={-1}
@@ -83,7 +87,7 @@ export function ClassSheet(props: ClassSheetProps) {
             ) : null}
           </p>
         ) : null}
-        <button type="button" className="cls-close" onClick={props.onClose} aria-label={t("close")} data-sheet-close>
+        <button type="button" className="cls-close" onClick={props.onClose} disabled={props.busy} aria-label={t("close")} data-sheet-close>
           <CloseIcon />
         </button>
       </div>
@@ -96,7 +100,7 @@ export function ClassSheet(props: ClassSheetProps) {
             </p>
           ) : null}
           <p className="cls-waiting">{t("full_note")}</p>
-          <WaitlistForm sessionId={row.sessionId} dateLabel={day} defaultEmail={props.defaultEmail} inSheet />
+          <WaitlistForm key={row.sessionId} sessionId={row.sessionId} defaultEmail={props.defaultEmail} />
         </>
       ) : (
         <BookingForm
@@ -113,6 +117,7 @@ export function ClassSheet(props: ClassSheetProps) {
           taxNote={props.taxNote}
           onQuantityChange={props.onWanted}
           onAvailability={(left) => props.onAvailability(row.sessionId, left)}
+          onBusyChange={props.onBusyChange}
         />
       )}
     </div>
