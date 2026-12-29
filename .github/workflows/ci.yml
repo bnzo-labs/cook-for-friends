@@ -205,7 +205,17 @@ jobs:
           export TEST_DATABASE_URL="$DB_URL"
           export DATABASE_URL="$DB_URL"
           export DATABASE_URL_DIRECT="$DB_URL"
-          pnpm payload migrate
+          # Exit code 70: the command ended before doing its work (apps/web/scripts/must-finish.mjs).
+          again() {
+            local code=0
+            for attempt in 1 2 3; do
+              code=0; "$@" || code=$?
+              if [ "$code" -ne 70 ]; then return "$code"; fi
+              echo "::warning::$* ended before it finished (attempt $attempt)"
+            done
+            return "$code"
+          }
+          again pnpm payload migrate
           pnpm test
 
       # neondatabase/delete-branch-action v3.2.1
@@ -417,17 +427,22 @@ jobs:
         if: steps.gate.outputs.enabled == 'true'
         working-directory: apps/web
         run: |
-          pnpm payload migrate
-          pnpm seed
-          # This script sometimes ends at once with status 0 and creates nothing. The tests that need
-          # its ids then skip, and CI looks green. Try again, and fail if the ids are still missing.
-          for attempt in 1 2 3; do
-            pnpm payload run test/e2e-seed.ts
-            if grep -q '^E2E_SESSION_ID=' "$GITHUB_ENV"; then break; fi
-            echo "::warning::e2e-seed created nothing (attempt $attempt)"
-          done
+          # Exit code 70: the command ended before doing its work (apps/web/scripts/must-finish.mjs).
+          again() {
+            local code=0
+            for attempt in 1 2 3; do
+              code=0; "$@" || code=$?
+              if [ "$code" -ne 70 ]; then return "$code"; fi
+              echo "::warning::$* ended before it finished (attempt $attempt)"
+            done
+            return "$code"
+          }
+          again pnpm payload migrate
+          again pnpm seed
+          again pnpm payload run test/e2e-seed.ts
+          # Without these ids the tests that need them skip, and CI looks green.
           grep -q '^E2E_SESSION_ID=' "$GITHUB_ENV"
-          pnpm payload run test/lighthouse-seed.ts
+          again pnpm payload run test/lighthouse-seed.ts
 
       - name: Build
         if: steps.gate.outputs.enabled == 'true'
