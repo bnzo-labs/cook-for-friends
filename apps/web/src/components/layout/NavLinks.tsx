@@ -3,22 +3,23 @@
 import { useTranslations } from "next-intl"
 import { Link, usePathname } from "@/i18n/navigation"
 import { cn } from "@/lib/utils"
-import { NAV_ITEMS } from "./nav-items"
+import { navItems } from "./nav-items"
 
 interface NavLinksProps {
+  shop: boolean
   orientation?: "horizontal" | "vertical"
   /** Called after a link is activated (used to close the mobile sheet). */
   onNavigate?: () => void
   className?: string
 }
 
-export function NavLinks({ orientation = "horizontal", onNavigate, className }: NavLinksProps) {
+export function NavLinks({ shop, orientation = "horizontal", onNavigate, className }: NavLinksProps) {
   const t = useTranslations("layout.nav")
   const pathname = usePathname()
 
   return (
     <ul className={cn("flex", orientation === "horizontal" ? "items-center gap-8" : "flex-col gap-1", className)}>
-      {NAV_ITEMS.map((item) => {
+      {navItems(shop).map((item) => {
         const active = pathname === item.href || pathname.startsWith(`${item.href}/`)
         return (
           <li key={item.href}>

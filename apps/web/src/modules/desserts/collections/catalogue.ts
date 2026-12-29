@@ -1,3 +1,4 @@
+import { isShopEnabled } from "@/lib/shop"
 import { APIError, ValidationError, type CollectionConfig, type Field } from "payload"
 import { applyDollarMirror } from "@/lib/dollars"
 import { isAdmin, isStaffOrAdmin } from "@/modules/identity"
@@ -16,7 +17,7 @@ export const flavours: CollectionConfig = {
   access,
   lockDocuments: false,
   labels: { singular: t("Saveur", "Flavour", "Sabor"), plural: t("Saveurs", "Flavours", "Sabores") },
-  admin: { group, useAsTitle: "name" },
+  admin: { hidden: !isShopEnabled(), group, useAsTitle: "name" },
   hooks: {
     beforeDelete: [
       async ({ id, req }) => {
@@ -50,7 +51,7 @@ export const desserts: CollectionConfig = {
   access,
   lockDocuments: false,
   labels: { singular: t("Dessert", "Dessert", "Postre"), plural: group },
-  admin: { group, useAsTitle: "title" },
+  admin: { hidden: !isShopEnabled(), group, useAsTitle: "title" },
   hooks: {
     beforeValidate: [
       ({ data, originalDoc }) => {

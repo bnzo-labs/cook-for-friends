@@ -438,6 +438,8 @@ export type EmailData = {
 ## 5. Routes
 
 ### 5.1 HTTP API (Next route handlers, `src/app/api/**`)
+Unless `SHOP_ENABLED=1`, POST to `/api/dessert-checkout` and `/api/cake-requests` returns 404 before processing. Stripe webhooks remain active.
+
 | Method & path | Owner | Auth | Body / query → response |
 |---------------|-------|------|--------------------------|
 | `POST /api/auth/magic-link/request` | identity | public, rate-limited (5/email/h, 20/IP/h) | `{ email, locale, next? }` → `200 { ok: true }` always |
@@ -467,6 +469,8 @@ export type EmailData = {
 | `GET /api/cron/jobs` | platform → `payload.jobs.run()` | CRON_SECRET | every 5 min |
 
 ### 5.2 Pages (`src/app/(frontend)/[locale]/…`, translated pathnames)
+Unless `SHOP_ENABLED=1`, `/produits` / `/products`, `/desserts` and all their descendants (including cart and thank-you), plus `/gateaux/soumission` / `/cakes/quote`, return 404 in both locales.
+
 | Route (fr / en) | Owner |
 |-----------------|-------|
 | `/` | storefront |

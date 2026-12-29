@@ -16,7 +16,7 @@ import { LocaleSwitcher } from "./LocaleSwitcher"
 import { NavLinks } from "./NavLinks"
 
 /** Mobile navigation drawer. Hidden from `md` up, where the inline nav shows. */
-export function MobileNav() {
+export function MobileNav({ shop }: { shop: boolean }) {
   const t = useTranslations("layout")
   const tui = useTranslations("ui")
   const [open, setOpen] = useState(false)
@@ -34,7 +34,7 @@ export function MobileNav() {
           <SheetDescription className="sr-only">{t("menu_description")}</SheetDescription>
         </SheetHeader>
         <nav aria-label={t("mobile_nav_label")} className="mt-4">
-          <NavLinks orientation="vertical" onNavigate={() => setOpen(false)} />
+          <NavLinks shop={shop} orientation="vertical" onNavigate={() => setOpen(false)} />
         </nav>
         <div className="mt-auto border-t border-border pt-4">
           <LocaleSwitcher />

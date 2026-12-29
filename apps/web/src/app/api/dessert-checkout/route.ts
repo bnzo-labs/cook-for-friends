@@ -1,3 +1,4 @@
+import { isShopEnabled } from "@/lib/shop"
 import { errorIdentifiers } from "@/lib/log-error"
 import { createHash } from "node:crypto"
 import { cartCookieHeader, newCartToken, readCartToken } from "@/modules/commerce"
@@ -14,6 +15,7 @@ import {
 export const runtime = "nodejs"
 
 export async function POST(request: Request) {
+  if (!isShopEnabled()) return new Response(null, { status: 404 })
   if (!isAllowedOrigin(request)) return forbiddenOrigin()
   const existing = readCartToken(request.headers)
   const token = existing ?? newCartToken()

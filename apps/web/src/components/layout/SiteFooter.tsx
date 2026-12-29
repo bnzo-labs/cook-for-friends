@@ -1,11 +1,15 @@
+import { isShopEnabled } from "@/lib/shop"
+import { connection } from "next/server"
 import Image from "next/image"
 import { getTranslations } from "next-intl/server"
 import { Link } from "@/i18n/navigation"
 import { Container } from "./Container"
 import { LocaleSwitcher } from "./LocaleSwitcher"
-import { NAV_ITEMS } from "./nav-items"
+import { navItems } from "./nav-items"
 
 export async function SiteFooter({ locale }: { locale: string }) {
+  await connection()
+  const shop = isShopEnabled()
   const t = await getTranslations({ locale, namespace: "layout" })
   const year = new Date().getFullYear()
 
@@ -29,7 +33,7 @@ export async function SiteFooter({ locale }: { locale: string }) {
               {t("footer.explore")}
             </p>
             <ul className="flex flex-col gap-2">
-              {NAV_ITEMS.map((item) => (
+              {navItems(shop).map((item) => (
                 <li key={item.href}>
                   <Link
                     href={item.href}
@@ -39,22 +43,26 @@ export async function SiteFooter({ locale }: { locale: string }) {
                   </Link>
                 </li>
               ))}
-              <li>
-                <Link
-                  href="/desserts"
-                  className="rounded-sm text-fg transition-colors duration-(--duration-fast) hover:text-primary"
-                >
-                  {t("footer.desserts")}
-                </Link>
-              </li>
-              <li>
-                <Link
-                  href="/cakes/quote"
-                  className="rounded-sm text-fg transition-colors duration-(--duration-fast) hover:text-primary"
-                >
-                  {t("footer.cake_quote")}
-                </Link>
-              </li>
+              {shop && (
+                <>
+                  <li>
+                    <Link
+                      href="/desserts"
+                      className="rounded-sm text-fg transition-colors duration-(--duration-fast) hover:text-primary"
+                    >
+                      {t("footer.desserts")}
+                    </Link>
+                  </li>
+                  <li>
+                    <Link
+                      href="/cakes/quote"
+                      className="rounded-sm text-fg transition-colors duration-(--duration-fast) hover:text-primary"
+                    >
+                      {t("footer.cake_quote")}
+                    </Link>
+                  </li>
+                </>
+              )}
             </ul>
           </nav>
           <div>

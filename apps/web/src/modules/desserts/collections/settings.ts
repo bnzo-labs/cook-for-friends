@@ -1,3 +1,4 @@
+import { isShopEnabled } from "@/lib/shop"
 import { settingsGroup } from "@/lib/settings-group"
 import { notificationEmail } from "../notification-email"
 import { ValidationError, type Field, type GlobalConfig } from "payload"
@@ -204,7 +205,7 @@ export function prepareSettings(data: SettingsInput, originalDoc?: SettingsInput
 export const settings: GlobalConfig = {
   slug: "dessert-settings",
   label: t("Réglages des desserts", "Dessert settings", "Ajustes de postres"),
-  admin: { group: settingsGroup },
+  admin: { hidden: !isShopEnabled(), group: settingsGroup },
   access: { read: isStaffOrAdmin, update: isAdmin },
   hooks: {
     beforeValidate: [

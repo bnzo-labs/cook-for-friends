@@ -25,6 +25,8 @@ const DEFAULT_EMAIL_FROM_NAME = "Cook For Friends"
 const FORBIDDEN_IN_SENDER_NAME = /[\r\n\p{Zl}\p{Zp}<>"]/u
 
 export const serverSchema = z.object({
+  SHOP_ENABLED: z.string().optional(),
+
   // Database
   DATABASE_URL: z.string().min(1, "DATABASE_URL is required"),
   DATABASE_URL_DIRECT: z.string().min(1, "DATABASE_URL_DIRECT is required"),
@@ -190,7 +192,7 @@ function parseEnv() {
   // vars, so we use NEXT_PUBLIC_SKIP_ENV_VALIDATION instead of SKIP_ENV_VALIDATION.
   if (process.env.NEXT_PUBLIC_SKIP_ENV_VALIDATION === "1") {
     return {
-      server: {} as z.infer<typeof serverSchema>,
+      server: { SHOP_ENABLED: process.env.SHOP_ENABLED } as z.infer<typeof serverSchema>,
       client: {} as z.infer<typeof clientSchema>,
     }
   }

@@ -1,3 +1,5 @@
+import { isShopEnabled } from "@/lib/shop"
+import { connection } from "next/server"
 import { getTranslations } from "next-intl/server"
 import { Container } from "./Container"
 import { Logo } from "./Logo"
@@ -6,6 +8,8 @@ import { MobileNav } from "./MobileNav"
 import { NavLinks } from "./NavLinks"
 
 export async function SiteHeader({ locale }: { locale: string }) {
+  await connection()
+  const shop = isShopEnabled()
   const t = await getTranslations({ locale, namespace: "layout" })
 
   return (
@@ -14,10 +18,10 @@ export async function SiteHeader({ locale }: { locale: string }) {
         <Logo label={t("brand_home")} />
         <div className="flex items-center gap-4 md:gap-10">
           <nav aria-label={t("main_nav_label")} className="hidden md:block">
-            <NavLinks />
+            <NavLinks shop={shop} />
           </nav>
           <LocaleSwitcher className="hidden md:block" />
-          <MobileNav />
+          <MobileNav shop={shop} />
         </div>
       </Container>
     </header>

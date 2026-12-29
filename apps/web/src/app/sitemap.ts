@@ -1,3 +1,4 @@
+import { isShopEnabled, isShopPath } from "@/lib/shop"
 import type { MetadataRoute } from "next"
 import { getPayload } from "@/lib/payload"
 import { locales, defaultLocale, type Locale } from "@/i18n/locales"
@@ -47,6 +48,7 @@ export function entriesFor(paths: LocalizedPaths, lastModified?: string): Entry[
 }
 
 export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
+  const shop = isShopEnabled()
   const payload = await getPayload()
   const [courses, products, pages] = await Promise.all([
     payload.find({
@@ -61,7 +63,7 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
       select: { slug: true, updatedAt: true },
       overrideAccess: true,
     }),
-    payload.find({
+    shop ? payload.find({
       collection: "products",
       where: { status: { equals: "published" } },
       locale: "all",
@@ -70,7 +72,7 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
       pagination: false,
       select: { slug: true, updatedAt: true },
       overrideAccess: true,
-    }),
+    }) : { docs: [] },
     payload.find({
       collection: "pages",
       where: { _status: { equals: "published" } },
@@ -86,10 +88,14 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
   const out: Entry[] = [
     ...entriesFor(staticPaths("/")),
     ...entriesFor(staticPaths("/courses")),
-    ...entriesFor(staticPaths("/products")),
-    ...entriesFor(staticPaths("/cakes/quote")),
-    ...entriesFor(staticPaths("/desserts")),
   ]
+  if (shop) {
+    out.push(
+      ...entriesFor(staticPaths("/products")),
+      ...entriesFor(staticPaths("/cakes/quote")),
+      ...entriesFor(staticPaths("/desserts")),
+    )
+  }
 
   for (const doc of courses.docs) {
     const slugs = toSlugs(doc.slug)
@@ -102,7 +108,9 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
   for (const doc of pages.docs) {
     const slugs = toSlugs(doc.slug)
     if (!slugs || locales.some((l) => HOME_SLUGS.has(slugs[l]))) continue
-    out.push(...entriesFor(pagePaths(slugs), doc.updatedAt))
+    const paths = pagePaths(slugs)
+    if (!shop && Object.values(paths).some(isShopPath)) continue
+    out.push(...entriesFor(paths, doc.updatedAt))
   }
   return out
 }
