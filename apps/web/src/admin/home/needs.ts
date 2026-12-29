@@ -17,8 +17,11 @@ import {
 
 export type NeedItem =
   | { kind: "refund"; enrollmentId: number; orderNumber: string }
+  | { kind: "refunds"; count: number }
   | { kind: "waitlist"; classId: number; courseTitle: string; startsAt: string; waiting: number; free: number }
+  | { kind: "waitlistRest"; count: number }
   | { kind: "stripe"; courseId: number; title: string }
+  | { kind: "stripes"; count: number }
   | { kind: "comments"; count: number }
 
 const idOf = (v: number | { id: number }): number => (typeof v === "object" ? v.id : v)
@@ -201,28 +204,54 @@ async function commentItems(payload: Finder, req: PayloadRequest): Promise<NeedI
   return totalDocs > 0 ? [{ kind: "comments", count: totalDocs }] : []
 }
 
-async function safely(name: string, run: () => Promise<NeedItem[]>): Promise<NeedItem[]> {
-  try {
-    return await run()
-  } catch (e) {
-    console.error("home.needs.failed", name, e instanceof Error ? e.name : "unknown")
-    return []
-  }
+/** Most classes with people waiting that get a line of their own; the rest share one. */
+export const MAX_WAITLIST_LINES = 3
+
+/**
+ * Keeps the list short: one line per kind for refunds and courses (one matter by name,
+ * several as a count), up to three classes with people waiting soonest first, then one line for the rest.
+ */
+export function condenseNeeds(items: NeedItem[]): NeedItem[] {
+  const refunds = items.filter((i) => i.kind === "refund")
+  const waitlist = items
+    .filter((i): i is Extract<NeedItem, { kind: "waitlist" }> => i.kind === "waitlist")
+    .sort((a, b) => a.startsAt.localeCompare(b.startsAt))
+  const stripe = items.filter((i) => i.kind === "stripe")
+  const comments = items.filter((i) => i.kind === "comments")
+  const rest = waitlist.slice(MAX_WAITLIST_LINES)
+  return [
+    ...(refunds.length > 1 ? [{ kind: "refunds" as const, count: refunds.length }] : refunds),
+    ...waitlist.slice(0, MAX_WAITLIST_LINES),
+    ...(rest.length ? [{ kind: "waitlistRest" as const, count: rest.length }] : []),
+    ...(stripe.length > 1 ? [{ kind: "stripes" as const, count: stripe.length }] : stripe),
+    ...comments,
+  ]
 }
+
+/** `failed` is true when any source could not be read: the list is then incomplete. */
+export type NeedsResult = { items: NeedItem[]; failed: boolean }
 
 export async function fetchNeeds(
   payload: Finder,
   req: PayloadRequest,
   lang: string,
   now = new Date(),
-): Promise<NeedItem[]> {
+): Promise<NeedsResult> {
+  let failed = false
+  const safely = async (name: string, run: () => Promise<NeedItem[]>): Promise<NeedItem[]> => {
+    try {
+      return await run()
+    } catch (e) {
+      failed = true
+      console.error("home.needs.failed", name, e instanceof Error ? e.name : "unknown")
+      return []
+    }
+  }
   const [refunds, waitlist, stripe, comments] = await Promise.all([
     safely("refunds", () => refundItems(payload, req)),
     safely("waitlist", () => waitlistItems(payload, req, lang, now)),
     safely("stripe", () => stripeItems(payload, req, lang)),
     safely("comments", () => commentItems(payload, req)),
   ])
-  // Soonest class first, so the one that is about to happen leads.
-  const byStart = [...waitlist].sort((a, b) => (a.kind === "waitlist" && b.kind === "waitlist" ? a.startsAt.localeCompare(b.startsAt) : 0))
-  return [...refunds, ...byStart, ...stripe, ...comments]
+  return { items: condenseNeeds([...refunds, ...waitlist, ...stripe, ...comments]), failed }
 }

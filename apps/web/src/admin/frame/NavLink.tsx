@@ -2,7 +2,7 @@
 
 import Link from "next/link"
 import { usePathname } from "next/navigation"
-import type { ReactNode } from "react"
+import { useState, type ReactNode } from "react"
 
 import { isCurrent, type MenuItem } from "./menu-model"
 
@@ -22,6 +22,27 @@ export function NavLink({ item, className, children, onlyExact }: Props) {
     <Link href={item.href} className={className} aria-current={current ? "page" : undefined}>
       {children}
     </Link>
+  )
+}
+
+/** The closed "More" group. It opens by itself when the current screen is one of its links. */
+export function MoreGroup({ items, label }: { items: MenuItem[]; label: string }) {
+  const pathname = usePathname() ?? ""
+  const inside = items.some((i) => isCurrent(i, pathname))
+  // A person's own open/close choice holds only on the screen where they made it.
+  const [choice, setChoice] = useState<{ path: string; open: boolean } | null>(null)
+  const open = choice && choice.path === pathname ? choice.open : inside
+  return (
+    <details className="cff-nav__more" open={open} onToggle={(e) => setChoice({ path: pathname, open: e.currentTarget.open })}>
+      <summary>{label}</summary>
+      <ul>
+        {items.map((item) => (
+          <li key={item.id}>
+            <NavLink item={item}>{item.label}</NavLink>
+          </li>
+        ))}
+      </ul>
+    </details>
   )
 }
 

@@ -48,7 +48,8 @@ test("both revenue rows include class and dessert sales", async ({ page, baseURL
     for (const period of ["week", "month"] as const) {
       const row = page.getByTestId(`revenue-${period}`)
       await expect(row.getByText(money.format((before[`${period}Total`] + 3500) / 100), { exact: true })).toBeVisible()
-      await expect(row.getByText(`${before[`${period}Orders`] + 2} orders`, { exact: true })).toBeVisible()
+      // The orders column holds the bare number (the column header says what it counts).
+      await expect(row.locator("td").nth(1)).toHaveText(String(before[`${period}Orders`] + 2))
     }
     for (const width of [320, 390, 1440]) {
       await page.setViewportSize({ width, height: 900 })

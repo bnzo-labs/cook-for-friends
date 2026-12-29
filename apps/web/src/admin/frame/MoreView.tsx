@@ -6,6 +6,7 @@ import { isStaff } from "@/modules/identity"
 import "./frame.css"
 import "./pages.css"
 import { frameMenu } from "./frame-data"
+import { InFrame } from "./InFrame"
 import { NavLink } from "./NavLink"
 import { strings } from "./strings"
 
@@ -13,8 +14,8 @@ import { strings } from "./strings"
  * `/admin/more`: the whole menu as one page. It is where the phone's "More" tab leads,
  * and it works on every screen size.
  */
-export function MoreView({ initPageResult }: AdminViewServerProps) {
-  const { req, permissions, visibleEntities } = initPageResult
+export function MoreView(view: AdminViewServerProps) {
+  const { req, permissions, visibleEntities } = view.initPageResult
   if (!isStaff(req.user)) redirect(`${req.payload.config.routes.admin}/login`)
   const { menu, lang, adminRoute } = frameMenu({ payload: req.payload, i18n: req.i18n, permissions, visibleEntities })
   const t = strings(lang)
@@ -23,6 +24,7 @@ export function MoreView({ initPageResult }: AdminViewServerProps) {
     ...(menu.more.length ? [{ id: "other", label: t.more, items: menu.more }] : []),
   ]
   return (
+    <InFrame view={view}>
     <main className="cff-view cff-more">
       <h1>{t.moreTitle}</h1>
       {groups.map((g) => (
@@ -48,6 +50,7 @@ export function MoreView({ initPageResult }: AdminViewServerProps) {
         </ul>
       </section>
     </main>
+    </InFrame>
   )
 }
 

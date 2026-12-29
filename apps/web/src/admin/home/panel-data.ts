@@ -41,6 +41,13 @@ export function toComing(rows: AttendeeRow[]): PanelData["coming"] {
     }))
 }
 
+/** Payload throws `NotFound` (404) for a missing document and `Forbidden` (403) when it cannot be read. */
+export function isNotFound(e: unknown): boolean {
+  if (typeof e !== "object" || e === null) return false
+  const { status, name } = e as { status?: unknown; name?: unknown }
+  return status === 404 || status === 403 || name === "NotFound" || name === "Forbidden"
+}
+
 export async function loadClassPanel(req: PayloadRequest, id: number, lang: string): Promise<PanelData | null> {
   const locale = contentLocale(lang)
   const doc = (await req.payload
@@ -53,7 +60,11 @@ export async function loadClassPanel(req: PayloadRequest, id: number, lang: stri
       overrideAccess: false,
       req,
     })
-    .catch(() => null)) as SessionDoc | null
+    .catch((e: unknown) => {
+      // Missing or not readable = "not found". Any other failure is a load error, never "not found".
+      if (isNotFound(e)) return null
+      throw e
+    })) as SessionDoc | null
   if (!doc) return null
 
   const [summary, attendees, waiting] = await Promise.all([

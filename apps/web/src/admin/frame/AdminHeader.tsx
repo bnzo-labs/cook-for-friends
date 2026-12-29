@@ -1,4 +1,5 @@
 import "./frame.css"
+import "./pages.css"
 import { canCreate, type FrameProps } from "./frame-data"
 import { NavLink } from "./NavLink"
 import { langOf, strings } from "./strings"

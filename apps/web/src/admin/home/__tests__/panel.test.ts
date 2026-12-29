@@ -2,7 +2,7 @@ import { describe, expect, it } from "vitest"
 
 import type { AttendeeRow } from "@/modules/commerce"
 
-import { parseClassId, toComing } from "../panel-data"
+import { isNotFound, parseClassId, toComing } from "../panel-data"
 
 describe("parseClassId", () => {
   it.each([["12", 12], [["7", "8"], 7]])("reads %j", (raw, id) => {
@@ -10,6 +10,19 @@ describe("parseClassId", () => {
   })
   it.each([undefined, "", "0", "-3", "1.5", "abc", "12abc", "1".repeat(20)])("ignores %j", (raw) => {
     expect(parseClassId(raw)).toBeNull()
+  })
+})
+
+describe("isNotFound", () => {
+  it("is true for a missing or unreadable class", () => {
+    expect(isNotFound({ status: 404 })).toBe(true)
+    expect(isNotFound({ name: "NotFound" })).toBe(true)
+    expect(isNotFound({ status: 403 })).toBe(true)
+  })
+  it("is false for any other failure, so a load error never reads as 'not found'", () => {
+    expect(isNotFound(new Error("connection reset"))).toBe(false)
+    expect(isNotFound({ status: 500 })).toBe(false)
+    expect(isNotFound(null)).toBe(false)
   })
 })
 

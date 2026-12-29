@@ -105,20 +105,7 @@ html, body {
   color: var(--cff-ink);
 }
 
-/* ── Top app bar ───────────────────────────────────────────────────── */
-/* Target only .app-header element itself — not child elements. */
-.app-header {
-  background: var(--cff-surface) !important;
-  border-bottom: 1.5px solid var(--cff-border) !important;
-  box-shadow: 0 1px 6px rgba(157, 36, 178, 0.06) !important;
-}
-
-/* ── Breadcrumb logo ───────────────────────────────────────────────── */
-/* Payload default is 18×18. Override to legible size. */
-.step-nav__home {
-  width: 28px !important;
-  height: 28px !important;
-}
+/* Payload's own top bar is reduced to a quiet row in admin/frame/frame.css. */
 
 /* ── Sidebar nav ───────────────────────────────────────────────────── */
 .nav {

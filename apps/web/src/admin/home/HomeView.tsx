@@ -9,7 +9,7 @@ import { Calendar } from "./Calendar"
 import { fetchCalendarClasses, groupByDay, type CalendarClass } from "./calendar-data"
 import { ClassPanel } from "./ClassPanel"
 import { rangeLabel } from "./format"
-import { fetchNeeds, type NeedItem } from "./needs"
+import { fetchNeeds, type NeedsResult } from "./needs"
 import { NeedsYou, needLines } from "./NeedsYou"
 import { loadClassPanel, parseClassId, type PanelData } from "./panel-data"
 import { resolveWeeks } from "./week"
@@ -40,16 +40,25 @@ export async function HomeView({ initPageResult, searchParams }: AdminViewServer
     console.error(what, e instanceof Error ? e.name : "unknown")
     return null
   }
-  const [loaded, needs, panel]: [CalendarClass[] | null, NeedItem[], PanelData | null] = await Promise.all([
+  const noNeeds: NeedsResult = { items: [], failed: false }
+  const [loaded, needs, panelResult]: [CalendarClass[] | null, NeedsResult, { data: PanelData | null; failed: boolean }] = await Promise.all([
     fetchCalendarClasses(req.payload, weeks, lang, req).catch(logged("home.calendar.failed")),
-    classId === null ? fetchNeeds(req.payload, req, lang) : Promise.resolve([]),
-    classId === null ? Promise.resolve(null) : loadClassPanel(req, classId, lang).catch(logged("home.panel.failed")),
+    classId === null ? fetchNeeds(req.payload, req, lang) : Promise.resolve(noNeeds),
+    classId === null
+      ? Promise.resolve({ data: null, failed: false })
+      : loadClassPanel(req, classId, lang).then(
+          (data) => ({ data, failed: false }),
+          (e: unknown) => {
+            logged("home.panel.failed")(e)
+            return { data: null, failed: true }
+          },
+        ),
   ])
   const failed = loaded === null
   const classes = loaded ?? []
 
   const byDay = groupByDay(classes)
-  const lines = needLines(needs, admin, t, lang, classHref)
+  const lines = needLines(needs.items, admin, t, lang, classHref)
   const closeHref = href(weekParam, null)
   const last = weeks.days[weeks.days.length - 1] ?? weeks.start
   const open = classId !== null
@@ -59,9 +68,9 @@ export async function HomeView({ initPageResult, searchParams }: AdminViewServer
       <h1 className="cff-vh">{t.homeTitle}</h1>
       <aside className="cff-home__side" aria-label={open ? t.panel : t.needsYou}>
         {open ? (
-          <ClassPanel data={panel} classId={classId} closeHref={closeHref} admin={admin} lang={lang} t={t} />
+          <ClassPanel data={panelResult.data} loadFailed={panelResult.failed} classId={classId} closeHref={closeHref} admin={admin} lang={lang} t={t} />
         ) : (
-          <NeedsYou lines={lines} t={t} />
+          <NeedsYou lines={lines} failed={needs.failed} t={t} />
         )}
       </aside>
       <div className="cff-home__main">

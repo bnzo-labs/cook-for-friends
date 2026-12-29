@@ -7,6 +7,8 @@ import { PanelFocus } from "./PanelFocus"
 
 type Props = {
   data: PanelData | null
+  /** The class could not be read (not the same as a class that does not exist). */
+  loadFailed: boolean
   classId: number
   closeHref: string
   admin: string
@@ -25,17 +27,17 @@ function Close({ href, label, className }: { href: string; label: string; classN
 }
 
 /** The right column when a class is open. Unknown or deleted classes get a plain message. */
-export function ClassPanel({ data, classId, closeHref, admin, lang, t }: Props) {
+export function ClassPanel({ data, loadFailed, classId, closeHref, admin, lang, t }: Props) {
   if (!data) {
     return (
       <section className="cff-panel" aria-labelledby={HEADING}>
         <PanelFocus classId={classId} headingId={HEADING} />
         <div className="cff-panel__head">
           <Close href={closeHref} label={t.back} className="cff-btn cff-panel__back" />
-          <h2 id={HEADING} tabIndex={-1}>{t.notFoundTitle}</h2>
+          <h2 id={HEADING} tabIndex={-1}>{loadFailed ? t.panel : t.notFoundTitle}</h2>
           <Close href={closeHref} label={t.close} className="cff-btn cff-panel__close" />
         </div>
-        <p>{t.notFoundBody}</p>
+        {loadFailed ? <p role="alert" className="cff-error">{t.panelLoadError}</p> : <p>{t.notFoundBody}</p>}
         <p><Link href={closeHref} prefetch={false} scroll={false}>{t.notFoundBack}</Link></p>
       </section>
     )
@@ -53,14 +55,12 @@ export function ClassPanel({ data, classId, closeHref, admin, lang, t }: Props) 
       </div>
       {data.cancelled ? <p className="cff-panel__off">{t.classCancelled}</p> : null}
       <dl className="cff-facts">
-        <dt>{t.course}</dt>
-        <dd>{data.courseTitle}</dd>
         <dt>{t.date}</dt>
         <dd>{longDate(data.day, lang)}</dd>
         <dt>{t.time}</dt>
         <dd>{formatTime(data.startsAt, lang)}</dd>
         <dt>{t.seats}</dt>
-        <dd>{t.seatsLine(data.confirmed, data.left)} <span className="cff-soft">({data.confirmed}/{data.capacity})</span></dd>
+        <dd>{t.seatsLine(data.confirmed, data.left)}</dd>
       </dl>
 
       {data.waiting.length ? (

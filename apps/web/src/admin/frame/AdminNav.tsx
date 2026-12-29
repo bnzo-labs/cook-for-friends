@@ -1,8 +1,8 @@
 import "./frame.css"
 import { frameMenu, type FrameProps } from "./frame-data"
-import type { MenuGroup, MenuItem } from "./menu-model"
+import type { MenuGroup } from "./menu-model"
 import { phoneTabs } from "./menu-model"
-import { NavLink, PhoneTabs } from "./NavLink"
+import { MoreGroup, NavLink, PhoneTabs } from "./NavLink"
 import { strings } from "./strings"
 
 const LOGO = { src: "/brand/logo-horizontal-color.png", width: 640, height: 280 }
@@ -20,18 +20,6 @@ function Group({ group }: { group: MenuGroup }) {
         ))}
       </ul>
     </section>
-  )
-}
-
-export function MoreLinks({ items }: { items: MenuItem[] }) {
-  return (
-    <ul>
-      {items.map((item) => (
-        <li key={item.id}>
-          <NavLink item={item}>{item.label}</NavLink>
-        </li>
-      ))}
-    </ul>
   )
 }
 
@@ -54,12 +42,7 @@ export function AdminNav(props: FrameProps) {
         {menu.groups.map((g) => (
           <Group key={g.id} group={g} />
         ))}
-        {menu.more.length > 0 ? (
-          <details className="cff-nav__more">
-            <summary>{t.more}</summary>
-            <MoreLinks items={menu.more} />
-          </details>
-        ) : null}
+        {menu.more.length > 0 ? <MoreGroup items={menu.more} label={t.more} /> : null}
         <div className="cff-nav__account">
           <ul>
             <li>

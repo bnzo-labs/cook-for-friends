@@ -465,7 +465,7 @@
   display: grid;
   grid-template-columns: 72px minmax(0, 1fr);
   gap: 7px 12px;
-  margin-top: 14px;
+  margin-top: 20px;
 }
 .cff-facts dt {
   color: var(--cf-soft);
@@ -507,10 +507,11 @@
   font-size: 14px;
 }
 .cff-panel__open {
-  margin-top: 20px;
+  margin-top: 28px;
+  padding-bottom: 8px;
 }
 
-/* Revenue and More: see pages.css. */
+/* Payload's own top bar, Revenue and More: see pages.css. */
 
 /* ── Login: same face and palette as the rest ─────────────────────── */
 .template-minimal {
