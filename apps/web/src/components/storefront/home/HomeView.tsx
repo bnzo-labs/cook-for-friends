@@ -4,7 +4,7 @@ import type { Locale } from "@/modules/_shared"
 import type { Page } from "@/payload-types"
 import { CLASSES_ANCHOR, HomeOpening } from "./HomeOpening"
 import { UpcomingClasses } from "./UpcomingClasses"
-import { loadHomeClasses } from "./load-classes"
+import type { HomeClasses } from "./load-classes"
 
 type Block = NonNullable<Page["layout"]>[number]
 
@@ -18,11 +18,8 @@ function clean(value: string | null | undefined): string | null {
  * The opening's words come from the first hero block of the CMS page. Without one, the approved text shows.
  * The hero block's image field is not used here: the opening is the approved film and photo.
  */
-export async function HomeView({ locale, blocks }: { locale: Locale; blocks: Block[] }) {
-  const [t, classes] = await Promise.all([
-    getTranslations({ locale, namespace: "storefront.home" }),
-    loadHomeClasses(locale),
-  ])
+export async function HomeView({ locale, blocks, classes }: { locale: Locale; blocks: Block[]; classes: HomeClasses }) {
+  const t = await getTranslations({ locale, namespace: "storefront.home" })
 
   const heroIndex = blocks.findIndex((b) => b.blockType === "hero")
   const first = blocks[heroIndex]

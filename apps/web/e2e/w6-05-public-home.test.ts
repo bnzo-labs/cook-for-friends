@@ -60,6 +60,19 @@ for (const locale of LOCALES) {
       expect(foreign).toEqual([])
     })
 
+    test("the first frame shows at once, and gives way when the film moves", async ({ page }) => {
+      await page.route("**/home/film.mp4", () => {}) // the film never arrives
+      await page.goto(home(locale), { waitUntil: "domcontentloaded" })
+      const first = page.locator(".home-first")
+      await expect(first).toHaveCSS("opacity", "1")
+      await expect(page.locator("[data-home-hero]")).not.toHaveAttribute("data-moving", "")
+      await page.unroute("**/home/film.mp4")
+
+      await page.goto(home(locale))
+      await filmFinished(page)
+      await expect(first).toHaveCSS("opacity", "0")
+    })
+
     test("the photo goes through next/image", async ({ page }) => {
       await page.goto(home(locale))
       const src = await page.locator(".home-photo").getAttribute("src")

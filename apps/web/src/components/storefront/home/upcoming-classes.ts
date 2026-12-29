@@ -1,4 +1,4 @@
-import type { CourseCard, CourseView, SessionSummary } from "@/modules/catalog"
+import type { CourseCard, SessionSummary } from "@/modules/catalog"
 import type { Money } from "@/modules/_shared"
 
 /** The home page shows this many classes, then a link to all of them. */
@@ -9,7 +9,7 @@ export const FEW_PLACES = 3
 
 const STUDIO_TZ = "America/Toronto"
 
-/** One in-person course with its dated sessions (what `getPublishedCourse` returns). */
+/** One in-person course with its dated sessions. */
 export interface CourseWithSessions {
   course: Pick<CourseCard, "id" | "slug" | "title" | "price" | "format">
   sessions: SessionSummary[]
@@ -91,9 +91,4 @@ export function buildClassRows(shown: UpcomingSession[], seats: Record<string, n
       sameDay: above !== undefined && studioDayKey(above.startsAt) === studioDayKey(s.startsAt),
     }
   })
-}
-
-/** For the loader: published in-person courses reduced to what the list needs. */
-export function toEntry(view: CourseView): CourseWithSessions {
-  return { course: view, sessions: view.upcomingSessions }
 }
