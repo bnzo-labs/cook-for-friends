@@ -18,10 +18,11 @@
 
 .site-header[data-home] {
   position: fixed; inset: 0 0 auto;
-  padding-inline: var(--edge, clamp(20px, 5.556vw, 160px));
+  /* Home: the same column as the class list and the footer, also on wide screens. */
+  padding-inline: var(--edge, clamp(20px, 5.556vw, 40px));
 }
 @media (min-width: 720px) {
-  .site-header[data-home] { --edge: clamp(40px, 5.556vw, 160px); }
+  .site-header[data-home] { --edge: max(clamp(40px, 5.556vw, 80px), calc((100% - 1280px) / 2)); }
 }
 .site-header[data-tone="photo"] { background: transparent; border-color: transparent; color: #fff; }
 .site-header[data-tone="over"] { background: #2f1a3c; border-color: transparent; color: #fff; }

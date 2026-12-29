@@ -690,10 +690,10 @@ test.describe("class pages", () => {
 
   // ───────── Header and footer ─────────
 
-  test("header and footer content start at the same left edge at 1440px and wider (not the home opening)", async ({ page }) => {
+  test("header and footer content start at the same left edge at 1440px and wider, home included", async ({ page }) => {
     for (const width of [1440, 1920]) {
       await page.setViewportSize({ width, height: 900 })
-      for (const url of [coursesPath("en"), coursePath("en", world.open), `${cartPath("en")}?session=${world.open.session}`]) {
+      for (const url of [home("en"), coursesPath("en"), coursePath("en", world.open), `${cartPath("en")}?session=${world.open.session}`]) {
         await page.goto(url)
         const left = async (selector: string) => Math.round((await page.locator(selector).first().boundingBox())!.x)
         const logo = await left(".site-logo")
