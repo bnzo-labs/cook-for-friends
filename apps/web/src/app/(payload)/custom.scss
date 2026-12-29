@@ -16,7 +16,7 @@
    falls back to the system font. */
 @font-face {
   font-family: "Source Sans 3";
-  src: local("Source Sans 3"), url("/admin/fonts/source-sans-3-latin-var.woff2") format("woff2");
+  src: url("/admin/fonts/source-sans-3-latin-var.woff2") format("woff2");
   font-weight: 200 900;
   font-style: normal;
   font-display: swap;
@@ -26,14 +26,14 @@
    Source Sans 3 file, so every admin screen uses one face and no brand font is downloaded. */
 @font-face {
   font-family: "Fredoka";
-  src: local("Source Sans 3"), url("/admin/fonts/source-sans-3-latin-var.woff2") format("woff2");
+  src: url("/admin/fonts/source-sans-3-latin-var.woff2") format("woff2");
   font-weight: 200 900;
   font-style: normal;
   font-display: swap;
 }
 @font-face {
   font-family: "Nunito";
-  src: local("Source Sans 3"), url("/admin/fonts/source-sans-3-latin-var.woff2") format("woff2");
+  src: url("/admin/fonts/source-sans-3-latin-var.woff2") format("woff2");
   font-weight: 200 900;
   font-style: normal;
   font-display: swap;

@@ -6,7 +6,7 @@ import { expect, test } from "./fixtures"
 /**
  * W6-02: the admin opens on a calendar of classes.
  * Needs a throwaway database and a seeded staff user (E2E_STAFF_EMAIL / E2E_STAFF_PASSWORD).
- * Screenshots are attached to the report at 390 and 1440 px, in Spanish and English.
+ * Screenshots go to e2e/__screenshots__/w6-02 (CI artifact) at 390 and 1440 px, in Spanish and English.
  */
 const { E2E_STAFF_EMAIL, E2E_STAFF_PASSWORD, TEST_DATABASE_URL } = process.env
 test.skip(!E2E_STAFF_EMAIL || !E2E_STAFF_PASSWORD || !TEST_DATABASE_URL, "needs a throwaway database and seeded staff creds")
@@ -55,7 +55,7 @@ test.describe.serial("W6-02 admin calendar", () => {
   })
 
   for (const lang of ["es", "en"] as const) {
-    test(`${lang}: weeks, class panel, Back and focus`, async ({ page, baseURL }, info) => {
+    test(`${lang}: weeks, class panel, Back and focus`, async ({ page, baseURL }) => {
       const w = WORDS[lang]
       await login(page, lang, baseURL!)
       await page.setViewportSize({ width: 1440, height: 900 })
@@ -63,7 +63,7 @@ test.describe.serial("W6-02 admin calendar", () => {
       await expect(page.getByRole("heading", { name: w.needs })).toBeVisible()
       await expect(page.getByRole("link", { name: w.add })).toBeVisible()
       await expect(page.locator(".cff-day.is-today")).toHaveCount(1)
-      await info.attach(`home-${lang}-1440.png`, { contentType: "image/png", body: await page.screenshot({ fullPage: true }) })
+      await page.screenshot({ path: `e2e/__screenshots__/w6-02/home-${lang}-1440.png`, fullPage: true })
 
       // Changing weeks changes `week` in the URL; "This week" brings it back.
       await page.getByRole("link", { name: w.next }).click()
@@ -92,7 +92,7 @@ test.describe.serial("W6-02 admin calendar", () => {
       const after = await calendar.boundingBox()
       expect(after?.x).toBe(before?.x)
       expect(after?.width).toBe(before?.width)
-      await info.attach(`home-class-open-${lang}-1440.png`, { contentType: "image/png", body: await page.screenshot({ fullPage: true }) })
+      await page.screenshot({ path: `e2e/__screenshots__/w6-02/home-class-open-${lang}-1440.png`, fullPage: true })
 
       // Close returns to "Needs you" and focus returns to the class.
       await panel.getByRole("link", { name: w.close }).click()
@@ -107,7 +107,7 @@ test.describe.serial("W6-02 admin calendar", () => {
       await expect(page.getByRole("heading", { name: w.needs })).toBeVisible()
     })
 
-    test(`${lang}: unknown class, empty "Needs you", phone bar`, async ({ page, baseURL }, info) => {
+    test(`${lang}: unknown class, empty "Needs you", phone bar`, async ({ page, baseURL }) => {
       const w = WORDS[lang]
       await login(page, lang, baseURL!)
       await page.setViewportSize({ width: 1440, height: 900 })
@@ -127,11 +127,11 @@ test.describe.serial("W6-02 admin calendar", () => {
       const tabs = page.locator("nav.cff-tabs")
       await expect(tabs.getByRole("link")).toHaveCount(5)
       await expect(page.locator("nav.cff-nav")).toBeHidden()
-      await info.attach(`home-${lang}-390.png`, { contentType: "image/png", body: await page.screenshot({ fullPage: true }) })
+      await page.screenshot({ path: `e2e/__screenshots__/w6-02/home-${lang}-390.png`, fullPage: true })
       await page.locator(`[data-class-id="${classId}"]`).click()
       const back = page.locator(".cff-panel__back")
       await expect(back).toBeVisible()
-      await info.attach(`home-class-open-${lang}-390.png`, { contentType: "image/png", body: await page.screenshot({ fullPage: true }) })
+      await page.screenshot({ path: `e2e/__screenshots__/w6-02/home-class-open-${lang}-390.png`, fullPage: true })
       await back.click()
       await expect(page).not.toHaveURL(/class=/)
       await tabs.getByRole("link", { name: w.more }).click()
@@ -139,7 +139,7 @@ test.describe.serial("W6-02 admin calendar", () => {
       await expect(page.getByRole("link", { name: /Revenue|Ingresos/ })).toBeVisible()
     })
 
-    test(`${lang}: menu order, current page, revenue, list, form and login screenshots`, async ({ page, baseURL, browser }, info) => {
+    test(`${lang}: menu order, current page, revenue, list, form and login screenshots`, async ({ page, baseURL, browser }) => {
       await login(page, lang, baseURL!)
       await page.setViewportSize({ width: 1440, height: 900 })
       await page.goto("/admin")
@@ -158,7 +158,7 @@ test.describe.serial("W6-02 admin calendar", () => {
           await page.goto(path)
           await page.evaluate(() => document.fonts.ready.then(() => undefined))
           await expect(page.locator("a[href='/admin/collections/sessions/create']").first()).toBeVisible()
-          await info.attach(`${name}-${lang}-${width}.png`, { contentType: "image/png", body: await page.screenshot({ fullPage: true }) })
+          await page.screenshot({ path: `e2e/__screenshots__/w6-02/${name}-${lang}-${width}.png`, fullPage: true })
         }
       }
 
@@ -169,7 +169,7 @@ test.describe.serial("W6-02 admin calendar", () => {
         await anon.setViewportSize({ width, height: 900 })
         await anon.goto("/admin/login")
         await expect(anon.locator("input#field-email")).toBeVisible()
-        await info.attach(`login-${lang}-${width}.png`, { contentType: "image/png", body: await anon.screenshot({ fullPage: true }) })
+        await anon.screenshot({ path: `e2e/__screenshots__/w6-02/login-${lang}-${width}.png`, fullPage: true })
       }
       await context.close()
     })

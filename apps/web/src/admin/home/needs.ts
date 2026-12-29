@@ -80,7 +80,8 @@ async function refundItems(payload: Finder, req: PayloadRequest): Promise<NeedIt
 async function waitlistItems(payload: Finder, req: PayloadRequest, lang: string, now: Date): Promise<NeedItem[]> {
   const waiting = await payload.find({
     collection: "waitlist-entries",
-    where: { status: { in: ["waiting", "notified"] } },
+    // People already emailed ("notified") are left out: nothing more is asked of the owner.
+    where: { status: { equals: "waiting" } },
     select: { session: true },
     depth: 0,
     pagination: false,
