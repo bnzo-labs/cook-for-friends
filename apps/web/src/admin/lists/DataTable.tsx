@@ -7,8 +7,8 @@ export type Column<T> = {
   /** Pixels. The last column takes what is left. */
   width?: number
   align?: "end"
-  /** Hidden when the list is narrow: "wide" under 720px of list width, "extra" under 600px. */
-  tier?: "wide" | "extra"
+  /** Hidden when the list is narrow: "roomy" under 960px of list width, "wide" under 720px. */
+  tier?: "roomy" | "wide"
   cell: (row: T) => ReactNode
 }
 

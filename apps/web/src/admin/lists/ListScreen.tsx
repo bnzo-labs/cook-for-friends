@@ -2,11 +2,14 @@ import Link from "next/link"
 import type { ReactNode } from "react"
 
 import "./lists.css"
+import { ListAddress } from "./ListAddress"
 import type { Paging } from "./list-params"
 
 export type FilterLink = { key: string; label: string; count: number; href: string }
 
 type Props = {
+  /** The address of exactly what is shown: filter, page and open class. */
+  address: string
   title: string
   filtersLabel: string
   filters: FilterLink[]
@@ -35,6 +38,7 @@ export function ListScreen(p: Props) {
   const open = p.panel !== null
   return (
     <main className={`cff-view cff-home cff-list${open ? " has-panel" : ""}`}>
+      <ListAddress href={p.address} />
       <div className="cff-home__main cff-list__main">
         <h1>{p.title}</h1>
         {p.error ? (

@@ -35,6 +35,13 @@ async function login(page: Page, lang: Lang, baseURL: string) {
 }
 
 const sideways = (page: Page) => page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth)
+/** Table headers and cells whose text is cut with "…". Names of people and classes (bold) may be. */
+const cutOff = (page: Page) =>
+  page.evaluate(() =>
+    Array.from(document.querySelectorAll<HTMLElement>("table.cff-table :is(th, td:not(:has(b)))"))
+      .filter((el) => el.scrollWidth > el.clientWidth)
+      .map((el) => el.textContent),
+  )
 const settle = (page: Page) => page.evaluate(() => document.fonts.ready.then(() => undefined))
 const DAY = 86_400_000
 
@@ -109,7 +116,8 @@ test.describe.serial("W6-03 admin lists", () => {
         const link = filters.getByRole("link", { name: new RegExp(`^${label} \\d+$`) })
         const count = Number((await link.textContent())!.match(/(\d+)$/)![1])
         await link.click()
-        if (key !== "upcoming") await expect(page).toHaveURL(new RegExp(`filter=${key}`))
+        // Exactly this address: Payload adds its own values and puts back old ones.
+        await expect(page).toHaveURL(`/admin/collections/sessions${key === "upcoming" ? "" : `?filter=${key}`}`)
         await expect(filters.locator("[aria-current]")).toHaveText(new RegExp(`^${label}`))
         if (count === 0) await expect(page.locator(".cff-empty")).toBeVisible()
         else await expect(page.locator("table.cff-table tbody tr").first()).toBeVisible()
@@ -128,6 +136,7 @@ test.describe.serial("W6-03 admin lists", () => {
       await page.goto("/admin/collections/sessions")
       const row = page.locator(`table.cff-table a[data-class-id="${busy.id}"]`)
       await expect(row).toBeVisible()
+      expect(await cutOff(page)).toEqual([])
       await row.click()
       await expect(page).toHaveURL(new RegExp(`class=${busy.id}`))
       const panel = page.locator(".cff-panel")
@@ -137,7 +146,7 @@ test.describe.serial("W6-03 admin lists", () => {
       expect(await sideways(page)).toBeLessThanOrEqual(0)
 
       await panel.getByRole("link", { name: w.close }).click()
-      await expect(page).not.toHaveURL(/class=/)
+      await expect(page).toHaveURL("/admin/collections/sessions")
       await expect(row).toBeFocused()
       await page.goBack()
       await expect(panel).toBeVisible()
@@ -164,6 +173,7 @@ test.describe.serial("W6-03 admin lists", () => {
       const filters = page.getByRole("navigation", { name: lang === "es" ? "Mostrar" : "Show" })
       await expect(filters.getByRole("link")).toHaveText([new RegExp(`^${w.wWaiting} \\d+$`), new RegExp(`^${w.wEmailed} \\d+$`), new RegExp(`^${w.wAll} \\d+$`)])
       await expect(filters.locator("[aria-current]")).toHaveText(new RegExp(`^${w.wWaiting}`))
+      expect(await cutOff(page)).toEqual([])
 
       const row = page.locator(`table.cff-table a[data-class-id="${busy.id}"]`).first()
       await row.click()

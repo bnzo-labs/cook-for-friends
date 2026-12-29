@@ -26,9 +26,9 @@ const STATUS_TONE: Record<ClassStatus, string> = { cancelled: "", completed: "cf
 export function classColumns(lang: Lang, w: Words): Column<ClassRow>[] {
   return [
     { key: "date", header: w.date, width: 96, cell: (r) => `${weekdayShort(r.day, lang)} ${monthDay(r.day, lang)}` },
-    { key: "time", header: w.time, width: 72, cell: (r) => formatTime(r.startsAt, lang) },
+    { key: "time", header: w.time, width: 92, cell: (r) => formatTime(r.startsAt, lang) },
     { key: "course", header: w.course, cell: (r) => <b>{r.courseTitle}</b> },
-    { key: "ticks", header: w.seatsTaken, width: 104, tier: "wide", cell: (r) => <Ticks confirmed={r.confirmed} capacity={r.capacity} /> },
+    { key: "ticks", header: w.seatsTaken, width: 124, tier: "wide", cell: (r) => <Ticks confirmed={r.confirmed} capacity={r.capacity} /> },
     { key: "taken", header: "", width: 68, cell: (r) => (r.status === "cancelled" ? "" : w.seatsOf(r.confirmed, r.capacity)) },
     { key: "left", header: w.left, width: 60, align: "end", cell: (r) => (r.status === "cancelled" ? "" : r.left) },
     { key: "status", header: w.status, width: 124, cell: (r) => <span className={STATUS_TONE[r.status]}>{w.classStatus[r.status]}</span> },
@@ -72,6 +72,7 @@ export async function ClassesListView(props: ListProps) {
   const label = r.w.classFilter[filter]
   return (
     <ListScreen
+      address={hrefWith({ page: loaded?.paging.page ?? r.page })}
       title={r.w.classesTitle}
       filtersLabel={r.w.filtersLabel}
       filters={CLASS_FILTERS.map((key) => ({ key, label: r.w.classFilter[key], count: counts?.[key] ?? 0, href: hrefWith({ filter: key, page: 1, classId: null }) }))}

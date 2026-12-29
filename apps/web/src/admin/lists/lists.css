@@ -151,13 +151,13 @@
 }
 
 /* Narrow list (an open class, or a small window): drop the least useful columns. */
-@container (max-width: 720px) {
-  .cff-table .is-wide {
+@container (max-width: 960px) {
+  .cff-table .is-roomy {
     display: none;
   }
 }
-@container (max-width: 600px) {
-  .cff-table .is-extra {
+@container (max-width: 720px) {
+  .cff-table .is-wide {
     display: none;
   }
 }

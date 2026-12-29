@@ -34,12 +34,12 @@ function EntryLink({ r, admin, w, className }: { r: WaitlistRow; admin: string; 
 function columns(lang: Lang, w: Words, admin: string): Column<WaitlistRow>[] {
   return [
     { key: "person", header: w.person, cell: (r) => <Person r={r} /> },
-    { key: "course", header: w.course, width: 120, cell: (r) => r.courseTitle },
-    { key: "date", header: w.classDate, width: 96, tier: "extra", cell: (r) => `${weekdayShort(r.day, lang)} ${monthDay(r.day, lang)}` },
-    { key: "since", header: w.since, width: 96, tier: "wide", cell: (r) => monthDay(r.since, lang) },
-    { key: "left", header: w.left, width: 56, align: "end", tier: "extra", cell: (r) => r.left },
+    { key: "course", header: w.course, width: 160, cell: (r) => r.courseTitle },
+    { key: "date", header: w.classDate, width: 132, tier: "wide", cell: (r) => `${weekdayShort(r.day, lang)} ${monthDay(r.day, lang)}` },
+    { key: "since", header: w.since, width: 124, tier: "roomy", cell: (r) => monthDay(r.since, lang) },
+    { key: "left", header: w.left, width: 64, align: "end", tier: "roomy", cell: (r) => r.left },
     { key: "status", header: w.status, width: 112, cell: (r) => w.entryStatus[r.status] },
-    { key: "open", header: "", width: 118, cell: (r) => <EntryLink r={r} admin={admin} w={w} /> },
+    { key: "open", header: "", width: 144, cell: (r) => <EntryLink r={r} admin={admin} w={w} /> },
   ]
 }
 
@@ -58,6 +58,7 @@ export async function WaitlistListView(props: ListProps) {
   ])
   return (
     <ListScreen
+      address={hrefWith({ page: loaded?.paging.page ?? r.page })}
       title={r.w.waitlistTitle}
       filtersLabel={r.w.filtersLabel}
       filters={WAITLIST_FILTERS.map((key) => ({ key, label: r.w.waitFilter[key], count: loaded?.counts[key] ?? 0, href: hrefWith({ filter: key, page: 1, classId: null }) }))}
