@@ -1,3 +1,4 @@
+import { isShopEnabled } from "@/lib/shop"
 import { settingsGroup } from "@/lib/settings-group"
 import type { CollectionConfig, GlobalConfig, NumberFieldSingleValidation } from "payload"
 import { denyAll, isAdmin, isStaffOrAdmin } from "@/modules/identity"
@@ -15,7 +16,7 @@ export const photos: CollectionConfig = {
     singular: label("Photo de gâteau", "Cake photo", "Foto de pastel"),
     plural: label("Photos de gâteaux", "Cake photos", "Fotos de pasteles"),
   },
-  admin: { group, useAsTitle: "filename" },
+  admin: { hidden: !isShopEnabled(), group, useAsTitle: "filename" },
   access: { read: isStaffOrAdmin, create: denyAll, update: denyAll, delete: isAdmin },
   upload: {
     mimeTypes: ["image/jpeg", "image/png", "image/webp"],
@@ -34,7 +35,7 @@ export const requests: CollectionConfig = {
     singular: label("Demande de gâteau", "Cake request", "Solicitud de pastel"),
     plural: label("Demandes de gâteaux", "Cake requests", "Solicitudes de pasteles"),
   },
-  admin: { group, useAsTitle: "name", defaultColumns: ["name", "eventDate", "guests", "status"] },
+  admin: { hidden: !isShopEnabled(), group, useAsTitle: "name", defaultColumns: ["name", "eventDate", "guests", "status"] },
   access: { read: isStaffOrAdmin, create: denyAll, update: isStaffOrAdmin, delete: isAdmin },
   fields: [
     { ...fixed, name: "name", type: "text", required: true, label: label("Nom", "Name", "Nombre") },
@@ -151,7 +152,7 @@ const help = (fr: string, en: string, es: string) => ({ description: label(fr, e
 export const settings: GlobalConfig = {
   slug: "cake-form-settings",
   label: label("Formulaire de gâteau", "Cake form", "Formulario de pasteles"),
-  admin: { group: settingsGroup },
+  admin: { hidden: !isShopEnabled(), group: settingsGroup },
   access: { read: isStaffOrAdmin, update: isAdmin },
   fields: [
     {

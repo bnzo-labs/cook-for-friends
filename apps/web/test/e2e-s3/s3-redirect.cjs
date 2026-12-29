@@ -5,6 +5,10 @@
  */
 const https = require("node:https")
 
+// CI preloads this file on the primary server in both Stripe modes. Keep the
+// original checkout origin for shop specs. Playwright starts a separate default server.
+process.env.SHOP_ENABLED = "1"
+
 const port = Number(process.env.E2E_FAKE_S3_PORT || 12113)
 const original = https.request
 const R2 = /\.r2\.cloudflarestorage\.com$/

@@ -23,12 +23,18 @@ export default defineConfig({
       },
     },
   ],
-  // Start the dev server before running tests in local development
+  // CI already runs the shop server with Stripe and storage preloads.
   webServer:
     process.env.CI
-      ? undefined
+      ? {
+          command: "pnpm exec next start -p 3101",
+          url: "http://localhost:3101/fr",
+          env: { SHOP_ENABLED: "", NODE_OPTIONS: "" },
+          timeout: 90_000,
+        }
       : {
           command: "pnpm dev",
+          env: { SHOP_ENABLED: "1" },
           url: baseURL,
           reuseExistingServer: true,
           timeout: 60_000,

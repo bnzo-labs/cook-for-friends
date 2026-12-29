@@ -9,6 +9,8 @@
 
 ## Pre-flight checklist
 
+Leave `SHOP_ENABLED` unset to hide products, desserts and cake quotes by default. Set it to exactly `1` and restart or redeploy to enable them.
+
 Work through every checkbox before touching any console or CLI.
 
 ### Merge gates (non-negotiable)

@@ -1,3 +1,4 @@
+import { isShopEnabled } from "@/lib/shop"
 import { sql } from "@payloadcms/db-postgres/drizzle"
 import { APIError, type CollectionConfig, type Field } from "payload"
 import { executorFor } from "@/lib/tx"
@@ -34,6 +35,7 @@ export const orders: CollectionConfig = {
     plural: t("Commandes de desserts", "Dessert orders", "Pedidos de postres"),
   },
   admin: {
+    hidden: !isShopEnabled(),
     group,
     useAsTitle: "number",
     defaultColumns: ["number", "date", "method", "window.label", "status", "total"],

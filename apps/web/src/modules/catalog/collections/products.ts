@@ -1,3 +1,4 @@
+import { isShopEnabled } from "@/lib/shop"
 import type { CollectionConfig } from "payload"
 
 import { isStaffOrAdmin, publishedOrStaff } from "@/modules/identity"
@@ -13,6 +14,7 @@ export const Products: CollectionConfig = {
     plural: { fr: "Produits", en: "Products", es: "Productos" },
   },
   admin: {
+    hidden: !isShopEnabled(),
     useAsTitle: "title",
     defaultColumns: ["title", "priceDisplay", "status"],
     group: catalogGroup,
