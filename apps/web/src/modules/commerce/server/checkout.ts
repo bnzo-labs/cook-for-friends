@@ -5,6 +5,7 @@ import type Stripe from "stripe"
 import type { ID, Locale, Result } from "@/modules/_shared"
 import { getCourseCommerceRecord, getSessionView, getSiteSettings, type CourseCommerceRecord } from "@/modules/catalog"
 
+import { syncCourseToStripe } from "../sync/course"
 import type { CheckoutMetadata, CheckoutResult, CreateCheckoutInput } from "../types"
 import { allocateHold, attachCheckoutSession, releaseHold, type Allocation } from "./holds"
 import { expireCheckoutSessions, getStripe } from "./stripe-port"
@@ -91,6 +92,28 @@ export async function buildSessionParams(i: SessionParamsInput): Promise<Stripe.
   }
 }
 
+async function checkoutCourse(courseId: ID): Promise<CourseCommerceRecord | null> {
+  const course = await getCourseCommerceRecord(courseId)
+  if (!course || course.status !== "published") return null
+  if (course.stripeSyncStatus === "synced") return course
+
+  const refuse = (reason: string) => {
+    console.error("[commerce.checkout] course unavailable", { courseId, reason })
+    return null
+  }
+  try {
+    const result = await syncCourseToStripe(courseId)
+    if (!result.ok) return refuse(result.error.code)
+    const current = await getCourseCommerceRecord(courseId)
+    if (!current || current.status !== "published") return refuse("not published")
+    if (current.stripeSyncStatus !== "synced") return refuse(current.stripeSyncStatus)
+    if (!current.stripePriceId) return refuse("missing price")
+    return current
+  } catch {
+    return refuse("sync or reload threw")
+  }
+}
+
 async function validateSession(line: ParsedLine, courseId: ID, locale: Locale, now: Date): Promise<Result<void>> {
   const sessionId = line.sessionId as ID
   const view = await getSessionView(sessionId, locale)
@@ -133,8 +156,8 @@ export async function createCheckout(i: CreateCheckoutInput): Promise<Result<Che
   const input = parsed.data
   const line = input.lines[0] as ParsedLine
 
-  const course = await getCourseCommerceRecord(line.courseId)
-  if (!course || course.status !== "published" || !course.stripePriceId) return notPurchasable()
+  const course = await checkoutCourse(line.courseId)
+  if (!course?.stripePriceId) return notPurchasable()
   const settings = await getSiteSettings()
   const issues = checkLineRules(input, course.format, settings.maxSeatsPerPurchase)
   if (issues.length > 0) return validationError(issues)

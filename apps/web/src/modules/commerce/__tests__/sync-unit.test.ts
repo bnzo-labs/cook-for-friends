@@ -1,4 +1,6 @@
-import { describe, expect, it } from "vitest"
+import { describe, expect, it, vi } from "vitest"
+import { makeCatalogFake } from "./sync-fake-stripe"
+import { syncCourseToStripe } from "../sync/course"
 import type Stripe from "stripe"
 
 import type { CourseCommerceRecord } from "@/modules/catalog"
@@ -100,5 +102,48 @@ describe("coupon mapping", () => {
     expect(couponMatches(c, { percentOff: 15 })).toBe(true)
     expect(couponMatches(c, { percentOff: 20 })).toBe(false)
     expect(couponMatches(c, { percentOff: 15, products: ["p"] })).toBe(false)
+  })
+})
+
+const catalog = vi.hoisted(() => ({ getCourseCommerceRecord: vi.fn(), recordCourseStripeSync: vi.fn() }))
+vi.mock("@/modules/catalog", () => catalog)
+const stripe = vi.hoisted(() => ({ getStripe: vi.fn() }))
+vi.mock("../server/stripe-port", () => stripe)
+
+describe("price changes during sync", () => {
+  it.each(["before", "during"])("leaves a changed price pending when saved %s writeback", async (when) => {
+    stripe.getStripe.mockReturnValue(makeCatalogFake().client)
+    const read = catalog.getCourseCommerceRecord.mockReset()
+    const write = catalog.recordCourseStripeSync.mockReset()
+    read.mockResolvedValueOnce(rec)
+    if (when === "during") read.mockResolvedValueOnce(rec)
+    read.mockResolvedValue({ ...rec, price: rec.price + 100 })
+    expect((await syncCourseToStripe(rec.id)).ok).toBe(false)
+    expect(write).toHaveBeenLastCalledWith(rec.id, expect.objectContaining({ status: "pending" }))
+    expect(write).toHaveBeenCalledTimes(when === "during" ? 2 : 1)
+  })
+
+  it("does not leave a stale synced price when a newer sync finishes inside writeback", async () => {
+    const fake = makeCatalogFake()
+    stripe.getStripe.mockReturnValue(fake.client)
+    let row = { ...rec }
+    catalog.getCourseCommerceRecord.mockReset().mockImplementation(async () => ({ ...row }))
+    const write = catalog.recordCourseStripeSync.mockReset()
+    const apply = (_id: number, patch: { status: CourseCommerceRecord["stripeSyncStatus"]; priceId?: string }) => {
+      row.stripeSyncStatus = patch.status
+      if (patch.priceId) row.stripePriceId = patch.priceId
+    }
+    let newerSucceeded = false
+    write.mockImplementation(apply).mockImplementationOnce(async (...args: Parameters<typeof apply>) => {
+      row.price += 100
+      newerSucceeded = (await syncCourseToStripe(row.id)).ok
+      apply(...args)
+    })
+    expect((await syncCourseToStripe(row.id)).ok).toBe(false)
+    expect(newerSucceeded).toBe(true)
+    expect(row.stripeSyncStatus).toBe("pending")
+    expect((await syncCourseToStripe(row.id)).ok).toBe(true)
+    expect(row.stripeSyncStatus).toBe("synced")
+    expect(fake.prices.get(row.stripePriceId!)).toMatchObject({ active: true, unit_amount: row.price })
   })
 })
