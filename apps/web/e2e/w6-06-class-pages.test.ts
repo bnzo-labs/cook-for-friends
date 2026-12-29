@@ -290,6 +290,7 @@ test.describe("class pages", () => {
         await expect(page.locator("#booking-alert")).toContainText(/.{8,}/)
         await expect(page.locator(".cls-booking")).toHaveAttribute("aria-busy", "false")
         await expect(sheet(page).locator("[data-sheet-close]")).toBeEnabled()
+        await expect(page.locator("#booking-alert")).toBeFocused()
         await page.keyboard.press("Escape")
         await expect(sheet(page)).toHaveCount(0)
 
@@ -594,6 +595,8 @@ test.describe("class pages", () => {
       await expect(page.getByRole("heading", { level: 1 })).toHaveText(world.open.title)
       // The first date can be reached within two screens on a phone.
       const first = page.locator("li.home-course").first()
+      // The dates arrive after the rest of the page.
+      await expect(first).toBeVisible()
       const box = await first.boundingBox()
       expect(box!.y).toBeLessThan(844 * 2)
       await expect(page.locator("[data-no-sessions]")).toHaveCount(0)
@@ -743,6 +746,7 @@ test.describe("class pages: pictures", () => {
         await page.setViewportSize({ width, height })
         await page.goto(coursePath(locale, world.open))
         await expect(page.getByRole("heading", { level: 1 })).toBeVisible()
+        await expect(page.locator("li.home-course").first()).toBeVisible()
         await page.evaluate(() => window.scrollTo(0, 0))
         await page.screenshot({ path: path.join(SHOT_DIR, `${locale}-class-page-top-${width}.png`) })
       })
