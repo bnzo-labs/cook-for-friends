@@ -125,7 +125,8 @@ async function makeWorld() {
   await payload.update({
     collection: "orders",
     id: online.id,
-    data: { status: "refunded", refunds: [{ stripeRefundId: `re_${uid()}`, amount: 5000, at: new Date().toISOString() }] },
+    // A real order keeps the buyer's own email; the fixture gives it a made-up one.
+    data: { email: longEmail, status: "refunded", refunds: [{ stripeRefundId: `re_${uid()}`, amount: 5000, at: new Date().toISOString() }] },
     overrideAccess: true,
   })
 
@@ -147,7 +148,7 @@ const orderRow = (page: Page, id: number) => page.locator(`table.cff-table a[dat
 const customerRow = (page: Page, id: number) => page.locator(`table.cff-table a[data-customer-id="${id}"]`)
 /** The table row that holds a link. `has` looks inside the row, so it takes the link alone. */
 const rowOf = (page: Page, link: string) => page.locator("table.cff-table tr", { has: page.locator(link) })
-const filtersOf =(page: Page, lang: Lang) => page.getByRole("navigation", { name: WORDS[lang].show })
+const filtersOf = (page: Page, lang: Lang) => page.getByRole("navigation", { name: WORDS[lang].show })
 const panelOf = (page: Page) => page.locator(".cff-panel")
 
 test.describe.serial("W6-03b admin orders and customers", () => {
@@ -324,6 +325,7 @@ test.describe.serial("W6-03b admin orders and customers", () => {
       for (const sel of ['a[href^="tel:"]', 'a[href^="mailto:"]']) {
         const link = buyerRow.locator(sel)
         await expect(link).toHaveCount(1)
+        await link.scrollIntoViewIfNeeded() // the point below must be inside the window
         const box = (await link.boundingBox())!
         const onTop = await page.evaluate(([x, y, s]) => Boolean(document.elementFromPoint(x as number, y as number)?.closest(s as string)), [box.x + 4, box.y + box.height / 2, sel])
         expect(onTop, `${sel} is reachable`).toBe(true)
@@ -420,21 +422,25 @@ test.describe.serial("W6-03b admin orders and customers", () => {
     })
   }
 
-  test("no sideways scroll on both lists, with and without the panel, with a long email and no name", async ({ page, baseURL }) => {
-    await login(page, "es", baseURL!)
-    const paths = [
-      "/admin/collections/orders", `/admin/collections/orders?order=${world.ids.paid}`, `/admin/collections/orders?filter=refunded&order=${world.ids.online}`,
-      "/admin/collections/customers", `/admin/collections/customers?customer=${world.ids.buyer}`, `/admin/collections/customers?customer=${world.ids.nameless}`,
-    ]
-    for (const path of paths) {
+  // One test per page: 36 page loads don't fit in one test's 30 seconds.
+  for (const [name, path] of [
+    ["orders", () => "/admin/collections/orders"],
+    ["an order", () => `/admin/collections/orders?order=${world.ids.paid}`],
+    ["an order with a long email and no name", () => `/admin/collections/orders?filter=refunded&order=${world.ids.online}`],
+    ["customers", () => "/admin/collections/customers"],
+    ["a customer", () => `/admin/collections/customers?customer=${world.ids.buyer}`],
+    ["a customer with a long email and no name", () => `/admin/collections/customers?customer=${world.ids.nameless}`],
+  ] as const) {
+    test(`no sideways scroll: ${name}`, async ({ page, baseURL }) => {
+      await login(page, "es", baseURL!)
       for (const width of [320, 390, 768, 1024, 1180, 1440]) {
         await page.setViewportSize({ width, height: 900 })
-        await page.goto(path)
+        await page.goto(path())
         await settle(page)
-        await expect.poll(() => sideways(page), { message: `${path} at ${width}px` }).toBeLessThanOrEqual(0)
+        await expect.poll(() => sideways(page), { message: `${name} at ${width}px` }).toBeLessThanOrEqual(0)
       }
-    }
-  })
+    })
+  }
 
   test("a signed-out visitor is sent to the login page", async ({ page }) => {
     await page.context().clearCookies()
