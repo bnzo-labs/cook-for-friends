@@ -34,6 +34,8 @@ export async function HomeView({ locale, blocks, classes }: { locale: Locale; bl
         ctaLabel={hero ? clean(hero.ctaLabel) : t("hero_cta")}
         ctaHref={hero ? clean(hero.ctaHref) : `#${CLASSES_ANCHOR}`}
         imageAlt={t("hero_alt")}
+        filmPauseLabel={t("film_pause")}
+        filmPlayLabel={t("film_play")}
       />
       <UpcomingClasses locale={locale} classes={classes} />
       {rest.length > 0 ? (

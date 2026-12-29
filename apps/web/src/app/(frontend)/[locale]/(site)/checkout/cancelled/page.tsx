@@ -2,10 +2,10 @@ import { ClientMessages } from "@/i18n/ClientMessages"
 import { getTranslations } from "next-intl/server"
 import { Link } from "@/i18n/navigation"
 import { assertLocale } from "@/i18n/locale"
-import { Button } from "@/components/ui/button"
-import { Section, Container } from "@/components/layout"
+import { Container } from "@/components/layout"
 import { ReleaseOnMount } from "@/components/storefront/booking/ReleaseOnMount"
 import type { Metadata } from "next"
+import "@/components/storefront/classes/classes.css"
 
 export async function generateMetadata({
   params,
@@ -17,6 +17,7 @@ export async function generateMetadata({
   return { title: t("cancelled_meta_title"), robots: { index: false, follow: false } }
 }
 
+/** After a cancelled payment: same look as the class pages. The seats are released once, by ReleaseOnMount. */
 export default async function CheckoutCancelledPage({
   params,
 }: {
@@ -25,18 +26,16 @@ export default async function CheckoutCancelledPage({
   const locale = assertLocale((await params).locale)
   const t = await getTranslations({ locale, namespace: "storefront.booking" })
   return (
-    <Section spacing="hero">
-      <Container width="prose">
-        <div className="flex flex-col items-start gap-5">
-          <h1 className="font-display text-3xl font-semibold text-fg">{t("cancelled_heading")}</h1>
-          <ClientMessages locale={locale} scope="cancelled">
-            <ReleaseOnMount />
-          </ClientMessages>
-          <Button asChild size="lg">
-            <Link href="/courses">{t("cancelled_back")}</Link>
-          </Button>
-        </div>
-      </Container>
-    </Section>
+    <Container className="cls-section cls-page">
+      <div className="cls-empty-state" data-after-payment="cancelled">
+        <h1 className="cls-title">{t("cancelled_heading")}</h1>
+        <ClientMessages locale={locale} scope="cancelled">
+          <ReleaseOnMount />
+        </ClientMessages>
+        <Link href="/courses" className="cls-cta">
+          {t("cancelled_back")}
+        </Link>
+      </div>
+    </Container>
   )
 }

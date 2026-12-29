@@ -9,6 +9,9 @@ export interface HomeOpeningProps {
   ctaLabel: string | null
   ctaHref: string | null
   imageAlt: string
+  /** Names of the film's button: what it will do next. */
+  filmPauseLabel: string
+  filmPlayLabel: string
 }
 
 /** The anchor of the class list; the default button leads here. */
@@ -46,9 +49,10 @@ function CtaLink({ href, children }: { href: string; children: React.ReactNode }
  * The film's first frame is what people see first, so it is the priority image. The finished photo
  * shows only when the film ends, so it loads after it. The film starts after hydration. Text arrives as props (CMS hero block or the approved default).
  */
-export function HomeOpening({ heading, text, ctaLabel, ctaHref, imageAlt }: HomeOpeningProps) {
+export function HomeOpening({ heading, text, ctaLabel, ctaHref, imageAlt, filmPauseLabel, filmPlayLabel }: HomeOpeningProps) {
   // Both pictures share one URL (same width, same sizes), so the browser fetches the photo once.
-  const sizes = "(orientation: portrait) 240vw, max(100vw, 179vh)"
+  // Past 1440px wide the photo can reach 121% of the screen (home.css, --photo).
+  const sizes = "(orientation: portrait) 240vw, (min-width: 1441px) max(121vw, 179vh), max(100vw, 179vh)"
   return (
     <section
       className="home-hero"
@@ -91,7 +95,7 @@ export function HomeOpening({ heading, text, ctaLabel, ctaHref, imageAlt }: Home
               priority
               fetchPriority="high"
             />
-            <HomeFilm />
+            <HomeFilm pauseLabel={filmPauseLabel} playLabel={filmPlayLabel} />
           </div>
         </div>
       </div>
