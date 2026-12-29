@@ -419,7 +419,14 @@ jobs:
         run: |
           pnpm payload migrate
           pnpm seed
-          pnpm payload run test/e2e-seed.ts
+          # This script sometimes ends at once with status 0 and creates nothing. The tests that need
+          # its ids then skip, and CI looks green. Try again, and fail if the ids are still missing.
+          for attempt in 1 2 3; do
+            pnpm payload run test/e2e-seed.ts
+            if grep -q '^E2E_SESSION_ID=' "$GITHUB_ENV"; then break; fi
+            echo "::warning::e2e-seed created nothing (attempt $attempt)"
+          done
+          grep -q '^E2E_SESSION_ID=' "$GITHUB_ENV"
           pnpm payload run test/lighthouse-seed.ts
 
       - name: Build
