@@ -40,6 +40,18 @@ async function canPlayFilm(page: Page) {
 const film = (page: Page) => page.locator(".home-film")
 const filmState = (page: Page) => film(page).evaluate((v: HTMLVideoElement) => ({ paused: v.paused, t: v.currentTime }))
 
+/** Call before page.goto: remembers if the pause button was in the page at any moment, however short. */
+async function watchToggle(page: Page) {
+  await page.addInitScript(() => {
+    const w = window as unknown as { __toggleSeen: boolean }
+    w.__toggleSeen = false
+    new MutationObserver(() => {
+      if (document.querySelector(".home-film-toggle")) w.__toggleSeen = true
+    }).observe(document, { childList: true, subtree: true })
+  })
+}
+const toggleSeen = (page: Page) => page.evaluate(() => (window as unknown as { __toggleSeen: boolean }).__toggleSeen)
+
 async function shot(page: Page, name: string) {
   await page.addStyleTag({ content: "nextjs-portal { display: none !important; }" })
   await page.evaluate(() => document.fonts.ready)
@@ -53,6 +65,10 @@ const WIDE = [
   { width: 1600, height: 900 },
   { width: 1920, height: 1080 },
   { width: 2560, height: 1440 },
+]
+const ULTRAWIDE = [
+  { width: 3440, height: 1440 },
+  { width: 5120, height: 1440 },
 ]
 
 test.describe("opening: the words follow the page column and stay off the plate", () => {
@@ -74,6 +90,27 @@ test.describe("opening: the words follow the page column and stay off the plate"
       }
       expect(sizes[1920], "1920: type size").toBeGreaterThanOrEqual(72)
       expect(sizes[2560], "2560 not smaller than 1920").toBeGreaterThanOrEqual(sizes[1920]!)
+    })
+  }
+
+  for (const size of ULTRAWIDE) {
+    test(`${size.width} x ${size.height}: the words keep at least 340px, clear of the plate, no sideways scroll`, async ({ page }) => {
+      await page.setViewportSize(size)
+      await page.goto(home("fr"))
+      await hydrated(page)
+      const h1 = await box(page.locator("[data-home-hero] h1"))
+      const p = await box(page.locator("[data-home-hero] p"))
+      const media = await box(page.locator(".home-media"))
+      const plateStart = media.x + 0.421 * media.width
+      for (const [name, b] of [["headline", h1], ["sentence", p]] as const) {
+        expect(b.x + b.width, `${name} ends before the plate`).toBeLessThanOrEqual(plateStart + 1)
+      }
+      const left = Math.min(h1.x, p.x)
+      expect(plateStart - left, "room for the words").toBeGreaterThanOrEqual(340)
+      expect(h1.width, "headline width").toBeGreaterThanOrEqual(340 * 0.7) // balanced text may be narrower than its room, never squeezed
+      expect(media.x + 0.8065 * media.width, "plate's right end").toBeLessThanOrEqual(size.width + 1)
+      expect(media.y + 0.876 * media.height, "plate's bottom").toBeLessThanOrEqual(size.height + 1)
+      await noSidewaysScroll(page)
     })
   }
 
@@ -106,6 +143,12 @@ test.describe("opening pictures", () => {
       })
     }
   }
+  test("fr 3440: opening at rest", async ({ page }) => {
+    await page.setViewportSize({ width: 3440, height: 1440 })
+    await page.goto(home("fr"))
+    await expect(hero(page)).toHaveAttribute("data-film", "rest")
+    await shot(page, "fr-opening-3440.png")
+  })
   for (const width of [1440, 1920, 2560]) {
     const height = width === 1440 ? 900 : width === 1920 ? 1080 : 1440
     test(`fr ${width}: 60-character headline at rest`, async ({ page }) => {
@@ -146,7 +189,8 @@ for (const locale of LOCALES) {
       expect(at).toBeGreaterThan(0)
 
       // Eight seconds go by in the page: the stall watch (5 seconds) must not take this for a failed film.
-      await page.clock.fastForward(8_000)
+      // runFor fires every one-second tick of the watch, so it counts to 5 if it is going to.
+      await page.clock.runFor(8_000)
       await expect(hero(page)).toHaveAttribute("data-film", "playing")
       await expect(playButton(page)).toBeVisible()
       expect(await filmState(page)).toEqual({ paused: true, t: at })
@@ -155,6 +199,21 @@ for (const locale of LOCALES) {
       await expect(pauseButton(page)).toBeVisible()
       await expect.poll(async () => (await filmState(page)).t).toBeGreaterThan(at)
       expect((await filmState(page)).paused).toBe(false)
+    })
+
+    test("a film that stalls without the button is still given up after 5 seconds: the photo shows", async ({ page }) => {
+      await page.setViewportSize({ width: 1440, height: 900 })
+      await page.clock.install()
+      await page.goto(home(locale))
+      test.skip(!(await canPlayFilm(page)), "this browser cannot play MP4")
+      await expect(hero(page)).toHaveAttribute("data-moving", "")
+      // The browser, not the visitor, stops the film (any pause that does not come from the button).
+      await film(page).evaluate((v: HTMLVideoElement) => v.pause())
+      await expect.poll(async () => (await filmState(page)).paused).toBe(true)
+      await page.clock.runFor(8_000)
+      await expect(hero(page)).toHaveAttribute("data-film", "rest")
+      await expect(page.locator(".home-film-toggle")).toHaveCount(0)
+      expect(await page.locator(".home-photo").evaluate((el) => getComputedStyle(el).opacity)).toBe("1")
     })
 
     test("keyboard: Enter pauses, Space plays, focus stays on the button; Tab from the opening's button reaches it with a visible focus", async ({ page }) => {
@@ -219,11 +278,8 @@ for (const locale of LOCALES) {
           expect(hits(button, other), `${size.width}: over the ${name}`).toBe(false)
         }
 
-        // White on the disc, worst case: the disc lying on a white frame.
+        // The icon's own computed colour on the disc, worst case: the disc lying on a white frame.
         const ratio = await pauseButton(page).evaluate((el) => {
-          const s = getComputedStyle(el)
-          const [r, g, b, a = 1] = s.backgroundColor.match(/[\d.]+/g)!.map(Number)
-          const blend = (c: number) => a * c + (1 - a) * 255
           const lum = (rgb: number[]) => {
             const [R, G, B] = rgb.map((v) => {
               const c = v / 255
@@ -231,7 +287,12 @@ for (const locale of LOCALES) {
             })
             return 0.2126 * R! + 0.7152 * G! + 0.0722 * B!
           }
-          return (1.05) / (lum([blend(r!), blend(g!), blend(b!)]) + 0.05)
+          const nums = (css: string) => css.match(/[\d.]+/g)!.map(Number)
+          const [r, g, b, a = 1] = nums(getComputedStyle(el).backgroundColor)
+          const blend = (c: number) => a * c + (1 - a) * 255
+          const disc = lum([blend(r!), blend(g!), blend(b!)])
+          const icon = lum(nums(getComputedStyle(el.querySelector("path")!).fill).slice(0, 3))
+          return (Math.max(disc, icon) + 0.05) / (Math.min(disc, icon) + 0.05)
         })
         expect(ratio).toBeGreaterThanOrEqual(3)
         await noSidewaysScroll(page)
@@ -244,10 +305,20 @@ for (const locale of LOCALES) {
       await page.goto(home(locale))
       test.skip(!(await canPlayFilm(page)), "this browser cannot play MP4")
       await expect(hero(page)).toHaveAttribute("data-moving", "")
+      // The film must really end, not stall or fail: record its own `ended` event.
+      await film(page).evaluate((v: HTMLVideoElement) => {
+        const w = window as unknown as { __filmEnded: boolean; __filmError: boolean }
+        w.__filmEnded = false
+        w.__filmError = false
+        v.addEventListener("ended", () => (w.__filmEnded = true))
+        v.addEventListener("error", () => (w.__filmError = true))
+      })
       await pauseButton(page).focus()
       await expect(pauseButton(page)).toBeFocused()
 
       await expect(hero(page)).toHaveAttribute("data-film", "rest", { timeout: 40_000 })
+      expect(await page.evaluate(() => (window as unknown as { __filmEnded: boolean }).__filmEnded), "the video fired ended").toBe(true)
+      expect(await page.evaluate(() => (window as unknown as { __filmError: boolean }).__filmError), "no error").toBe(false)
       await expect(page.locator(".home-film-toggle")).toHaveCount(0)
       // Focus went to the opening's button, not back to the top of the page.
       await expect(page.locator(".home-cta")).toBeFocused()
@@ -262,10 +333,40 @@ for (const locale of LOCALES) {
       await expect(film(page)).toHaveCount(0)
     })
 
-    test("a film that cannot load gets no button", async ({ page }) => {
+    test("a film that cannot load gets no button, not even for a moment", async ({ page }) => {
+      await watchToggle(page)
       await page.route("**/home/film.mp4", (route) => route.abort())
       await page.goto(home(locale))
       await expect(hero(page)).toHaveAttribute("data-film", "rest", { timeout: 15_000 })
+      await expect(page.locator(".home-film-toggle")).toHaveCount(0)
+      expect(await toggleSeen(page), "the button showed at some moment").toBe(false)
+    })
+
+    test("refused autoplay gets no button, not even for a moment", async ({ page }) => {
+      await watchToggle(page)
+      await page.addInitScript(() => {
+        HTMLMediaElement.prototype.play = () => Promise.reject(new DOMException("blocked", "NotAllowedError"))
+      })
+      await page.goto(home(locale))
+      await expect(hero(page)).toHaveAttribute("data-film", "rest", { timeout: 15_000 })
+      await expect(page.locator(".home-film-toggle")).toHaveCount(0)
+      expect(await toggleSeen(page), "the button showed at some moment").toBe(false)
+    })
+
+    test("the button goes at the end of the film even if the finished photo is broken", async ({ page }) => {
+      test.setTimeout(90_000)
+      await page.setViewportSize({ width: 1440, height: 900 })
+      await page.route(/finished\.jpg/, (route) => route.abort())
+      await page.goto(home(locale))
+      test.skip(!(await canPlayFilm(page)), "this browser cannot play MP4")
+      await expect(hero(page)).toHaveAttribute("data-moving", "")
+      await film(page).evaluate((v: HTMLVideoElement) => {
+        const w = window as unknown as { __filmEnded: boolean }
+        w.__filmEnded = false
+        v.addEventListener("ended", () => (w.__filmEnded = true))
+      })
+      await expect(pauseButton(page)).toBeVisible()
+      await expect.poll(() => page.evaluate(() => (window as unknown as { __filmEnded: boolean }).__filmEnded), { timeout: 40_000 }).toBe(true)
       await expect(page.locator(".home-film-toggle")).toHaveCount(0)
     })
   })
@@ -275,16 +376,11 @@ test.describe("no button without a film", () => {
   test.describe("reduced motion", () => {
     test.use({ reducedMotion: "reduce" })
     test("never shows, not even for a moment", async ({ page }) => {
-      await page.addInitScript(() => {
-        ;(window as unknown as { __toggleSeen: boolean }).__toggleSeen = false
-        new MutationObserver(() => {
-          if (document.querySelector(".home-film-toggle")) (window as unknown as { __toggleSeen: boolean }).__toggleSeen = true
-        }).observe(document, { childList: true, subtree: true })
-      })
+      await watchToggle(page)
       await page.goto(home("fr"))
       await expect(hero(page)).toHaveAttribute("data-film", "rest")
       await expect(page.locator(".home-film-toggle")).toHaveCount(0)
-      expect(await page.evaluate(() => (window as unknown as { __toggleSeen: boolean }).__toggleSeen)).toBe(false)
+      expect(await toggleSeen(page)).toBe(false)
     })
   })
 

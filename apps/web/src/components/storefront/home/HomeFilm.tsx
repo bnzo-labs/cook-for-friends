@@ -57,11 +57,8 @@ export function HomeFilm({ pauseLabel, playLabel }: HomeFilmProps) {
     let last = -1
     let idle = 0
 
-    const rest = () => {
-      if (done) return
-      done = true
-      clearInterval(watch)
-      // The button is about to go: if it has focus, hand it to the button of the opening, not to the top of the page.
+    // The button is about to go: if it has focus, hand it to the button of the opening, not to the top of the page.
+    const release = () => {
       if (button.current && document.activeElement === button.current) {
         const next = hero.querySelector<HTMLElement>(".home-cta")
         if (next) next.focus()
@@ -73,6 +70,12 @@ export function HomeFilm({ pauseLabel, playLabel }: HomeFilmProps) {
       }
       pausedByVisitor.current = false
       setPhase("over")
+    }
+    const rest = () => {
+      if (done) return
+      done = true
+      clearInterval(watch)
+      release()
       hero.dataset.film = "rest"
       removal = setTimeout(() => setGone(true), 600)
     }
@@ -92,6 +95,7 @@ export function HomeFilm({ pauseLabel, playLabel }: HomeFilmProps) {
     if (still.matches || connection?.saveData) {
       rest()
       return () => {
+        done = true
         clearInterval(watch)
         clearTimeout(removal)
       }
@@ -106,17 +110,19 @@ export function HomeFilm({ pauseLabel, playLabel }: HomeFilmProps) {
     }
     const onEnded = () => {
       clearInterval(watch)
+      // The button goes with the film, whatever happens to the photo.
+      release()
       // The last frame stays if the photo itself is missing.
       if (photo) photo.decode().then(rest, () => {})
       else rest()
     }
-    // Pause and play from the button, and from the browser's own controls (a keyboard media key, say).
+    // Only the button's own pause counts as the visitor's (it sets the flag). Any other pause is left to the stall watch.
     const onPause = () => {
-      if (done || film.ended) return
-      pausedByVisitor.current = true
+      if (done || film.ended || !pausedByVisitor.current) return
       setPhase("paused")
     }
-    const onPlay = () => {
+    // The button exists only once the film really plays: after the first `playing`, and again after a resume.
+    const onPlaying = () => {
       if (done) return
       pausedByVisitor.current = false
       idle = 0
@@ -125,14 +131,14 @@ export function HomeFilm({ pauseLabel, playLabel }: HomeFilmProps) {
     }
 
     hero.dataset.film = "playing"
-    setPhase("playing")
     film.addEventListener("error", rest)
     film.addEventListener("ended", onEnded)
     film.addEventListener("timeupdate", onMoving)
     film.addEventListener("pause", onPause)
-    film.addEventListener("play", onPlay)
+    film.addEventListener("playing", onPlaying)
     still.addEventListener("change", rest)
     film.muted = true
+    if (!film.getAttribute("src")) film.src = FILM_SRC
 
     // Once both pictures are in, the finished photo's empty background shows beside the film (wide screens).
     Promise.all([firstFrame?.decode(), photo?.decode()]).then(
@@ -142,29 +148,21 @@ export function HomeFilm({ pauseLabel, playLabel }: HomeFilmProps) {
       () => {},
     )
 
-    // The film's 1.5 MB is asked for once the first frame (the largest element of the page) has been drawn, not
-    // before: on a slow connection the two would share the line. If the frame never settles, the film starts after 800 ms.
-    let started = false
-    const start = () => {
-      if (started || done) return
-      started = true
-      if (!film.getAttribute("src")) film.src = FILM_SRC
-      film.play()?.catch(rest)
-    }
-    const fallback = setTimeout(start, 800)
-    const drawn = firstFrame ? firstFrame.decode().catch(() => {}) : Promise.resolve()
-    drawn.then(() => requestAnimationFrame(() => requestAnimationFrame(start)))
+    // A pause rejects the pending play() with an AbortError: that is not a failure.
+    film.play()?.catch((error: unknown) => {
+      if (error instanceof DOMException && error.name === "AbortError") return
+      rest()
+    })
 
     return () => {
-      started = true
-      clearTimeout(fallback)
+      done = true
       clearInterval(watch)
       clearTimeout(removal)
       film.removeEventListener("error", rest)
       film.removeEventListener("ended", onEnded)
       film.removeEventListener("timeupdate", onMoving)
       film.removeEventListener("pause", onPause)
-      film.removeEventListener("play", onPlay)
+      film.removeEventListener("playing", onPlaying)
       still.removeEventListener("change", rest)
     }
   }, [])
@@ -173,7 +171,10 @@ export function HomeFilm({ pauseLabel, playLabel }: HomeFilmProps) {
     const film = ref.current
     if (!film) return
     if (film.paused) film.play()?.catch(() => {})
-    else film.pause()
+    else {
+      pausedByVisitor.current = true
+      film.pause()
+    }
   }
 
   const showButton = slot && (phase === "playing" || phase === "paused")

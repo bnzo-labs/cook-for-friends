@@ -153,14 +153,23 @@
 @media (min-aspect-ratio: 5/4) and (min-width: 1441px) {
   .home-hero {
     --want: min(5.4vw, 9.6svh, 6rem);   /* 6rem: not smaller at 2560px than at 1920px, where the room is the same */
+    --page-edge: max(80px, calc((100cqw - 1280px) / 2));   /* the page column's left edge */
+    --edge: var(--page-edge);
     --photo: max(
       100cqw, 179svh,
-      min((var(--edge) + 5.5 * var(--want)) / .38, 120.9cqw, (100svh - var(--header-height) - 8px) / .3606, 264svh)
+      min((var(--page-edge) + 5.5 * var(--want)) / .38, 120.9cqw, (100svh - var(--header-height) - 8px) / .3606, 264svh)
     );
-    --room: calc(.38 * var(--photo) + min(0px, 97.5cqw - .8065 * var(--photo)) - var(--edge));
+    --reach: calc(.38 * var(--photo) + min(0px, 97.5cqw - .8065 * var(--photo)));   /* right end the words may reach */
+    --room: calc(var(--reach) - var(--edge));
     --h1: clamp(2rem, min(var(--want), var(--room) / 5.5), 7.5rem);
   }
   .home-stage { --w: var(--photo); }
+}
+/* Ultrawide windows: the column is so far right that the words would have almost no room (26px at 5120 x 1440).
+   They always get at least 340px: the left edge moves left of the column, only as far as needed. Up to 2560px
+   the column's edge is kept exactly. */
+@media (min-aspect-ratio: 5/4) and (min-width: 2561px) {
+  .home-hero { --edge: max(40px, min(var(--page-edge), calc(var(--reach) - 340px))); }
 }
 @media (min-aspect-ratio: 5/4) and (min-width: 560px) and (min-height: 641px) {
   .home-hero p { margin-top: 20px; font-size: 1.125rem; }
