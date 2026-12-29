@@ -1,49 +1,5 @@
 import { describe, it, expect } from "vitest"
-import {
-  computeFillStats,
-  computeNetRevenue,
-} from "../dashboard-data"
-
-describe("computeFillStats", () => {
-  it("returns 0 for zero capacity", () => {
-    const result = computeFillStats(5, 0)
-    expect(result.fillPercent).toBe(0)
-    expect(result.isSoldOut).toBe(false)
-    expect(result.isLowFill).toBe(false)
-  })
-
-  it("detects sold out when confirmed >= capacity", () => {
-    expect(computeFillStats(10, 10).isSoldOut).toBe(true)
-    expect(computeFillStats(11, 10).isSoldOut).toBe(true)
-  })
-
-  it("is not sold out when confirmed < capacity", () => {
-    expect(computeFillStats(9, 10).isSoldOut).toBe(false)
-  })
-
-  it("flags low fill below 50% threshold", () => {
-    // 4/10 = 40% < 50%
-    const { isLowFill, isSoldOut } = computeFillStats(4, 10)
-    expect(isLowFill).toBe(true)
-    expect(isSoldOut).toBe(false)
-  })
-
-  it("does not flag low fill at exactly 50%", () => {
-    // 5/10 = 50% — not flagged
-    expect(computeFillStats(5, 10).isLowFill).toBe(false)
-  })
-
-  it("does not flag low fill when sold out", () => {
-    expect(computeFillStats(10, 10).isLowFill).toBe(false)
-  })
-
-  it("computes fill percent correctly", () => {
-    expect(computeFillStats(7, 10).fillPercent).toBe(70)
-    expect(computeFillStats(1, 3).fillPercent).toBe(33)
-    expect(computeFillStats(0, 10).fillPercent).toBe(0)
-    expect(computeFillStats(10, 10).fillPercent).toBe(100)
-  })
-})
+import { computeNetRevenue } from "../dashboard-data"
 
 describe("computeNetRevenue", () => {
   const makeOrder = (

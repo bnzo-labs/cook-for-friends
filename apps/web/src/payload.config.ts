@@ -45,8 +45,15 @@ export default buildConfig({
         Logo: "@/admin/Logo#Logo",
         Icon: "@/admin/Icon#Icon",
       },
-      beforeDashboard: ["@/admin/views/OwnerDashboard#OwnerDashboard"],
-      views: { prep: { Component: "/modules/desserts/PrepView#PrepView", path: "/dessert-prep" } },
+      // W6-02: calendar frame — menu, top bar (with "Add class"), phone bottom bar.
+      Nav: "@/admin/frame/AdminNav#AdminNav",
+      header: ["@/admin/frame/AdminHeader#AdminHeader"],
+      views: {
+        dashboard: { Component: "@/admin/home/HomeView#HomeView" },
+        revenue: { Component: "@/admin/revenue/RevenueView#RevenueView", path: "/revenue" },
+        more: { Component: "@/admin/frame/MoreView#MoreView", path: "/more" },
+        prep: { Component: "/modules/desserts/PrepView#PrepView", path: "/dessert-prep" },
+      },
     },
     // Note: sidebar grouping is configured per-collection via admin.group
     // (e.g. catalogGroup, salesGroup). No top-level groups array in Payload 3.

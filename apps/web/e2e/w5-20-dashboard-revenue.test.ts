@@ -4,7 +4,7 @@ import { expect, test } from "./fixtures"
 
 test.skip(!process.env.TEST_DATABASE_URL, "requires a throwaway database")
 
-test("both revenue cards include class and dessert sales", async ({ page, baseURL }, info) => {
+test("both revenue rows include class and dessert sales", async ({ page, baseURL }, info) => {
   test.setTimeout(150000)
   const payload = await getTestPayload()
   await page.goto("/admin/login")
@@ -42,12 +42,14 @@ test("both revenue cards include class and dessert sales", async ({ page, baseUR
       },
     })
     dessertId = dessert.id
-    await page.goto("/admin")
+    // W6-02: the revenue figures moved from the home page to /admin/revenue.
+    await page.goto("/admin/revenue")
     const money = new Intl.NumberFormat("en-CA", { style: "currency", currency: "CAD" })
     for (const period of ["week", "month"] as const) {
-      const card = page.locator(".cff-kpi-grid > div").filter({ hasText: "Revenue this " + period })
-      await expect(card.getByText(money.format((before[`${period}Total`] + 3500) / 100), { exact: true })).toBeVisible()
-      await expect(card.getByText(`${before[`${period}Orders`] + 2} orders`, { exact: true })).toBeVisible()
+      const row = page.getByTestId(`revenue-${period}`)
+      await expect(row.getByText(money.format((before[`${period}Total`] + 3500) / 100), { exact: true })).toBeVisible()
+      // The orders column holds the bare number (the column header says what it counts).
+      await expect(row.locator("td").nth(1)).toHaveText(String(before[`${period}Orders`] + 2))
     }
     for (const width of [320, 390, 1440]) {
       await page.setViewportSize({ width, height: 900 })
