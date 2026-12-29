@@ -1,5 +1,6 @@
 import type { UIFieldServerProps } from "payload"
 
+import { contentLocale, fallbackLocaleOf } from "../home/calendar-data"
 import { formatTime, longDate } from "../home/format"
 import { dayKeyOf } from "../home/week"
 
@@ -31,7 +32,15 @@ export async function SessionDocTitle({ data, i18n, payload }: UIFieldServerProp
     courseTitle = titleText((courseRaw as Record<string, unknown>)["title"] as Title, lang)
   } else if (typeof courseRaw === "string" || typeof courseRaw === "number") {
     try {
-      const course = (await payload.findByID({ collection: "courses", id: courseRaw, depth: 0, overrideAccess: true })) as unknown as Record<string, unknown>
+      const locale = contentLocale(lang)
+      const course = (await payload.findByID({
+        collection: "courses",
+        id: courseRaw,
+        depth: 0,
+        locale,
+        fallbackLocale: fallbackLocaleOf(locale),
+        overrideAccess: true,
+      })) as unknown as Record<string, unknown>
       courseTitle = titleText(course?.["title"] as Title, lang)
     } catch {
       /* Not critical: the title falls back to the date alone. */

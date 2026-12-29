@@ -45,6 +45,7 @@ describe("statusOf", () => {
   it("covers each state", () => {
     expect(statusOf({ ...base, cancelled: true }, NOW)).toBe("cancelled")
     expect(statusOf({ ...base, startsAt: "2026-12-01T15:00:00Z" }, NOW)).toBe("completed")
+    expect(statusOf({ ...base, completed: true }, NOW)).toBe("completed")
     expect(statusOf({ ...base, confirmed: 8 }, NOW)).toBe("full")
     expect(statusOf({ ...base, confirmed: 3 }, NOW)).toBe("slow")
     expect(statusOf(base, NOW)).toBe("open")

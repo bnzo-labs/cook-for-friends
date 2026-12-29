@@ -50,6 +50,13 @@ describe("loadClassList", () => {
     expect(big.find.mock.calls.length).toBe(small.find.mock.calls.length)
     expect(big.count.mock.calls.length).toBe(small.count.mock.calls.length)
   })
+  it("a class marked completed today is past, not upcoming", async () => {
+    const db = fake({ upcoming, confirmed: {} })
+    await loadClassList(db, req, { filter: "past", page: 1, lang: "en", now: NOW })
+    const wheres = db.find.mock.calls.map(([a]) => a as unknown as { collection: string; where: { and: unknown[] } }).filter((a) => a.collection === "sessions").map((a) => a.where.and)
+    expect(wheres[0]).toContainEqual({ status: { not_equals: "completed" } })
+    expect(wheres[1]).toContainEqual({ or: expect.arrayContaining([{ status: { equals: "completed" } }]) })
+  })
   it("reads with the signed-in person's permissions", async () => {
     const db = fake({ upcoming, confirmed: {} })
     await loadClassList(db, req, { filter: "past", page: 1, lang: "en", now: NOW })

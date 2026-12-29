@@ -30,6 +30,7 @@ const toDoc = (d: SessionDoc) => ({
   startsAt: d.startsAt,
   capacity: d.capacity ?? 0,
   cancelled: d.status === "cancelled",
+  completed: d.status === "completed",
   courseTitle: courseTitleOf(d.course),
 })
 
@@ -65,14 +66,16 @@ export async function loadClassList(
   const locale = contentLocale(input.lang)
   const read = { locale, fallbackLocale: fallbackLocaleOf(locale), overrideAccess: false, req } as const
   const notCancelled = { status: { not_equals: "cancelled" } }
-  const wherePast = { and: [{ startsAt: { less_than: from } }, notCancelled] }
+  const completed = { status: { equals: "completed" } }
+  // A class marked completed is past from that moment, even before midnight.
+  const wherePast = { and: [notCancelled, { or: [{ startsAt: { less_than: from } }, completed] }] }
   const whereCancelled = { status: { equals: "cancelled" } }
   const paged = input.filter === "past" || input.filter === "cancelled"
 
   const [upcoming, pastCount, cancelledCount] = await Promise.all([
     payload.find({
       collection: "sessions",
-      where: { and: [{ startsAt: { greater_than_equal: from } }, notCancelled] },
+      where: { and: [{ startsAt: { greater_than_equal: from } }, notCancelled, { status: { not_equals: "completed" } }] },
       select: SELECT,
       populate: { courses: { title: true } },
       sort: "startsAt",
@@ -95,7 +98,7 @@ export async function loadClassList(
           where: input.filter === "past" ? wherePast : whereCancelled,
           select: SELECT,
           populate: { courses: { title: true } },
-          sort: "-startsAt",
+          sort: ["-startsAt", "-id"],
           depth: 1,
           limit: PAGE_SIZE,
           page: dbPaging.page,

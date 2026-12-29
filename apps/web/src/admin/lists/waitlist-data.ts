@@ -99,7 +99,8 @@ export async function loadWaitlist(
       courses: { title: true },
       customers: { firstName: true, lastName: true },
     },
-    sort: inMemory ? "createdAt" : "-createdAt",
+    // The id settles entries made at the same moment, so none repeats or disappears between pages.
+    sort: inMemory ? ["createdAt", "id"] : ["-createdAt", "-id"],
     depth: 2,
     ...(inMemory ? { pagination: false as const } : { limit: PAGE_SIZE, page: paging.page }),
     ...read,

@@ -38,15 +38,15 @@ export function isSlow(confirmed: number, capacity: number): boolean {
   return capacity > 0 && confirmed * 2 < capacity
 }
 
-export function statusOf(input: { cancelled: boolean; startsAt: string; confirmed: number; capacity: number }, now: Date): ClassStatus {
+export function statusOf(input: { cancelled: boolean; completed?: boolean; startsAt: string; confirmed: number; capacity: number }, now: Date): ClassStatus {
   if (input.cancelled) return "cancelled"
-  if (!isUpcoming(input.startsAt, now)) return "completed"
+  if (input.completed || !isUpcoming(input.startsAt, now)) return "completed"
   if (input.capacity > 0 && input.confirmed >= input.capacity) return "full"
   return isSlow(input.confirmed, input.capacity) ? "slow" : "open"
 }
 
 export function toClassRow(
-  doc: { id: number; startsAt: string; capacity: number; cancelled: boolean; courseTitle: string },
+  doc: { id: number; startsAt: string; capacity: number; cancelled: boolean; completed?: boolean; courseTitle: string },
   confirmed: number,
   waiting: number,
   now: Date,
