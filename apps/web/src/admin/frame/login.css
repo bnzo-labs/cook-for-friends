@@ -1,0 +1,85 @@
+/*
+ * Login, forgot password and log out (W6-03): the same look as the rest of the admin.
+ * Source Sans 3, neutral white ground, purple main button, labels in normal case.
+ * Payload's login screens use `.template-minimal`. The older theme rules use !important,
+ * so these do too, and only inside that template.
+ */
+.template-minimal {
+  background: #fff !important;
+  font-family: "Source Sans 3", system-ui, sans-serif !important;
+  font-size: 15px;
+  color: #221d27;
+}
+.template-minimal__wrap {
+  width: 100%;
+  max-width: 400px;
+  padding: 0 16px;
+}
+.template-minimal h1 {
+  margin: 0 0 16px;
+  font: 600 20px/28px "Source Sans 3", system-ui, sans-serif !important;
+  letter-spacing: -0.005em !important;
+  text-transform: none !important;
+  color: #221d27 !important;
+}
+.cff-login-logo {
+  display: block;
+  width: 132px;
+  margin: 0 auto 24px;
+}
+.cff-login-logo img {
+  display: block;
+  width: 100%;
+  height: auto;
+}
+.template-minimal label,
+.template-minimal .field-label {
+  font: 500 14px/1.3 "Source Sans 3", system-ui, sans-serif !important;
+  letter-spacing: 0 !important;
+  text-transform: none !important;
+  color: #221d27 !important;
+}
+.template-minimal input:not([type="checkbox"]) {
+  height: 44px;
+  border: 1px solid #c9c2d0 !important;
+  border-radius: 6px !important;
+  background: #fff !important;
+  font: 400 16px "Source Sans 3", system-ui, sans-serif !important;
+  color: #221d27 !important;
+}
+.template-minimal .field-error input,
+.template-minimal input[aria-invalid="true"] {
+  border-color: #ad2318 !important;
+}
+.template-minimal .field-error__message,
+.template-minimal .tooltip--show {
+  font: 400 14px/1.3 "Source Sans 3", system-ui, sans-serif !important;
+}
+.template-minimal .btn--style-primary,
+.template-minimal .form-submit .btn {
+  min-height: 44px;
+  border-radius: 6px !important;
+  border: 1px solid #73408d !important;
+  background: #73408d !important;
+  color: #fff !important;
+  font: 600 15px "Source Sans 3", system-ui, sans-serif !important;
+  letter-spacing: 0 !important;
+  text-transform: none !important;
+}
+.template-minimal .btn--style-primary:hover {
+  background: #5b3071 !important;
+}
+.template-minimal a {
+  color: #73408d;
+  font-weight: 500;
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+.template-minimal .btn {
+  text-decoration: none;
+}
+/* The message after a wrong password. */
+.template-minimal .banner,
+.template-minimal .toast-error {
+  font: 400 14px/1.4 "Source Sans 3", system-ui, sans-serif;
+}

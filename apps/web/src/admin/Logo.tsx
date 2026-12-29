@@ -1,54 +1,19 @@
-import React from "react"
+import "./frame/login.css"
+import { PasswordHint } from "./frame/PasswordHint"
+
+const LOGO = { src: "/brand/logo-horizontal-color.png", width: 640, height: 280 }
 
 /**
- * CFF Logo — shown in Payload admin sidebar header.
- * Uses the lineal logo PNG from public/brand/.
+ * The logo above the login, forgot-password and log-out forms: the same picture as the new
+ * top bar. It carries no words of its own, so nothing here depends on the chosen language.
  */
 export function Logo() {
   return (
-    <div
-      style={{
-        display: "flex",
-        alignItems: "center",
-        gap: "10px",
-        padding: "4px 0",
-      }}
-    >
+    <span className="cff-login-logo">
+      <PasswordHint />
       {/* eslint-disable-next-line @next/next/no-img-element */}
-      <img
-        src="/brand/logo-cff-lineal.png"
-        alt="Cook for Friends"
-        width={48}
-        height={48}
-        style={{ objectFit: "contain" }}
-      />
-      <span
-        style={{
-          fontFamily: '"Fredoka", system-ui, sans-serif',
-          fontWeight: 600,
-          fontSize: "19px",
-          color: "var(--cff-purple, #9d24b2)",
-          letterSpacing: "-0.01em",
-          lineHeight: 1.1,
-        }}
-      >
-        Cook for Friends
-        <span
-          style={{
-            display: "block",
-            fontFamily: '"Nunito", system-ui, sans-serif',
-            fontWeight: 700,
-            fontSize: "10px",
-            letterSpacing: "0.1em",
-            textTransform: "uppercase",
-            color: "var(--cff-muted, #7a6585)",
-            marginTop: "1px",
-          }}
-        >
-          Panel de gestión
-        </span>
-      </span>
-    </div>
+      <img src={LOGO.src} width={LOGO.width} height={LOGO.height} alt="Cook For Friends" />
+    </span>
   )
 }
 

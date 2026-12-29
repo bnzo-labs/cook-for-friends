@@ -160,13 +160,13 @@ test.describe("W4-20 admin polish screenshots", () => {
     await login(page)
     await page.goto("/admin/collections/sessions")
     await page.waitForLoadState("networkidle")
-    const firstLink = page.locator("table tbody tr td a").first()
-    const href = await firstLink.getAttribute("href").catch(() => null)
-    if (!href) {
+    // W6-03: a row opens the class panel; the edit screen is reached from the class id on the row.
+    const id = await page.locator("table tbody tr .cff-rowlink").first().getAttribute("data-class-id").catch(() => null)
+    if (!id) {
       test.skip()
       return
     }
-    await page.goto(href)
+    await page.goto(`/admin/collections/sessions/${id}`)
     await page.waitForLoadState("networkidle")
     await page.screenshot({ path: "e2e/__screenshots__/w4-20-session-edit-1440.png", fullPage: true })
   })
@@ -227,18 +227,23 @@ test.describe("Session list and detail in both admin languages", () => {
         await page.setViewportSize(viewport)
         await page.context().addCookies([{ name: "payload-lng", value: language, url: baseURL! }])
         await login(page)
-        await page.goto("/admin/collections/sessions")
-        const list = page.locator("table")
-        await expect(list.locator("thead")).toContainText(english ? "Start" : "Inicio")
-        const row = list.locator("tbody tr").filter({ hasText: english ? "Scheduled" : "Programada" }).first()
-        await expect(row.locator(".cell-startsAt")).toContainText(weekday)
+        // W6-03: the Classes list replaced Payload's table. Use the first filter that has a class.
+        let id: string | null = null
+        for (const filter of ["upcoming", "past"]) {
+          await page.goto(`/admin/collections/sessions?filter=${filter}`)
+          id = await page.locator(".cff-rowlink").first().getAttribute("data-class-id", { timeout: 3000 }).catch(() => null)
+          if (id) break
+        }
+        test.skip(!id, "no class in the database")
+        await expect(page.locator("main h1")).toHaveText(english ? "Classes" : "Clases")
+        const list = page.locator("table.cff-table")
+        if (viewport.width >= 768) await expect(list.locator("thead")).toContainText(english ? "Date" : "Fecha")
         const prefix = `e2e/__screenshots__/w4-20-sessions-${language}-${viewport.width}`
         await page.screenshot({ path: `${prefix}-list.png`, fullPage: true })
 
-        const link = row.locator('a[href*="/admin/collections/sessions/"]').first()
-        await link.click()
+        await page.goto(`/admin/collections/sessions/${id}`)
         await expect(page.getByTestId("session-doc-title")).toContainText(weekday)
-        await expect(page.locator("#field-status")).toContainText(english ? "Scheduled" : "Programada")
+        await expect(page.locator("#field-status")).toBeVisible()
         await page.screenshot({ path: `${prefix}-detail.png`, fullPage: true })
       })
     }

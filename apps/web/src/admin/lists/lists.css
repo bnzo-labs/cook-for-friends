@@ -1,0 +1,237 @@
+/* Lists: filters, table, phone cards, paging (W6-03). Tokens come from frame/frame.css. */
+
+/* Without an open class the list has the whole width. */
+.cff-list:not(.has-panel) {
+  grid-template-columns: minmax(0, 1fr);
+}
+.cff-list__main {
+  container-type: inline-size;
+}
+.cff-view .cff-amber {
+  color: var(--cf-amber);
+}
+
+/* ── Filters: links with their count ──────────────────────────────── */
+.cff-filters {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0 20px;
+  margin: 4px 0 8px;
+}
+.cff-view .cff-filters a {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  height: 40px;
+  color: var(--cf-soft);
+  text-decoration: none;
+  border-bottom: 2px solid transparent;
+}
+.cff-view .cff-filters a:hover {
+  color: var(--cf-ink);
+}
+.cff-view .cff-filters a[aria-current] {
+  color: var(--cf-ink);
+  font-weight: 600;
+  border-color: var(--cf-brand);
+}
+.cff-filters span {
+  font-weight: 400;
+  color: var(--cf-soft);
+}
+.cff-note {
+  max-width: 68ch;
+  margin-bottom: 8px;
+  font-size: 14px;
+  color: var(--cf-soft);
+}
+.cff-empty {
+  max-width: 60ch;
+  padding: 20px 0;
+}
+
+/* ── Table ────────────────────────────────────────────────────────── */
+.cff-table {
+  width: 100%;
+  table-layout: fixed;
+  border-collapse: collapse;
+}
+.cff-table th {
+  height: 32px;
+  padding: 0 14px 0 0;
+  background: #fff;
+  box-shadow: inset 0 -1px 0 var(--cf-edge);
+  text-align: left;
+  font-size: 13px;
+  font-weight: 400;
+  color: var(--cf-soft);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.cff-table td {
+  height: 44px;
+  padding: 0 14px 0 0;
+  border-bottom: 1px solid var(--cf-line);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.cff-table th:first-child,
+.cff-table td:first-child {
+  padding-left: 8px;
+}
+.cff-table .is-end {
+  text-align: right;
+  padding-right: 20px;
+}
+.cff-table tbody tr {
+  position: relative;
+}
+.cff-table tbody tr:hover {
+  background: var(--cf-hover);
+}
+.cff-table tbody tr.is-open {
+  background: var(--cf-tint);
+}
+/* The first cell's link covers the whole row, so a click anywhere opens it. */
+.cff-view a.cff-rowlink {
+  text-decoration: none;
+}
+.cff-table .cff-rowlink::after,
+.cff-cards .cff-rowlink::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+}
+.cff-table td:first-child {
+  position: static;
+}
+.cff-table td a:focus-visible,
+.cff-cards a:focus-visible {
+  outline-offset: -2px;
+}
+.cff-table tr:has(.cff-rowlink:focus-visible) {
+  outline: 2px solid var(--cf-brand);
+  outline-offset: -2px;
+}
+.cff-table .cff-rowlink:focus-visible,
+.cff-cards .cff-rowlink:focus-visible {
+  outline: none;
+}
+.cff-view .cff-entrylink {
+  position: relative;
+  z-index: 1;
+  font-size: 14px;
+  font-weight: 500;
+  color: var(--cf-brand);
+  text-decoration: underline;
+  text-decoration-color: var(--cf-edge);
+}
+.cff-view .cff-entrylink:hover {
+  text-decoration-color: currentColor;
+}
+
+/* Tick marks: one per seat, dark when taken. */
+.cff-ticks {
+  display: flex;
+  gap: 2px;
+  max-width: 96px;
+}
+.cff-ticks i {
+  flex: 1;
+  height: 7px;
+  border-radius: 1.5px;
+  background: #fff;
+  box-shadow: inset 0 0 0 1px var(--cf-edge);
+}
+.cff-ticks i.is-taken {
+  background: #544b5e;
+  box-shadow: none;
+}
+
+/* Narrow list (an open class, or a small window): drop the least useful columns. */
+@container (max-width: 960px) {
+  .cff-table .is-roomy {
+    display: none;
+  }
+}
+@container (max-width: 720px) {
+  .cff-table .is-wide {
+    display: none;
+  }
+}
+
+/* ── Paging ───────────────────────────────────────────────────────── */
+.cff-pager {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  margin-top: 16px;
+}
+
+/* Cards are for phones only. */
+.cff-cards {
+  display: none;
+}
+
+/* ── Phone: rows become cards ─────────────────────────────────────── */
+@media (max-width: 820px) {
+  .cff-table {
+    display: none;
+  }
+  .cff-filters {
+    margin: 0 0 8px;
+  }
+  .cff-view .cff-filters a {
+    height: 44px;
+    white-space: nowrap;
+  }
+  .cff-cards {
+    display: block;
+  }
+  .cff-cards li {
+    position: relative;
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto;
+    gap: 0 12px;
+    align-items: center;
+    min-height: 60px;
+    padding: 9px 0;
+    border-bottom: 1px solid var(--cf-line);
+  }
+  .cff-cards li.is-open {
+    background: var(--cf-tint);
+  }
+  .cff-view .cff-cards .cff-rowlink {
+    font-weight: 600;
+    overflow-wrap: anywhere;
+  }
+  .cff-cards__l2 {
+    grid-column: 1;
+    color: var(--cf-soft);
+    overflow-wrap: anywhere;
+  }
+  .cff-cards__r1 {
+    grid-column: 2;
+    grid-row: 1;
+    text-align: right;
+  }
+  .cff-cards__r2 {
+    grid-column: 2;
+    text-align: right;
+  }
+  .cff-cards__act {
+    grid-column: 1 / -1;
+    position: relative;
+    z-index: 1;
+  }
+  .cff-view .cff-cards__act .cff-entrylink {
+    display: inline-flex;
+    align-items: center;
+    min-height: 44px;
+  }
+  .cff-pager .cff-btn {
+    min-height: 44px;
+  }
+}

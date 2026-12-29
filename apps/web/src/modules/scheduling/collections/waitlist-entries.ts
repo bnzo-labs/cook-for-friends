@@ -18,6 +18,9 @@ export const WaitlistEntries: CollectionConfig = {
     useAsTitle: "email",
     defaultColumns: ["session", "email", "status", "createdAt"],
     group: { fr: "Ventes", en: "Sales", es: "Ventas" },
+    components: {
+      views: { list: { Component: "/admin/lists/WaitlistListView#WaitlistListView" } },
+    },
   },
   access: {
     read: isStaffOrAdmin,

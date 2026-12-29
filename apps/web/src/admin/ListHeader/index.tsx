@@ -21,15 +21,6 @@ const COLLECTION_META: Record<
       { value: "archived", label: { es: "Archivado", en: "Archived" } },
     ],
   },
-  sessions: {
-    titles: { es: "Sesiones", en: "Sessions" },
-    newLabel: { es: "+ Nueva sesión", en: "+ New session" },
-    statusPills: [
-      { value: "scheduled", label: { es: "Programada", en: "Scheduled" } },
-      { value: "cancelled", label: { es: "Cancelada", en: "Cancelled" } },
-      { value: "completed", label: { es: "Completada", en: "Completed" } },
-    ],
-  },
   orders: {
     titles: { es: "Pedidos", en: "Orders" },
     newLabel: { es: "+ Nuevo pedido", en: "+ New order" },
