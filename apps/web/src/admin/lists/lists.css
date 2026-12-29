@@ -132,6 +132,22 @@
   text-decoration-color: currentColor;
 }
 
+/* A link inside a row that works on its own, above the row's own link. */
+.cff-view a.cff-above {
+  position: relative;
+  z-index: 1;
+}
+/* Text that may be cut with "…" when the column is narrow. The full text is in `title`. */
+.cff-table .cff-clip {
+  display: block;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.cff-view .cff-table a.cff-clip {
+  width: fit-content;
+  max-width: 100%;
+}
+
 /* Tick marks: one per seat, dark when taken. */
 .cff-ticks {
   display: flex;
@@ -148,6 +164,40 @@
 .cff-ticks i.is-taken {
   background: #544b5e;
   box-shadow: none;
+}
+
+/* ── Order and customer panels ────────────────────────────────────── */
+.cff-panel .cff-panel__sub {
+  margin-top: 4px;
+  color: var(--cf-soft);
+}
+.cff-panel .cff-panel__sub b {
+  color: var(--cf-ink);
+  font-weight: 600;
+}
+/* Labels here are longer than "Date" or "Time": give them room, and let them wrap. */
+.cff-panel .cff-facts.is-wide {
+  grid-template-columns: 112px minmax(0, 1fr);
+}
+/* Name and amount, then detail and refund: each pair shares one line, whatever the target height. */
+.cff-rows.is-split li {
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: baseline;
+  gap: 2px 12px;
+}
+.cff-rows .cff-rows__amount {
+  text-align: right;
+}
+/* Labels and values share a baseline, even when a link is taller on phones. */
+.cff-panel .cff-facts.is-wide {
+  align-items: baseline;
+}
+/* The button gets the space of a section: the plain margin lost to Payload's reset. */
+.cff-panel .cff-panel__open.is-record {
+  margin-top: 30px;
+}
+.cff-cards__next {
+  display: block;
 }
 
 /* Narrow list (an open class, or a small window): drop the least useful columns. */
@@ -232,6 +282,17 @@
     min-height: 44px;
   }
   .cff-pager .cff-btn {
+    min-height: 44px;
+  }
+  .cff-view .cff-cards a.cff-above {
+    display: inline-flex;
+    align-items: center;
+    min-height: 44px;
+  }
+  /* Links inside the panels: a finger-sized target. */
+  .cff-panel .cff-facts a {
+    display: inline-flex;
+    align-items: center;
     min-height: 44px;
   }
 }

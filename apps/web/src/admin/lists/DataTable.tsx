@@ -22,22 +22,25 @@ type Props<T> = {
   rowKey: (row: T) => string
   /** Where the row opens. The row link is a real link, so the keyboard works. */
   hrefOf: (row: T) => string
-  classIdOf: (row: T) => number
+  /** The record the row opens. */
+  idOf: (row: T) => number
+  /** What the record is, for `data-<kind>-id`. Classes by default. */
+  kind?: string
   isOpen: (row: T) => boolean
   card: (row: T) => CardModel
 }
 
 /** A link that fills its whole row. Put it in the first cell. */
-export function RowLink({ href, classId, open, children }: { href: string; classId: number; open: boolean; children: ReactNode }) {
+export function RowLink({ href, id, kind = "class", open, children }: { href: string; id: number; kind?: string; open: boolean; children: ReactNode }) {
   return (
-    <Link href={href} className="cff-rowlink" data-class-id={classId} aria-current={open ? "true" : undefined} prefetch={false} scroll={false}>
+    <Link href={href} className="cff-rowlink" {...{ [`data-${kind}-id`]: id }} aria-current={open ? "true" : undefined} prefetch={false} scroll={false}>
       {children}
     </Link>
   )
 }
 
 /** The table for wide screens and the cards for phones. CSS shows one of them. */
-export function DataTable<T>({ caption, rows, columns, rowKey, hrefOf, classIdOf, isOpen, card }: Props<T>) {
+export function DataTable<T>({ caption, rows, columns, rowKey, hrefOf, idOf, kind, isOpen, card }: Props<T>) {
   return (
     <>
       <table className="cff-table">
@@ -56,7 +59,7 @@ export function DataTable<T>({ caption, rows, columns, rowKey, hrefOf, classIdOf
             <tr key={rowKey(r)} className={isOpen(r) ? "is-open" : undefined}>
               {columns.map((c, i) => (
                 <td key={c.key} className={`${c.align === "end" ? "is-end" : ""}${c.tier ? ` is-${c.tier}` : ""}`}>
-                  {i === 0 ? <RowLink href={hrefOf(r)} classId={classIdOf(r)} open={isOpen(r)}>{c.cell(r)}</RowLink> : c.cell(r)}
+                  {i === 0 ? <RowLink href={hrefOf(r)} id={idOf(r)} kind={kind} open={isOpen(r)}>{c.cell(r)}</RowLink> : c.cell(r)}
                 </td>
               ))}
             </tr>
@@ -68,7 +71,7 @@ export function DataTable<T>({ caption, rows, columns, rowKey, hrefOf, classIdOf
           const m = card(r)
           return (
             <li key={rowKey(r)} className={isOpen(r) ? "is-open" : undefined}>
-              <RowLink href={hrefOf(r)} classId={classIdOf(r)} open={isOpen(r)}>{m.title}</RowLink>
+              <RowLink href={hrefOf(r)} id={idOf(r)} kind={kind} open={isOpen(r)}>{m.title}</RowLink>
               {m.right ? <span className="cff-cards__r1">{m.right}</span> : null}
               <span className="cff-cards__l2">{m.line}</span>
               {m.lineRight ? <span className="cff-cards__r2">{m.lineRight}</span> : null}

@@ -7,9 +7,9 @@ import type { ComponentType, ReactNode } from "react"
 import { isStaff } from "@/modules/identity"
 
 import { ClassPanel } from "../home/ClassPanel"
-import { loadClassPanel, parseClassId, type PanelData } from "../home/panel-data"
+import { loadClassPanel, type PanelData } from "../home/panel-data"
 import { langOf, strings, type Lang, type Strings } from "../frame/strings"
-import { parsePage } from "./list-params"
+import { parsePage, parseRecordId } from "./list-params"
 import { listWords } from "./strings"
 
 export type ListProps = ListViewServerProps & Record<string, unknown>
@@ -40,12 +40,13 @@ export type Ready = {
   t: Strings
   w: ReturnType<typeof listWords>
   page: number
-  classId: number | null
+  /** The open record: the value of `?class=`, `?order=` or `?customer=`. */
+  openId: number | null
   rawFilter: string | string[] | undefined
 }
 
 /** The signed-in staff member, the language and the URL values. Others go to the login page. */
-export async function readyFor(props: ListProps): Promise<Ready> {
+export async function readyFor(props: ListProps, param = "class"): Promise<Ready> {
   const admin = props.payload.config.routes.admin || "/admin"
   if (!props.user || !isStaff(props.user)) redirect(`${admin}/login`)
   const req = await createLocalReq({ user: props.user }, props.payload)
@@ -58,7 +59,7 @@ export async function readyFor(props: ListProps): Promise<Ready> {
     t: strings(lang),
     w: listWords(lang),
     page: parsePage(sp.page),
-    classId: parseClassId(sp.class),
+    openId: parseRecordId(sp[param]),
     rawFilter: sp.filter,
   }
 }
@@ -70,11 +71,11 @@ export const logFailure = (what: string) => (e: unknown): null => {
 
 /** The class panel for the open class, or nothing when no class is open. */
 export async function panelFor(r: Ready, closeHref: string, backLabel: string): Promise<ReactNode> {
-  if (r.classId === null) return null
+  if (r.openId === null) return null
   let data: PanelData | null = null
   let failed = false
   try {
-    data = await loadClassPanel(r.req, r.classId, r.lang)
+    data = await loadClassPanel(r.req, r.openId, r.lang)
   } catch (e) {
     logFailure("list.panel.failed")(e)
     failed = true
@@ -83,7 +84,7 @@ export async function panelFor(r: Ready, closeHref: string, backLabel: string): 
     <ClassPanel
       data={data}
       loadFailed={failed}
-      classId={r.classId}
+      classId={r.openId}
       closeHref={closeHref}
       admin={r.admin}
       lang={r.lang}

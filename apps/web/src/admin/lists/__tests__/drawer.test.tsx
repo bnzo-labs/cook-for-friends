@@ -4,7 +4,7 @@ const headerList = vi.hoisted(() => ({ current: new Headers() }))
 vi.mock("next/headers", () => ({ headers: async () => headerList.current }))
 vi.mock("@/modules/identity", () => ({ isStaff: () => true }))
 vi.mock("../../home/ClassPanel", () => ({ ClassPanel: () => null }))
-vi.mock("../../home/panel-data", () => ({ loadClassPanel: vi.fn(), parseClassId: vi.fn() }))
+vi.mock("../../home/panel-data", () => ({ loadClassPanel: vi.fn() }))
 vi.mock("@payloadcms/ui", () => ({ DefaultListView: () => null }))
 
 import { isDrawer, payloadDrawerList, type ListProps } from "../list-context"

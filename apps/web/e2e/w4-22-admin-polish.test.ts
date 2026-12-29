@@ -206,6 +206,8 @@ test.describe("W4-22 admin CRM polish screenshots", () => {
     const { context, page } = await loginInContext(browser, DESKTOP, "es-ES")
     try {
       await page.goto("/admin/collections/orders")
+      // W6-03b: the Orders list is the shared list with one title; its own checks are in w6-03b.
+      await expect(page.getByRole("heading", { level: 1 })).toHaveText(/^(Pedidos|Orders)$/)
       await page.waitForLoadState("networkidle")
       await page.waitForTimeout(800)
       await page.screenshot({ path: "e2e/__screenshots__/w4-22-orders-list-es-1440.png", fullPage: true })

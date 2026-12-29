@@ -21,8 +21,7 @@ export const Orders: CollectionConfig = {
     defaultColumns: ["number", "email", "status", "total", "paidAt"],
     group: salesGroup,
     components: {
-      beforeList: ["/admin/ListHeader#ListHeader"],
-      afterList: ["/admin/EmptyState#EmptyState"],
+      views: { list: { Component: "/admin/lists/OrdersListView#OrdersListView" } },
     },
   },
   access: {

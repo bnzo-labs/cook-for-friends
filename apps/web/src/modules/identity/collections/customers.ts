@@ -29,6 +29,9 @@ export const Customers: CollectionConfig = {
     useAsTitle: "email",
     defaultColumns: ["email", "firstName", "lastName", "preferredLocale"],
     group: { fr: "Réglages", en: "Settings", es: "Configuración" },
+    components: {
+      views: { list: { Component: "/admin/lists/CustomersListView#CustomersListView" } },
+    },
   },
   access: {
     admin: () => false,

@@ -28,6 +28,26 @@ export function longDate(key: string, lang: Lang): string {
   return cap(new Intl.DateTimeFormat(localeOf(lang), { timeZone: "UTC", weekday: "long", month: "long", day: "numeric" }).format(dayDate(key)))
 }
 
+const montrealYear = new Intl.DateTimeFormat("en-CA", { timeZone: "America/Toronto", year: "numeric" })
+const isThisYear = (key: string, now: Date) => key.slice(0, 4) === montrealYear.format(now)
+
+/** "Dec 29" / "29 dic" in the current Montréal year, "Dec 29, 2025" / "29 dic 2025" in any other. */
+export function dateWithYear(key: string, lang: Lang, now: Date = new Date()): string {
+  if (isThisYear(key, now)) return monthDay(key, lang)
+  return new Intl.DateTimeFormat(localeOf(lang), { timeZone: "UTC", month: "short", day: "numeric", year: "numeric" }).format(dayDate(key)).replace(".", "")
+}
+
+/** The weekday and `dateWithYear`: "Sat Dec 29" / "Sat Dec 29, 2025". */
+export function weekdayDate(key: string, lang: Lang, now: Date = new Date()): string {
+  return `${weekdayShort(key, lang)} ${dateWithYear(key, lang, now)}`
+}
+
+/** `longDate`, with the year when it isn't the current Montréal year. */
+export function longDateWithYear(key: string, lang: Lang, now: Date = new Date()): string {
+  if (isThisYear(key, now)) return longDate(key, lang)
+  return cap(new Intl.DateTimeFormat(localeOf(lang), { timeZone: "UTC", weekday: "long", month: "long", day: "numeric", year: "numeric" }).format(dayDate(key)))
+}
+
 export const dayNumber = (key: string) => String(Number(key.slice(8, 10)))
 
 /** "Dec 28 – Jan 10". */
