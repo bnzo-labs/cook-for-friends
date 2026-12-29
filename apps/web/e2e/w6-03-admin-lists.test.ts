@@ -42,6 +42,20 @@ const cutOff = (page: Page) =>
       .filter((el) => el.scrollWidth > el.clientWidth)
       .map((el) => el.textContent),
   )
+/** Payload changes the address just after a page shows and the list corrects it. Wait until it has been still for 500 ms. */
+const addressSettled = async (page: Page) => {
+  let last = ""
+  let since = Date.now()
+  await expect
+    .poll(() => {
+      if (page.url() !== last) {
+        last = page.url()
+        since = Date.now()
+      }
+      return Date.now() - since >= 500
+    }, { intervals: [50] })
+    .toBe(true)
+}
 const settle = (page: Page) => page.evaluate(() => document.fonts.ready.then(() => undefined))
 const DAY = 86_400_000
 
@@ -148,10 +162,15 @@ test.describe.serial("W6-03 admin lists", () => {
       await panel.getByRole("link", { name: w.close }).click()
       await expect(page).toHaveURL("/admin/collections/sessions")
       await expect(row).toBeFocused()
+      await addressSettled(page)
       await page.goBack()
       await expect(panel).toBeVisible()
+      await addressSettled(page)
+      await expect(page).toHaveURL(`/admin/collections/sessions?class=${busy.id}`)
       await page.goBack()
-      await expect(page).not.toHaveURL(/class=/)
+      await expect(panel).toHaveCount(0)
+      await addressSettled(page)
+      await expect(page).toHaveURL("/admin/collections/sessions")
 
       // The class is "filling slowly" (1 of 8) and has someone waiting, so it is in both filters.
       for (const key of ["slow", "waiting"]) {
