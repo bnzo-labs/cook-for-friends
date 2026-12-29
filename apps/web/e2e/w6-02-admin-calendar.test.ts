@@ -236,13 +236,14 @@ test.describe.serial("W6-02 admin calendar", () => {
     await login(page, "en", baseURL!)
     const screens = ["/admin", "/admin/revenue", "/admin/more", "/admin/collections/sessions", `/admin/collections/sessions/${classId}`]
     // The one logo: the menu's on a laptop, the top bar's on a phone. Payload's own is never shown.
+    // The arrow of the content language switch is an svg in that bar too, but not a logo.
     const visibleLogos = () =>
       page.evaluate(() => {
         const shown = (el: Element) => {
           const r = el.getBoundingClientRect()
           return r.width > 0 && r.height > 0 && getComputedStyle(el).visibility !== "hidden"
         }
-        return [...document.querySelectorAll("img[alt='Cook For Friends'], .step-nav__home, .app-header svg")].filter(shown).length
+        return [...document.querySelectorAll("img[alt='Cook For Friends'], .step-nav__home, .app-header svg:not(.localizer svg)")].filter(shown).length
       })
     for (const path of screens) {
       await page.setViewportSize({ width: 1440, height: 900 })
