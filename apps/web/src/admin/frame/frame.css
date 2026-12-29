@@ -450,18 +450,19 @@
   padding-top: 6px;
   overflow-wrap: anywhere;
 }
-.cff-panel__head h2:focus {
-  outline: none;
+/* Focus moves here when the panel opens, but it isn't a control: no ring (custom.scss forces one). */
+.cff-panel__head h2:focus-visible {
+  outline: none !important;
 }
 .cff-panel__back {
   display: none;
 }
-.cff-panel__off {
+.cff-panel .cff-panel__off {
   margin-top: 8px;
   color: var(--cf-amber);
   font-weight: 600;
 }
-.cff-facts {
+.cff-panel .cff-facts {
   display: grid;
   grid-template-columns: 72px minmax(0, 1fr);
   gap: 7px 12px;
@@ -535,6 +536,11 @@
   }
   .cff-home.has-panel .cff-home__main {
     grid-row: 1;
+  }
+  /* Payload isolates its template from our top bar, which would then cover the panel's
+     Back and Close. While a class is open, the panel's z-index has to count page-wide. */
+  .template-default:has(.cff-home.has-panel) {
+    isolation: auto;
   }
   .cff-home.has-panel .cff-home__side {
     position: fixed;

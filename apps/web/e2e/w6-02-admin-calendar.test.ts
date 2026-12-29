@@ -185,6 +185,14 @@ test.describe.serial("W6-02 admin calendar", () => {
       await expect(back).toBeVisible()
       await back.click()
       await expect(page).not.toHaveURL(/class=/)
+
+      // Tablet: the panel slides over the top bar, so its Close must stay on top.
+      await page.setViewportSize({ width: 1024, height: 768 })
+      await page.locator(`[data-class-id="${classId}"]`).click()
+      await page.locator(".cff-panel__close").click()
+      await expect(page).not.toHaveURL(/class=/)
+
+      await page.setViewportSize({ width: 390, height: 844 })
       await tabs.getByRole("link", { name: w.more }).click()
       await expect(page).toHaveURL(/\/admin\/more/)
       await expect(page.getByRole("link", { name: w.revenue })).toBeVisible()

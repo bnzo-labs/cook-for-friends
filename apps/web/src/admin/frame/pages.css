@@ -64,6 +64,9 @@
 .cff-revenue .is-num {
   text-align: right;
 }
+.cff-revenue .is-num + :not(.is-num) {
+  padding-left: 16px;
+}
 .cff-revenue p {
   margin-bottom: 12px;
 }

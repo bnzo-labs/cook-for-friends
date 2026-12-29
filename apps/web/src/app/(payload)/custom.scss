@@ -592,7 +592,7 @@ input[type="checkbox"] {
 
 /* ── 8b. List header (component: /admin/ListHeader) ─────────────── */
 .cff-list-header {
-  padding: 24px 0 16px;
+  padding: 24px var(--gutter-h) 16px;
 }
 .cff-list-header__top {
   display: flex;
