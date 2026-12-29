@@ -26,6 +26,8 @@ import { ItalicFeatureClient as ItalicFeatureClient_e70f5e05f09f93e00b997edb1ef0
 import { MoneyCell as MoneyCell_7e7791bd6a38f6718a1893f0b4210783 } from '../../../modules/catalog/admin/MoneyCell'
 import { EmptyState as EmptyState_926cc3c0b52b275968c680331f4eb4ca } from '../../../admin/EmptyState'
 import { ListHeader as ListHeader_34c7e9c0a694d210850630fed9d1877f } from '../../../admin/ListHeader'
+import { CustomersListView as CustomersListView_308e9a0f513609d7040af459d34a5eae } from '../../../admin/lists/CustomersListView'
+import { OrdersListView as OrdersListView_bb3f8c2867b87f7b2fbcc6a31566b8f1 } from '../../../admin/lists/OrdersListView'
 import { SessionDocTitle as SessionDocTitle_0d1d5728092e6d89cd2544a37db0b770 } from '../../../admin/SessionDocTitle'
 import { DateCell as DateCell_269911e44dce1f7f9181c12933658c05 } from '../../../admin/cells/DateCell'
 import { SeatsMiniBarCell as SeatsMiniBarCell_1e7a7820d2dc40efe564eb9801869656 } from '../../../admin/cells/SeatsMiniBarCell'
@@ -82,6 +84,8 @@ export const importMap = {
   "/modules/catalog/admin/MoneyCell#MoneyCell": MoneyCell_7e7791bd6a38f6718a1893f0b4210783,
   "/admin/EmptyState#EmptyState": EmptyState_926cc3c0b52b275968c680331f4eb4ca,
   "/admin/ListHeader#ListHeader": ListHeader_34c7e9c0a694d210850630fed9d1877f,
+  "/admin/lists/CustomersListView#CustomersListView": CustomersListView_308e9a0f513609d7040af459d34a5eae,
+  "/admin/lists/OrdersListView#OrdersListView": OrdersListView_bb3f8c2867b87f7b2fbcc6a31566b8f1,
   "/admin/SessionDocTitle#SessionDocTitle": SessionDocTitle_0d1d5728092e6d89cd2544a37db0b770,
   "/admin/cells/DateCell#DateCell": DateCell_269911e44dce1f7f9181c12933658c05,
   "/admin/cells/SeatsMiniBarCell#SeatsMiniBarCell": SeatsMiniBarCell_1e7a7820d2dc40efe564eb9801869656,

@@ -97,7 +97,8 @@ describe("url state", () => {
     expect(slicePage(all, pagingOf(120, 3))).toHaveLength(20)
   })
   it("keeps defaults out of the link", () => {
-    expect(listHref("/admin/collections/sessions", { filter: "upcoming", page: 1, classId: null }, "upcoming")).toBe("/admin/collections/sessions")
-    expect(listHref("/x", { filter: "past", page: 2, classId: 7 }, "upcoming")).toBe("/x?filter=past&page=2&class=7")
+    expect(listHref("/admin/collections/sessions", { filter: "upcoming", page: 1, openId: null }, "upcoming")).toBe("/admin/collections/sessions")
+    expect(listHref("/x", { filter: "past", page: 2, openId: 7 }, "upcoming")).toBe("/x?filter=past&page=2&class=7")
+    expect(listHref("/x", { filter: "paid", page: 1, openId: 7 }, "all", "order")).toBe("/x?filter=paid&order=7")
   })
 })

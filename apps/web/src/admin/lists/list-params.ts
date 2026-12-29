@@ -33,14 +33,21 @@ export function slicePage<T>(rows: readonly T[], paging: Paging): T[] {
   return rows.slice((paging.page - 1) * PAGE_SIZE, paging.page * PAGE_SIZE)
 }
 
-export type ListState = { filter: string; page: number; classId: number | null }
+/** `openId` is the open record of the list: a class, an order or a customer. */
+export type ListState = { filter: string; page: number; openId: number | null }
 
-/** `<base>?filter=…&page=…&class=…`. The first filter and page 1 stay out of the URL. */
-export function listHref(base: string, state: ListState, firstFilter: string): string {
+/** An id in the URL: digits only, anything else is no record. */
+export function parseRecordId(raw: Raw): number | null {
+  const v = first(raw)
+  return typeof v === "string" && /^\d{1,12}$/.test(v) && Number(v) > 0 ? Number(v) : null
+}
+
+/** `<base>?filter=…&page=…&<param>=…`. The first filter and page 1 stay out of the URL. `param` is `class` unless said. */
+export function listHref(base: string, state: ListState, firstFilter: string, param = "class"): string {
   const q = new URLSearchParams()
   if (state.filter !== firstFilter) q.set("filter", state.filter)
   if (state.page > 1) q.set("page", String(state.page))
-  if (state.classId) q.set("class", String(state.classId))
+  if (state.openId) q.set(param, String(state.openId))
   const qs = q.toString()
   return qs ? `${base}?${qs}` : base
 }

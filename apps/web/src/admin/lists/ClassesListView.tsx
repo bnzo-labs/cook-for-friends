@@ -43,7 +43,7 @@ function ClassesTable({ list, openId, hrefOf, lang, w, caption }: { list: ClassL
       columns={classColumns(lang, w)}
       rowKey={(r) => String(r.id)}
       hrefOf={(r) => hrefOf(r.id)}
-      classIdOf={(r) => r.id}
+      idOf={(r) => r.id}
       isOpen={(r) => r.id === openId}
       card={(r) => ({
         title: r.courseTitle,
@@ -61,12 +61,12 @@ export async function ClassesListView(props: ListProps) {
   const r = await readyFor(props)
   const filter = parseFilter(r.rawFilter, CLASS_FILTERS)
   const base = `${r.admin}/collections/sessions`
-  const state: ListState = { filter, page: r.page, classId: r.classId }
+  const state: ListState = { filter, page: r.page, openId: r.openId }
   const hrefWith = (patch: Partial<ListState>) => listHref(base, { ...state, ...patch }, CLASS_FILTERS[0])
 
   const [loaded, panel] = await Promise.all([
     loadClassList(props.payload, r.req, { filter, page: r.page, lang: r.lang }).catch(logFailure("classes.list.failed")),
-    panelFor(r, hrefWith({ classId: null }), r.w.classesTitle),
+    panelFor(r, hrefWith({ openId: null }), r.w.classesTitle),
   ])
   const counts = loaded?.counts
   const label = r.w.classFilter[filter]
@@ -75,15 +75,15 @@ export async function ClassesListView(props: ListProps) {
       address={hrefWith({ page: loaded?.paging.page ?? r.page })}
       title={r.w.classesTitle}
       filtersLabel={r.w.filtersLabel}
-      filters={CLASS_FILTERS.map((key) => ({ key, label: r.w.classFilter[key], count: counts?.[key] ?? 0, href: hrefWith({ filter: key, page: 1, classId: null }) }))}
+      filters={CLASS_FILTERS.map((key) => ({ key, label: r.w.classFilter[key], count: counts?.[key] ?? 0, href: hrefWith({ filter: key, page: 1, openId: null }) }))}
       current={filter}
       note={r.w.classNote[filter]}
       error={loaded ? undefined : r.w.listError}
       empty={r.w.classEmpty[filter]}
       hasRows={(loaded?.rows.length ?? 0) > 0}
-      body={loaded ? <ClassesTable list={loaded} openId={r.classId} hrefOf={(id) => hrefWith({ classId: id })} lang={r.lang} w={r.w} caption={r.w.tableCaption(r.w.classesTitle, label)} /> : null}
+      body={loaded ? <ClassesTable list={loaded} openId={r.openId} hrefOf={(id) => hrefWith({ openId: id })} lang={r.lang} w={r.w} caption={r.w.tableCaption(r.w.classesTitle, label)} /> : null}
       paging={loaded?.paging ?? null}
-      pageHref={(page) => hrefWith({ page, classId: null })}
+      pageHref={(page) => hrefWith({ page, openId: null })}
       pageWords={{ range: loaded ? r.w.pageOf(loaded.paging.from, loaded.paging.to, loaded.paging.total) : "", label: r.w.pagination, prev: r.w.prevPage, next: r.w.nextPage }}
       panel={panel}
       panelLabel={r.t.panel}

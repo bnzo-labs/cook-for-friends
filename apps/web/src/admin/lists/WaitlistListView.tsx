@@ -49,19 +49,19 @@ export async function WaitlistListView(props: ListProps) {
   const r = await readyFor(props)
   const filter = parseFilter(r.rawFilter, WAITLIST_FILTERS)
   const base = `${r.admin}/collections/waitlist-entries`
-  const state: ListState = { filter, page: r.page, classId: r.classId }
+  const state: ListState = { filter, page: r.page, openId: r.openId }
   const hrefWith = (patch: Partial<ListState>) => listHref(base, { ...state, ...patch }, WAITLIST_FILTERS[0])
 
   const [loaded, panel] = await Promise.all([
     loadWaitlist(props.payload, r.req, { filter, page: r.page, lang: r.lang }).catch(logFailure("waitlist.list.failed")),
-    panelFor(r, hrefWith({ classId: null }), r.w.waitlistTitle),
+    panelFor(r, hrefWith({ openId: null }), r.w.waitlistTitle),
   ])
   return (
     <ListScreen
       address={hrefWith({ page: loaded?.paging.page ?? r.page })}
       title={r.w.waitlistTitle}
       filtersLabel={r.w.filtersLabel}
-      filters={WAITLIST_FILTERS.map((key) => ({ key, label: r.w.waitFilter[key], count: loaded?.counts[key] ?? 0, href: hrefWith({ filter: key, page: 1, classId: null }) }))}
+      filters={WAITLIST_FILTERS.map((key) => ({ key, label: r.w.waitFilter[key], count: loaded?.counts[key] ?? 0, href: hrefWith({ filter: key, page: 1, openId: null }) }))}
       current={filter}
       note={r.w.waitNote[filter]}
       error={loaded ? undefined : r.w.listError}
@@ -74,9 +74,9 @@ export async function WaitlistListView(props: ListProps) {
             rows={loaded.rows}
             columns={columns(r.lang, r.w, r.admin)}
             rowKey={(x) => String(x.id)}
-            hrefOf={(x) => hrefWith({ classId: x.classId })}
-            classIdOf={(x) => x.classId}
-            isOpen={(x) => x.classId === r.classId}
+            hrefOf={(x) => hrefWith({ openId: x.classId })}
+            idOf={(x) => x.classId}
+            isOpen={(x) => x.classId === r.openId}
             card={(x) => ({
               title: personOf(x),
               right: r.w.entryStatus[x.status],
@@ -88,7 +88,7 @@ export async function WaitlistListView(props: ListProps) {
         ) : null
       }
       paging={loaded?.paging ?? null}
-      pageHref={(page) => hrefWith({ page, classId: null })}
+      pageHref={(page) => hrefWith({ page, openId: null })}
       pageWords={{ range: loaded ? r.w.pageOf(loaded.paging.from, loaded.paging.to, loaded.paging.total) : "", label: r.w.pagination, prev: r.w.prevPage, next: r.w.nextPage }}
       panel={panel}
       panelLabel={r.t.panel}

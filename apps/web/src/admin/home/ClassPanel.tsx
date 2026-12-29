@@ -1,4 +1,5 @@
 import Link from "next/link"
+import type { ReactNode } from "react"
 
 import type { Lang, Strings } from "../frame/strings"
 import { formatTime, longDate, monthDay } from "./format"
@@ -16,7 +17,8 @@ type Props = {
   t: Strings
 }
 
-const HEADING = "cff-panel-h"
+export const PANEL_HEADING = "cff-panel-h"
+const HEADING = PANEL_HEADING
 
 function Close({ href, label, className }: { href: string; label: string; className: string }) {
   return (
@@ -26,20 +28,51 @@ function Close({ href, label, className }: { href: string; label: string; classN
   )
 }
 
+type FrameWords = { back: string; close: string }
+
+/** The top of every side panel: a way back on phones, the heading (it gets focus) and Close. */
+export function PanelHead({ closeHref, words, title, sub }: { closeHref: string; words: FrameWords; title: string; sub?: ReactNode }) {
+  return (
+    <>
+      <div className="cff-panel__head">
+        <Close href={closeHref} label={words.back} className="cff-btn cff-panel__back" />
+        <h2 id={HEADING} tabIndex={-1}>{title}</h2>
+        <Close href={closeHref} label={words.close} className="cff-btn cff-panel__close" />
+      </div>
+      {sub ? <p className="cff-panel__sub">{sub}</p> : null}
+    </>
+  )
+}
+
+/** A record that is gone or that failed to load. A failed load is an error, never "not found". */
+export function PanelMissing(p: {
+  recordId: number
+  kind: string
+  closeHref: string
+  words: FrameWords & { notFoundTitle: string; notFoundBody: string; notFoundBack: string; loadFailedTitle: string; loadFailedBody: string }
+  loadFailed: boolean
+}) {
+  return (
+    <section className="cff-panel" aria-labelledby={HEADING}>
+      <PanelFocus recordId={p.recordId} kind={p.kind} headingId={HEADING} />
+      <PanelHead closeHref={p.closeHref} words={p.words} title={p.loadFailed ? p.words.loadFailedTitle : p.words.notFoundTitle} />
+      {p.loadFailed ? <p role="alert" className="cff-error">{p.words.loadFailedBody}</p> : <p>{p.words.notFoundBody}</p>}
+      <p><Link href={p.closeHref} prefetch={false} scroll={false}>{p.words.notFoundBack}</Link></p>
+    </section>
+  )
+}
+
 /** The right column when a class is open. Unknown or deleted classes get a plain message. */
 export function ClassPanel({ data, loadFailed, classId, closeHref, admin, lang, t }: Props) {
   if (!data) {
     return (
-      <section className="cff-panel" aria-labelledby={HEADING}>
-        <PanelFocus classId={classId} headingId={HEADING} />
-        <div className="cff-panel__head">
-          <Close href={closeHref} label={t.back} className="cff-btn cff-panel__back" />
-          <h2 id={HEADING} tabIndex={-1}>{loadFailed ? t.panel : t.notFoundTitle}</h2>
-          <Close href={closeHref} label={t.close} className="cff-btn cff-panel__close" />
-        </div>
-        {loadFailed ? <p role="alert" className="cff-error">{t.panelLoadError}</p> : <p>{t.notFoundBody}</p>}
-        <p><Link href={closeHref} prefetch={false} scroll={false}>{t.notFoundBack}</Link></p>
-      </section>
+      <PanelMissing
+        recordId={classId}
+        kind="class"
+        closeHref={closeHref}
+        loadFailed={loadFailed}
+        words={{ ...t, loadFailedTitle: t.panel, loadFailedBody: t.panelLoadError }}
+      />
     )
   }
 
@@ -47,12 +80,8 @@ export function ClassPanel({ data, loadFailed, classId, closeHref, admin, lang, 
   const mailto = `mailto:?bcc=${encodeURIComponent(mails.join(","))}&subject=${encodeURIComponent(`${data.courseTitle}, ${monthDay(data.day, lang)}`)}`
   return (
     <section className="cff-panel" aria-labelledby={HEADING}>
-      <PanelFocus classId={classId} headingId={HEADING} />
-      <div className="cff-panel__head">
-        <Close href={closeHref} label={t.back} className="cff-btn cff-panel__back" />
-        <h2 id={HEADING} tabIndex={-1}>{data.courseTitle}</h2>
-        <Close href={closeHref} label={t.close} className="cff-btn cff-panel__close" />
-      </div>
+      <PanelFocus recordId={classId} headingId={HEADING} />
+      <PanelHead closeHref={closeHref} words={t} title={data.courseTitle} />
       {data.cancelled ? <p className="cff-panel__off">{t.classCancelled}</p> : null}
       <dl className="cff-facts">
         <dt>{t.date}</dt>
