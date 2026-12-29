@@ -20,10 +20,14 @@ function localeOf(pathname: string) {
 export default function proxy(request: NextRequest) {
   if (!isShopEnabled() && isShopPath(request.nextUrl.pathname)) {
     // Same address, no redirect: the localized "not found" page, with status 404.
+    const locale = localeOf(request.nextUrl.pathname)
     const target = request.nextUrl.clone()
-    target.pathname = `/${localeOf(request.nextUrl.pathname)}/${NOT_FOUND_SLUG}`
+    target.pathname = `/${locale}/${NOT_FOUND_SLUG}`
     target.search = ""
-    return NextResponse.rewrite(target, { status: 404 })
+    // The rewrite skips next-intl's middleware, which normally tells the page its language.
+    const headers = new Headers(request.headers)
+    headers.set("X-NEXT-INTL-LOCALE", locale)
+    return NextResponse.rewrite(target, { status: 404, request: { headers } })
   }
   return localize(request)
 }

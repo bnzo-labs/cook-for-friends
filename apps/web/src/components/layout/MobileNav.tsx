@@ -23,7 +23,7 @@ export function MobileNav({ shop, online }: { shop: boolean; online: boolean }) 
   return (
     <Sheet open={open} onOpenChange={setOpen}>
       <SheetTrigger asChild>
-        <button type="button" className="site-menu-button md:hidden" aria-label={t("open_menu")}>
+        <button type="button" className="site-menu-button" aria-label={t("open_menu")}>
           <List className="size-6" aria-hidden="true" />
         </button>
       </SheetTrigger>

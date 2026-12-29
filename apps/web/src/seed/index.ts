@@ -242,9 +242,6 @@ async function seedHome(payload: Payload): Promise<void> {
   const h = homeSeed
   const layoutFr = [
     { blockType: "hero" as const, heading: h.hero.heading.fr, subheading: h.hero.subheading.fr, ctaLabel: h.hero.ctaLabel.fr, ctaHref: h.hero.ctaHref },
-    { blockType: "gallery" as const, heading: h.gallery.heading.fr },
-    { blockType: "cta" as const, heading: h.cta.heading.fr, body: h.cta.body.fr, buttonLabel: h.cta.buttonLabel.fr, buttonHref: h.cta.buttonHref },
-    { blockType: "richText" as const, content: lexical(h.richText.fr) },
   ]
   const fr = { slug: h.slug.fr, title: h.title.fr, layout: layoutFr, _status: "published" as const }
   const existing = await findIdBy(payload, "pages", "slug", h.slug.fr)
@@ -253,20 +250,11 @@ async function seedHome(payload: Payload): Promise<void> {
     : await payload.create({ collection: "pages", data: fr, locale: "fr", overrideAccess: true })
 
   // EN pass: keep block/array row ids so only localized columns change.
-  const layoutEn = (doc.layout ?? []).map((block) => {
-    switch (block.blockType) {
-      case "hero":
-        return { ...block, heading: h.hero.heading.en, subheading: h.hero.subheading.en, ctaLabel: h.hero.ctaLabel.en }
-      case "gallery":
-        return { ...block, heading: h.gallery.heading.en }
-      case "cta":
-        return { ...block, heading: h.cta.heading.en, body: h.cta.body.en, buttonLabel: h.cta.buttonLabel.en }
-      case "richText":
-        return { ...block, content: lexical(h.richText.en) }
-      default:
-        return block
-    }
-  })
+  const layoutEn = (doc.layout ?? []).map((block) =>
+    block.blockType === "hero"
+      ? { ...block, heading: h.hero.heading.en, subheading: h.hero.subheading.en, ctaLabel: h.hero.ctaLabel.en }
+      : block,
+  )
   await payload.update({
     collection: "pages",
     id: doc.id,

@@ -128,18 +128,8 @@ export const homeSeed = {
     ctaLabel: { fr: "Choisir un cours", en: "Choose a class" },
     ctaHref: "#classes",
   },
-  gallery: { heading: { fr: "Nos créations", en: "Our creations" } },
-  // No sample testimonials: only real ones, added by the owner in the CMS, may appear.
-  cta: {
-    heading: { fr: "Prêt à mettre la main à la pâte ?", en: "Ready to get your hands floury?" },
-    body: { fr: "Réservez votre place dès aujourd'hui.", en: "Book your seat today." },
-    buttonLabel: { fr: "Réserver", en: "Book now" },
-    buttonHref: "/courses",
-  },
-  richText: {
-    fr: "Cook for Friends propose des cours pour tous les niveaux.",
-    en: "Cook for Friends offers classes for every level.",
-  },
+  // Only the opening: the class list comes from real sessions, and the owner adds other blocks in the CMS.
+  // No sample testimonials, ever.
 }
 
 /** D1 defaults (DISCOVERY §8): ≥72 h refund 100 %, 24–72 h credit 100 %, <24 h none. */

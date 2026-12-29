@@ -185,6 +185,19 @@ test.describe("film that fails", () => {
   })
 })
 
+test("the phone menu and Book show on phones only, the full links on laptops only", async ({ page }) => {
+  for (const path of ["/fr", "/fr/cours"]) {
+    for (const [width, phone] of [[390, true], [1440, false]] as const) {
+      await page.setViewportSize({ width, height: 900 })
+      await page.goto(path)
+      const header = page.locator("header.site-header")
+      await expect(header.locator(".site-menu-button")).toBeVisible({ visible: phone })
+      await expect(header.locator(".site-book")).toBeVisible({ visible: phone })
+      await expect(header.locator("nav.site-nav")).toBeVisible({ visible: !phone })
+    }
+  }
+})
+
 test.describe("no sideways scroll", () => {
   for (const width of [320, 390, 768, 1024, 1440]) {
     for (const locale of LOCALES) {

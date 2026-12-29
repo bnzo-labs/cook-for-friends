@@ -176,7 +176,7 @@
 }
 .home-course:first-child::before, .home-course:hover::before, .home-course:hover + .home-course::before { opacity: 0; }
 .home-course.same-day::before { left: calc(var(--out) + 68px); }
-.home-course.online { margin-top: 24px; }
+.home-course.online:first-child { margin-top: 24px; }
 
 .home-row {
   display: grid; grid-template-columns: 58px auto minmax(0, 1fr) auto 16px; column-gap: 10px; row-gap: 1px; align-items: baseline;
@@ -219,7 +219,7 @@
   .home-list { margin-top: 26px; }
   .home-course { border-radius: 8px; }
   .home-course.same-day::before { left: calc(var(--out) + 104px); }
-  .home-course.online { margin-top: 32px; }
+  .home-course.online:first-child { margin-top: 32px; }
   .home-row { grid-template-columns: 88px minmax(0, 1fr) 124px 52px 16px; column-gap: 16px; min-height: 80px; }
   .home-date { gap: 9px; }
   .home-date b { min-width: 19px; font-size: 1.875rem; }

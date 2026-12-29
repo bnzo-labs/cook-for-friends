@@ -20,11 +20,13 @@ export function startTime(iso: string, locale: Locale): string {
   const date = new Date(iso)
   const minutes = new Intl.DateTimeFormat("en-CA", { timeZone: TZ, minute: "numeric" }).format(date)
   const onTheHour = Number(minutes) === 0
-  return new Intl.DateTimeFormat(intl(locale), {
+  const time = new Intl.DateTimeFormat(intl(locale), {
     timeZone: TZ,
     hour: "numeric",
     ...(onTheHour ? {} : { minute: "2-digit" }),
   }).format(date)
+  // fr-CA writes "08 h" on the hour but "8 h 30" with minutes: never a leading zero here.
+  return time.replace(/^0(?=\d)/, "")
 }
 
 /** "65 $" / "$65"; cents only when there are some. */

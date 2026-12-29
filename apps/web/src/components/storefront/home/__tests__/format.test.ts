@@ -25,6 +25,8 @@ describe("studio time and date", () => {
   })
   it("drops the minutes on the hour", () => {
     expect(plain(startTime("2027-01-09T15:00:00Z", "fr"))).toBe("10 h")
+    expect(plain(startTime("2027-01-09T13:00:00Z", "fr"))).toBe("8 h")
+    expect(plain(startTime("2027-01-09T05:00:00Z", "fr"))).toBe("0 h")
   })
   it("gives the day of the studio, not of UTC", () => {
     expect(dateParts("2027-01-06T02:30:00Z", "fr").day).toBe("5")

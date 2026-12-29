@@ -69,6 +69,9 @@ it.each([false, true])("routes shop requests through the proxy for shop=%s", asy
     expect(rewrite("/en/cakes/quote")).toBe("https://example.org/en/__not-found__")
     expect(rewrite("/products/item")).toBe("https://example.org/fr/__not-found__")
     expect(answer("/fr/produits").headers.get("location")).toBeNull()
+    // The page needs its language too: the rewrite doesn't pass through next-intl's middleware.
+    expect(answer("/en/cakes/quote").headers.get("x-middleware-request-x-next-intl-locale")).toBe("en")
+    expect(answer("/fr/produits").headers.get("x-middleware-request-x-next-intl-locale")).toBe("fr")
   }
   for (const path of ["/fr/panier", "/en/cart", "/fr/connexion", "/en/account"]) {
     expect(status(path), path).toBe(200)

@@ -27,12 +27,13 @@
 .site-header[data-tone="over"] { background: #2f1a3c; border-color: transparent; color: #fff; }
 .site-header:not([data-tone="solid"]) :focus-visible { outline-color: #fff; }
 
-/* Logo: the file is opaque or transparent; #logo-on-dark removes a white ground and turns the purple letters
-   white, the blue hat and the gold "for" keep their colours. On the light bar the original is used. */
+/* Logo: on the picture, a version with white letters (public/brand/logo-on-dark.png). */
 .site-logo { position: relative; display: inline-flex; flex-shrink: 0; margin-right: auto; border-radius: 4px; }
-.site-logo img { width: auto; height: 44px; filter: url(#logo-on-dark); }
+.site-logo img { width: auto; height: 44px; transition: opacity 200ms; }
 @media (min-width: 720px) { .site-logo img { height: 56px; } }
-.site-header[data-tone="solid"] .site-logo img { filter: none; mix-blend-mode: multiply; }
+.site-logo .logo-dark { position: absolute; inset: 0; }
+.site-header[data-tone="solid"] .logo-dark,
+.site-header:not([data-tone="solid"]) .logo-light { opacity: 0; }
 
 .site-nav ul { gap: 0; }
 .site-header .nav-link:hover, .site-header .nav-link[aria-current="page"] { text-decoration-thickness: 1px; }
@@ -57,3 +58,7 @@
   margin-right: -10px; border: 0; border-radius: 8px; background: none; color: inherit; cursor: pointer;
 }
 .site-menu-button:hover { background: color-mix(in srgb, currentColor 12%, transparent); }
+/* The phone menu and Book give way to the full links. Written here: these unlayered rules beat Tailwind's `md:hidden`. */
+@media (min-width: 48rem) {
+  .site-book, .site-menu-button { display: none; }
+}
