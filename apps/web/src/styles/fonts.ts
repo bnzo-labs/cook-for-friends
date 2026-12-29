@@ -1,36 +1,21 @@
 import localFont from "next/font/local"
 
 /**
- * Self-hosted brand fonts (W4-17 brand application): no network font fetch at build or runtime.
- * CFF brand: Fredoka (display, 300–700 variable) + Nunito (body, 200–900 variable).
- * The Latin files include French accents and both œ and Œ.
- * Licenses: Fredoka and Nunito are SIL OFL 1.1.
- * Files: src/styles/fonts-files/ (from Google Fonts v17/v32, downloaded 2026-11-29).
+ * Self-hosted brand font: no network font fetch at build or runtime.
+ * Public site and student portal use Jost, weights 400 and 500 (one variable file).
+ * The Latin file includes French accents and both œ and Œ.
+ * License: SIL OFL 1.1, see src/styles/fonts-files/OFL-Jost.txt.
  */
-export const fontDisplay = localFont({
+export const fontJost = localFont({
   src: [
     {
-      path: "./fonts-files/fredoka-latin-var.woff2",
-      weight: "300 700",
+      path: "./fonts-files/jost-latin-var.woff2",
+      weight: "400 500",
       style: "normal",
     },
   ],
   display: "swap",
   adjustFontFallback: "Arial",
-  fallback: ["system-ui", "sans-serif"],
-  variable: "--font-fredoka",
-})
-
-export const fontBody = localFont({
-  src: [
-    {
-      path: "./fonts-files/nunito-latin-var.woff2",
-      weight: "200 900",
-      style: "normal",
-    },
-  ],
-  display: "swap",
-  adjustFontFallback: "Arial",
-  fallback: ["system-ui", "sans-serif"],
-  variable: "--font-nunito",
+  fallback: ["Century Gothic", "Avenir Next", "system-ui", "sans-serif"],
+  variable: "--font-jost",
 })

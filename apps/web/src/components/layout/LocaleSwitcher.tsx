@@ -27,18 +27,18 @@ export function LocaleSwitcher({ className, label }: { className?: string; /** S
 
   return (
     <nav aria-label={label ?? t("label")} className={className}>
-      <ul className="flex items-center text-sm font-semibold tracking-wider">
+      <ul className="flex items-center text-sm font-medium tracking-wider">
         {locales.map((locale, index) => {
           const active = locale === current
           return (
             <li key={locale} className="flex items-center">
               {index > 0 ? (
-                <span aria-hidden="true" className="px-1 text-fg-subtle">
+                <span aria-hidden="true" className="locale-sep px-1 text-fg-subtle">
                   ·
                 </span>
               ) : null}
               {active ? (
-                <span aria-current="true" className="px-1.5 py-1 text-fg">
+                <span aria-current="true" className="locale-current inline-flex min-h-11 items-center px-2 text-fg">
                   {locale.toUpperCase()}
                   <span className="sr-only"> — {t("current")}</span>
                 </span>
@@ -50,7 +50,7 @@ export function LocaleSwitcher({ className, label }: { className?: string; /** S
                   hrefLang={locale}
                   aria-label={t(SWITCH_KEY[locale])}
                   className={cn(
-                    "rounded-sm px-1.5 py-1 text-fg-muted transition-colors duration-(--duration-fast)",
+                    "locale-link inline-flex min-h-11 items-center rounded-sm px-2 text-fg-muted transition-colors duration-(--duration-fast)",
                     "hover:text-primary active:translate-y-px",
                   )}
                 >

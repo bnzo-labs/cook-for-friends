@@ -29,8 +29,15 @@ it("recognizes localized and internal paths without matching unrelated pages", a
 
 it.each([false, true])("sets public and admin navigation for shop=%s", async (enabled) => {
   const { isShopEnabled } = await loadShop(enabled ? "1" : undefined)
-  const links = navItems(isShopEnabled()).map((item) => item.href)
-  expect(links).toEqual(enabled ? ["/courses", "/products", "/account"] : ["/courses", "/account"])
+  const link = (item: ReturnType<typeof navItems>[number]) =>
+    item.kind === "route" ? item.href : item.kind === "anchor" ? `#${item.id}` : item.labelKey
+  const links = navItems(isShopEnabled(), false).map(link)
+  expect(links).toEqual(
+    enabled ? ["/courses", "/products", "#contact", "/account"] : ["/courses", "#contact", "/account"],
+  )
+  // Online shows only while an online course is published.
+  expect(navItems(isShopEnabled(), true).map(link)).toContain("online")
+  expect(links).not.toContain("online")
 
   const { catalogCollections } = await import("@/modules/catalog")
   const { dessertsCollections, dessertsGlobals } = await import("@/modules/desserts")
@@ -50,9 +57,21 @@ it.each([false, true])("routes shop requests through the proxy for shop=%s", asy
   await loadShop(enabled ? "1" : undefined)
   const { NextRequest } = await import("next/server")
   const { default: proxy } = await import("@/proxy")
-  const status = (path: string) => proxy(new NextRequest("https://example.org" + path)).status
+  const answer = (path: string) => proxy(new NextRequest("https://example.org" + path))
+  const status = (path: string) => answer(path).status
   for (const path of ["/fr/produits", "/en/products/item", "/fr/desserts/panier", "/en/cakes/quote"]) {
     expect(status(path), path).toBe(enabled ? 200 : 404)
+  }
+  if (!enabled) {
+    // Hidden addresses keep their address: a rewrite to the localized not-found page, never a redirect.
+    const rewrite = (path: string) => answer(path).headers.get("x-middleware-rewrite")
+    expect(rewrite("/fr/produits")).toBe("https://example.org/fr/__not-found__")
+    expect(rewrite("/en/cakes/quote")).toBe("https://example.org/en/__not-found__")
+    expect(rewrite("/products/item")).toBe("https://example.org/fr/__not-found__")
+    expect(answer("/fr/produits").headers.get("location")).toBeNull()
+    // The page needs its language too: the rewrite doesn't pass through next-intl's middleware.
+    expect(answer("/en/cakes/quote").headers.get("x-middleware-request-x-next-intl-locale")).toBe("en")
+    expect(answer("/fr/produits").headers.get("x-middleware-request-x-next-intl-locale")).toBe("fr")
   }
   for (const path of ["/fr/panier", "/en/cart", "/fr/connexion", "/en/account"]) {
     expect(status(path), path).toBe(200)

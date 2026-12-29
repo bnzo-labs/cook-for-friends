@@ -1,14 +1,16 @@
 import { getTranslations } from "next-intl/server"
 import { getPayload } from "@/lib/payload"
 import { assertLocale } from "@/i18n/locale"
-import { BlockRenderer } from "@/components/storefront/blocks/BlockRenderer"
+import { HomeView } from "@/components/storefront/home/HomeView"
+import { loadHomeClasses } from "@/components/storefront/home/load-classes"
 import { FallbackHomePage } from "@/components/storefront/FallbackHomePage"
 import { buildPageMetadata, staticPaths } from "@/components/storefront/seo/metadata"
 import { pickHomePage } from "@/lib/storefront/pick-home-page"
 import type { Metadata } from "next"
 import type { Page } from "@/payload-types"
 
-export const revalidate = 300
+// Seat counts must be live: the home page is rendered on every request, never cached.
+export const dynamic = "force-dynamic"
 
 /** Map locale to its home page slug (see seed: accueil / home). */
 const HOME_SLUG: Record<string, string> = { fr: "accueil", en: "home" }
@@ -61,28 +63,29 @@ export default async function HomePage({
   const payload = await getPayload()
   const slug = HOME_SLUG[locale] ?? "home"
 
-  const res = await payload.find({
-    collection: "pages",
-    where: {
-      and: [{ _status: { equals: "published" } }, { slug: { equals: slug } }],
-    },
-    locale,
-    fallbackLocale: "fr",
-    depth: 2,
-    limit: 1,
-    pagination: false,
-    overrideAccess: true,
-  })
+  const [res, classes] = await Promise.all([
+    payload.find({
+      collection: "pages",
+      where: {
+        and: [{ _status: { equals: "published" } }, { slug: { equals: slug } }],
+      },
+      locale,
+      fallbackLocale: "fr",
+      depth: 2,
+      limit: 1,
+      pagination: false,
+      overrideAccess: true,
+    }),
+    loadHomeClasses(locale),
+  ])
 
   const page = pickHomePage(res.docs as Page[])
 
   if (!page) {
     // CMS home page doc is absent (e.g. staging with no seed content).
     // Render a minimal fallback so the route returns 200 instead of 404.
-    return <FallbackHomePage locale={locale} />
+    return <FallbackHomePage locale={locale} classes={classes} />
   }
 
-  const blocks = page.layout ?? []
-
-  return <BlockRenderer blocks={blocks} />
+  return <HomeView locale={locale} blocks={page.layout ?? []} classes={classes} />
 }

@@ -1,7 +1,8 @@
-import type { NextRequest } from "next/server"
+import { NextResponse, type NextRequest } from "next/server"
 import { isShopEnabled, isShopPath } from "./lib/shop"
 import createMiddleware from "next-intl/middleware"
 import { routing } from "./i18n/routing"
+import { defaultLocale, locales } from "./i18n/locales"
 
 /**
  * Locale middleware (proxy.ts is the Next 16 rename of middleware.ts).
@@ -9,9 +10,24 @@ import { routing } from "./i18n/routing"
  */
 const localize = createMiddleware(routing)
 
+/** A slug no CMS page is expected to have: the catch-all route finds nothing and ends in `notFound()`. */
+const NOT_FOUND_SLUG = "__not-found__"
+
+function localeOf(pathname: string) {
+  return locales.find((locale) => pathname === `/${locale}` || pathname.startsWith(`/${locale}/`)) ?? defaultLocale
+}
+
 export default function proxy(request: NextRequest) {
   if (!isShopEnabled() && isShopPath(request.nextUrl.pathname)) {
-    return new Response(null, { status: 404 })
+    // Same address, no redirect: the localized "not found" page, with status 404.
+    const locale = localeOf(request.nextUrl.pathname)
+    const target = request.nextUrl.clone()
+    target.pathname = `/${locale}/${NOT_FOUND_SLUG}`
+    target.search = ""
+    // The rewrite skips next-intl's middleware, which normally tells the page its language.
+    const headers = new Headers(request.headers)
+    headers.set("X-NEXT-INTL-LOCALE", locale)
+    return NextResponse.rewrite(target, { status: 404, request: { headers } })
   }
   return localize(request)
 }

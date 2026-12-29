@@ -1,0 +1,64 @@
+/*
+ * Site header. On the home page it lies on the picture (fixed), takes its plum when the headline
+ * slides under it, and turns light once the picture has gone by. On every other page it is the light
+ * bar from the first paint, in the flow, and covers nothing.
+ */
+.site-header {
+  --pad: 1rem;
+  top: 0; z-index: 40; height: var(--header-height);
+  display: flex; align-items: center; gap: 4px;
+  padding-inline: max(var(--pad), calc((100% - var(--container-max)) / 2 + var(--pad)));
+  border-bottom: 1px solid transparent;
+  transition: background-color 200ms, border-color 200ms, color 200ms;
+  position: sticky;
+  background: var(--color-bg); border-color: var(--color-border); color: var(--color-fg);
+}
+@media (min-width: 40rem) { .site-header { --pad: 1.5rem; } }
+@media (min-width: 64rem) { .site-header { --pad: 2rem; } }
+
+.site-header[data-home] {
+  position: fixed; inset: 0 0 auto;
+  padding-inline: var(--edge, clamp(20px, 5.556vw, 160px));
+}
+@media (min-width: 720px) {
+  .site-header[data-home] { --edge: clamp(40px, 5.556vw, 160px); }
+}
+.site-header[data-tone="photo"] { background: transparent; border-color: transparent; color: #fff; }
+.site-header[data-tone="over"] { background: #2f1a3c; border-color: transparent; color: #fff; }
+.site-header:not([data-tone="solid"]) :focus-visible { outline-color: #fff; }
+
+/* Logo: on the picture, a version with white letters (public/brand/logo-on-dark.png). */
+.site-logo { position: relative; display: inline-flex; flex-shrink: 0; margin-right: auto; border-radius: 4px; }
+.site-logo img { width: auto; height: 44px; transition: opacity 200ms; }
+@media (min-width: 720px) { .site-logo img { height: 56px; } }
+.site-logo .logo-dark { position: absolute; inset: 0; }
+.site-header[data-tone="solid"] .logo-dark,
+.site-header:not([data-tone="solid"]) .logo-light { opacity: 0; }
+
+.site-nav ul { gap: 0; }
+.site-header .nav-link:hover, .site-header .nav-link[aria-current="page"] { text-decoration-thickness: 1px; }
+.site-header[data-tone="solid"] .nav-link:hover { color: var(--color-primary); }
+.site-header[data-tone="solid"] .nav-link:active { color: var(--color-primary-dark); }
+
+/* Language: same colour as the links on the picture */
+.site-header:not([data-tone="solid"]) .locale-link,
+.site-header:not([data-tone="solid"]) .locale-current,
+.site-header:not([data-tone="solid"]) .locale-sep { color: inherit; }
+.site-header:not([data-tone="solid"]) .locale-link:hover { text-decoration: underline; text-underline-offset: 6px; }
+
+.site-book {
+  display: inline-flex; align-items: center; min-height: 44px; padding-inline: 12px;
+  font-size: .9375rem; font-weight: 500; text-decoration: none; text-underline-offset: 6px;
+}
+.site-book:hover { text-decoration: underline; }
+.site-header[data-tone="solid"] .site-book { color: var(--color-primary); }
+
+.site-menu-button {
+  display: inline-flex; align-items: center; justify-content: center; width: 44px; height: 44px;
+  margin-right: -10px; border: 0; border-radius: 8px; background: none; color: inherit; cursor: pointer;
+}
+.site-menu-button:hover { background: color-mix(in srgb, currentColor 12%, transparent); }
+/* The phone menu and Book give way to the full links. Written here: these unlayered rules beat Tailwind's `md:hidden`. */
+@media (min-width: 48rem) {
+  .site-book, .site-menu-button { display: none; }
+}

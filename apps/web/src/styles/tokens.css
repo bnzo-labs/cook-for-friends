@@ -10,7 +10,7 @@
  */
 :root {
   /* ── Brand primitives (swap here) ───────────────────────── */
-  --brand-purple: #73408d;   /* wordmark, badge fill. Client list: #9d24b2 */
+  --brand-purple: #6b3a85;   /* public-site prototype accent: what you can act on. Logo purple is #73408d */
   --brand-gold:   #e4a84a;   /* badge ring, "for" */
   --brand-sky:    #7cc0e7;   /* outer badge ring */
   --brand-blue:   #65aae0;   /* chef hat line. Client list: #4dc1ea */
@@ -23,17 +23,18 @@
   --brand-blue-light:   color-mix(in srgb, var(--brand-blue) 18%, white);
 
   /* ── Neutrals: white paper, plum ink. Kept near-grey so purple stays an accent ── */
-  --brand-paper:    #fdfdfd;        /* page background (client "Gris") */
-  --brand-surface:  #ffffff;
-  --brand-surface-2:#f5f4f6;        /* section bands, footer, fills */
-  --brand-ink:      #251a2c;        /* text */
-  --brand-muted:    #655b6b;        /* secondary text, 6:1 on paper */
-  --brand-subtle:   #a9a0ae;        /* non-text marks only */
-  --brand-border:   #e2dee5;
+  --brand-paper:    #efe8ed;        /* page ground (public-site prototype) */
+  --brand-surface:  #ffffff;        /* cards, sheets, inputs */
+  --brand-surface-2:#f7f3f6;        /* hover rows, fills */
+  --brand-ink:      #2b2030;        /* text */
+  --brand-muted:    #6c5f70;        /* secondary text, 4.8:1 on the ground */
+  --brand-subtle:   #928396;        /* non-text marks only: control outlines, 3:1 on white */
+  --brand-border:   #d3c7d1;
+  --brand-plum:     #3a1f4a;        /* shown for an instant, before the opening picture arrives */
 
-  /* ── Brand fonts ─────────────────────────────────────────── */
-  --brand-font-display: var(--font-fredoka, "Fredoka"), system-ui, sans-serif;
-  --brand-font-body:    var(--font-nunito, "Nunito"), system-ui, sans-serif;
+  /* ── Brand fonts: Jost 400/500 everywhere on the public site and portal ── */
+  --brand-font-display: var(--font-jost, "Jost"), "Century Gothic", "Avenir Next", system-ui, sans-serif;
+  --brand-font-body:    var(--font-jost, "Jost"), "Century Gothic", "Avenir Next", system-ui, sans-serif;
 
   /* ── Semantic: color ──────────────────────────────────────── */
   --color-bg:              var(--brand-paper);
@@ -55,7 +56,7 @@
   --color-focus:           var(--brand-purple);
   --color-success:         oklch(55% 0.12 150);
   --color-warning:         oklch(70% 0.14 80);
-  --color-danger:          oklch(55% 0.18 27);
+  --color-danger:          #a32b35;
 
   /* The three rings of the round badge, outside in. Certificate + missing course photos. */
   --color-ring-outer:  var(--brand-sky);
@@ -88,13 +89,13 @@
   --container-max: 72rem;
   --container-prose: 42rem;
   /* Sticky header height: sticky asides and in-page anchors offset by it. */
-  --header-height: 4rem;
+  --header-height: 3.75rem;
   --sticky-top: calc(var(--header-height) + 2rem);
 
   /* ── Shape & depth ────────────────────────────────────────── */
   --radius-sm:      4px;
-  --radius-control: 10px;
-  --radius-card:    16px;         /* photos, video, storefront cards */
+  --radius-control: 8px;
+  --radius-card:    8px;          /* photos, video, storefront cards */
   --radius-sheet:   3px;          /* printed paper: the certificate */
   --radius-pill:    9999px;
   --radius-full:    9999px;
@@ -118,5 +119,5 @@
 }
 
 @media (width >= 48rem) {
-  :root { --header-height: 5rem; }
+  :root { --header-height: 4.5rem; }
 }

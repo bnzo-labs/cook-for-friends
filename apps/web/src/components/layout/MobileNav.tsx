@@ -3,7 +3,6 @@
 import { useState } from "react"
 import { useTranslations } from "next-intl"
 import { List } from "@phosphor-icons/react/dist/ssr"
-import { Button } from "@/components/ui/button"
 import {
   Sheet,
   SheetContent,
@@ -15,8 +14,8 @@ import {
 import { LocaleSwitcher } from "./LocaleSwitcher"
 import { NavLinks } from "./NavLinks"
 
-/** Mobile navigation drawer. Hidden from `md` up, where the inline nav shows. */
-export function MobileNav({ shop }: { shop: boolean }) {
+/** Mobile navigation drawer, with the same links as the bar. Hidden from `md` up, where the inline nav shows. */
+export function MobileNav({ shop, online }: { shop: boolean; online: boolean }) {
   const t = useTranslations("layout")
   const tui = useTranslations("ui")
   const [open, setOpen] = useState(false)
@@ -24,9 +23,9 @@ export function MobileNav({ shop }: { shop: boolean }) {
   return (
     <Sheet open={open} onOpenChange={setOpen}>
       <SheetTrigger asChild>
-        <Button variant="ghost" size="sm" className="size-11 px-0 md:hidden" aria-label={t("open_menu")}>
+        <button type="button" className="site-menu-button" aria-label={t("open_menu")}>
           <List className="size-6" aria-hidden="true" />
-        </Button>
+        </button>
       </SheetTrigger>
       <SheetContent side="right" closeLabel={tui("close")} aria-label={t("mobile_nav_label")}>
         <SheetHeader>
@@ -34,7 +33,7 @@ export function MobileNav({ shop }: { shop: boolean }) {
           <SheetDescription className="sr-only">{t("menu_description")}</SheetDescription>
         </SheetHeader>
         <nav aria-label={t("mobile_nav_label")} className="mt-4">
-          <NavLinks shop={shop} orientation="vertical" onNavigate={() => setOpen(false)} />
+          <NavLinks shop={shop} online={online} orientation="vertical" onNavigate={() => setOpen(false)} />
         </nav>
         <div className="mt-auto border-t border-border pt-4">
           <LocaleSwitcher />

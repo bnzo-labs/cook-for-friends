@@ -6,7 +6,7 @@ import { routing } from "@/i18n/routing"
 import { SiteFooter, SiteHeader } from "@/components/layout"
 import { ClientMessages } from "@/i18n/ClientMessages"
 import { RegisterSW } from "@/components/pwa"
-import { fontBody, fontDisplay } from "@/styles/fonts"
+import { fontJost } from "@/styles/fonts"
 import { cn } from "@/lib/utils"
 import type { Metadata } from "next"
 import "@/styles/globals.css"
@@ -36,7 +36,7 @@ export default async function LocaleLayout({
   const t = await getTranslations({ locale, namespace: "layout" })
 
   return (
-    <html lang={locale} className={cn(fontDisplay.variable, fontBody.variable, "font-body")}>
+    <html lang={locale} className={cn(fontJost.variable, "font-body")}>
       <body className="flex min-h-dvh flex-col">
         <ClientMessages locale={locale} scope="navigation">
           <a

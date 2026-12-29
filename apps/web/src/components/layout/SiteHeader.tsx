@@ -1,29 +1,23 @@
 import { isShopEnabled } from "@/lib/shop"
 import { connection } from "next/server"
 import { getTranslations } from "next-intl/server"
-import { Container } from "./Container"
-import { Logo } from "./Logo"
-import { LocaleSwitcher } from "./LocaleSwitcher"
-import { MobileNav } from "./MobileNav"
-import { NavLinks } from "./NavLinks"
+import { assertLocale } from "@/i18n/locale"
+import { HeaderBar } from "./HeaderBar"
+import { hasPublishedOnlineCourse } from "./online-courses"
 
 export async function SiteHeader({ locale }: { locale: string }) {
   await connection()
   const shop = isShopEnabled()
-  const t = await getTranslations({ locale, namespace: "layout" })
+  const [t, online] = await Promise.all([
+    getTranslations({ locale, namespace: "layout" }),
+    hasPublishedOnlineCourse(assertLocale(locale)),
+  ])
 
   return (
-    <header className="sticky top-0 z-40 border-b border-border bg-bg">
-      <Container className="flex h-(--header-height) items-center justify-between gap-6">
-        <Logo label={t("brand_home")} />
-        <div className="flex items-center gap-4 md:gap-10">
-          <nav aria-label={t("main_nav_label")} className="hidden md:block">
-            <NavLinks shop={shop} />
-          </nav>
-          <LocaleSwitcher className="hidden md:block" />
-          <MobileNav shop={shop} />
-        </div>
-      </Container>
-    </header>
+    <HeaderBar
+      shop={shop}
+      online={online}
+      labels={{ brandHome: t("brand_home"), mainNav: t("main_nav_label") }}
+    />
   )
 }

@@ -31,8 +31,8 @@ const ROUTES = {
  */
 const H1_PATTERN: Record<string, Partial<Record<"fr" | "en", RegExp>>> = {
   home: {
-    fr: /cuisinez entre amis/i,
-    en: /cook with friends/i,
+    fr: /la pâtisserie, ça se fait entre amis/i,
+    en: /pastry is better made with friends/i,
   },
   courses: {
     fr: /cours/i,

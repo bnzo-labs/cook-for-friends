@@ -129,9 +129,16 @@
     "main_nav_label": "Main navigation",
     "mobile_nav_label": "Mobile navigation",
     "nav": {
-      "courses": "Courses",
+      "courses": "Classes",
+      "online": "Online",
       "products": "Products",
+      "contact": "Contact",
+      "book": "Book",
       "account": "My account"
+    },
+    "not_found": {
+      "title": "This page doesn’t exist or has moved.",
+      "link": "See the classes"
     },
     "open_menu": "Open menu",
     "menu_title": "Menu",
@@ -151,7 +158,10 @@
       "place": "Montreal, Quebec",
       "cake_quote": "Custom cakes",
       "desserts": "Desserts",
-      "rights": "© {year} Cook for Friends. All rights reserved."
+      "rights": "© {year} Cook for Friends. All rights reserved.",
+      "question": "Have a question?",
+      "question_text": "Write to us about a class.",
+      "email": "info@cookforfriends.ca"
     }
   },
   "ui": {
@@ -330,6 +340,19 @@
   },
   "storefront": {
     "home": {
+      "hero_heading": "Pastry is better made with friends.",
+      "hero_text": "Small-group classes in our Montreal studio. Pick a date and come with friends or family.",
+      "hero_cta": "Choose a class",
+      "hero_alt": "Celebration cake with pink icing on one side and chocolate on the other, topped with cherries and cookies",
+      "classes_title": "Upcoming classes",
+      "classes_empty": "No classes are planned right now.",
+      "places_one": "{count} spot",
+      "places_other": "{count} spots",
+      "places_few_one": "{count} spot left",
+      "places_few_other": "{count} spots left",
+      "full": "Full, waitlist open",
+      "online": "Online",
+      "see_all": "See all classes",
       "discover_courses": "Discover our courses",
       "see_all_courses": "See all courses",
       "see_all_products": "See all products"

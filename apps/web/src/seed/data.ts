@@ -120,29 +120,16 @@ export const homeSeed = {
   slug: { fr: "accueil", en: "home" },
   title: { fr: "Accueil", en: "Home" },
   hero: {
-    heading: { fr: "Cuisinez entre amis", en: "Cook with friends" },
-    subheading: { fr: "Ateliers de pâtisserie à Montréal et en ligne.", en: "Pastry workshops in Montréal and online." },
-    ctaLabel: { fr: "Voir les cours", en: "See courses" },
-    ctaHref: "/courses",
+    heading: { fr: "La pâtisserie, ça se fait entre amis.", en: "Pastry is better made with friends." },
+    subheading: {
+      fr: "Des cours en petit groupe dans notre studio de Montréal. Choisissez une date et venez entre amis ou en famille.",
+      en: "Small-group classes in our Montreal studio. Pick a date and come with friends or family.",
+    },
+    ctaLabel: { fr: "Choisir un cours", en: "Choose a class" },
+    ctaHref: "#classes",
   },
-  gallery: { heading: { fr: "Nos créations", en: "Our creations" } },
-  testimonials: {
-    heading: { fr: "Ils ont adoré", en: "They loved it" },
-    items: [
-      { quote: { fr: "Un atelier chaleureux et précis.", en: "A warm and precise workshop." }, author: "Camille D.", role: { fr: "Participante", en: "Participant" } },
-      { quote: { fr: "Mes macarons sont enfin réussis !", en: "My macarons finally worked!" }, author: "Alex R.", role: { fr: "Participant", en: "Participant" } },
-    ],
-  },
-  cta: {
-    heading: { fr: "Prêt à mettre la main à la pâte ?", en: "Ready to get your hands floury?" },
-    body: { fr: "Réservez votre place dès aujourd'hui.", en: "Book your seat today." },
-    buttonLabel: { fr: "Réserver", en: "Book now" },
-    buttonHref: "/courses",
-  },
-  richText: {
-    fr: "Cook for Friends propose des cours pour tous les niveaux.",
-    en: "Cook for Friends offers classes for every level.",
-  },
+  // Only the opening: the class list comes from real sessions, and the owner adds other blocks in the CMS.
+  // No sample testimonials, ever.
 }
 
 /** D1 defaults (DISCOVERY §8): ≥72 h refund 100 %, 24–72 h credit 100 %, <24 h none. */
