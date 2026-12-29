@@ -1,6 +1,9 @@
 import { afterEach, expect, it, vi } from "vitest"
 import { navItems } from "@/components/layout/nav-items"
 
+// Each case imports every collection again, which takes about 5 s (the default limit) on a busy CI machine.
+vi.setConfig({ testTimeout: 30_000 })
+
 afterEach(() => {
   vi.unstubAllEnvs()
   vi.resetModules()
