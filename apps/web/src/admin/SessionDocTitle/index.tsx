@@ -1,104 +1,50 @@
 import type { UIFieldServerProps } from "payload"
 
+import { formatTime, longDate } from "../home/format"
+import { dayKeyOf } from "../home/week"
+
+type Title = string | Record<string, unknown> | null | undefined
+
+/** A course title that is plain text or a per-language object, in the admin language first. */
+function titleText(value: Title, lang: "es" | "en"): string | null {
+  if (typeof value === "string") return value || null
+  if (value && typeof value === "object") {
+    const pick = lang === "en" ? [value["en"], value["fr"]] : [value["fr"], value["en"]]
+    return (pick.find((v) => typeof v === "string" && v) as string | undefined) ?? null
+  }
+  return null
+}
+
 /**
- * SessionDocTitle — UI field rendered at the top of the session edit form.
- * Shows a human-readable title: "{course title} · {short weekday} {day} {short month}, {time}"
- * Example: "Macarons · mar 9 dic, 14:00"
- *
- * Uses data.startsAt and data.course (populated as object or raw ID).
- * No DB column; purely presentational.
+ * The one title of the class edit screen: the course and the date in words, for example
+ * "Macarons, Tuesday, Dec 29, 2:00 PM". Payload's own title (the raw date) is hidden in
+ * `frame/pages.css`. Presentational: no database column.
  */
 export async function SessionDocTitle({ data, i18n, payload }: UIFieldServerProps) {
   const lang: "es" | "en" = i18n?.language === "en" ? "en" : "es"
   const doc = data as Record<string, unknown> | null | undefined
-
   const startsAt = doc?.startsAt as string | undefined
   const courseRaw = doc?.course
 
-  /* Resolve course title — may be a populated object or a raw ID */
-  let courseTitle = "—"
+  let courseTitle: string | null = null
   if (courseRaw && typeof courseRaw === "object") {
-    const c = courseRaw as Record<string, unknown>
-    const titleField = c["title"]
-    if (titleField && typeof titleField === "object") {
-      const t = titleField as Record<string, unknown>
-      courseTitle = (lang === "en" ? (t["en"] ?? t["fr"]) : (t["fr"] ?? t["en"])) as string ?? "—"
-    } else if (typeof titleField === "string") {
-      courseTitle = titleField
-    }
+    courseTitle = titleText((courseRaw as Record<string, unknown>)["title"] as Title, lang)
   } else if (typeof courseRaw === "string" || typeof courseRaw === "number") {
-    /* Raw ID — fetch the title */
     try {
-      const course = await payload.findByID({
-        collection: "courses",
-        id: courseRaw,
-        depth: 0,
-        overrideAccess: true,
-      }) as unknown as Record<string, unknown>
-      const titleField = course?.["title"] as Record<string, unknown> | string | undefined
-      if (titleField && typeof titleField === "object") {
-        const t = titleField as Record<string, unknown>
-        courseTitle = (lang === "en" ? (t["en"] ?? t["fr"]) : (t["fr"] ?? t["en"])) as string ?? "—"
-      } else if (typeof titleField === "string") {
-        courseTitle = titleField
-      }
+      const course = (await payload.findByID({ collection: "courses", id: courseRaw, depth: 0, overrideAccess: true })) as unknown as Record<string, unknown>
+      courseTitle = titleText(course?.["title"] as Title, lang)
     } catch {
-      /* non-critical — fall back to dash */
+      /* Not critical: the title falls back to the date alone. */
     }
   }
 
-  /* Format start time */
-  let formattedDate = ""
-  if (startsAt) {
-    try {
-      const locale = lang === "en" ? "en-CA" : "es-419"
-      const dateObj = new Date(startsAt)
-      const weekday = new Intl.DateTimeFormat(locale, {
-        timeZone: "America/Toronto",
-        weekday: "short",
-      }).format(dateObj)
-      const day = new Intl.DateTimeFormat(locale, {
-        timeZone: "America/Toronto",
-        day: "numeric",
-      }).format(dateObj)
-      const month = new Intl.DateTimeFormat(locale, {
-        timeZone: "America/Toronto",
-        month: "short",
-      }).format(dateObj)
-      const time = new Intl.DateTimeFormat(locale, {
-        timeZone: "America/Toronto",
-        hour: "2-digit",
-        minute: "2-digit",
-        hour12: false,
-      }).format(dateObj)
-      /* Remove trailing punctuation Intl adds to some es-419 short month names */
-      const cleanMonth = month.replace(/\.$/, "")
-      formattedDate = `${weekday} ${day} ${cleanMonth}, ${time}`
-    } catch {
-      formattedDate = startsAt
-    }
-  }
-
-  const displayTitle = formattedDate
-    ? `${courseTitle} · ${formattedDate}`
-    : courseTitle
-
+  const when = startsAt ? `${longDate(dayKeyOf(startsAt), lang)}, ${formatTime(startsAt, lang)}` : ""
+  const title = [courseTitle, when].filter(Boolean).join(", ")
+  // A new class has no course or date yet: Payload's own "Create new" title stays.
+  if (!title) return null
   return (
-    <div
-      data-testid="session-doc-title"
-      style={{
-        fontFamily: '"Fredoka", system-ui, sans-serif',
-        fontWeight: 600,
-        fontSize: "20px",
-        color: "var(--cff-ink, #1a0d24)",
-        letterSpacing: "-0.01em",
-        lineHeight: 1.3,
-        padding: "0 0 16px 0",
-        borderBottom: "1.5px solid var(--cff-border, #e8d8f2)",
-        marginBottom: "24px",
-      }}
-    >
-      {displayTitle}
-    </div>
+    <h1 className="cff-doc-title" data-testid="session-doc-title">
+      {title}
+    </h1>
   )
 }

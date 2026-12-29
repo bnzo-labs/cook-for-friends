@@ -34,6 +34,8 @@ import { LessonVideoField as LessonVideoField_91e6a70634796dd7d366b06a5963ac6b }
 import { MoneyCell as MoneyCell_ee21e9d4bfefb906b596d1bda93f9e04 } from '../../../modules/commerce/admin/MoneyCell'
 import { MoneyDisplay as MoneyDisplay_804173d52f7e5db7524d590bee4f8c84 } from '../../../modules/commerce/admin/MoneyDisplay'
 import { CancelSeatField as CancelSeatField_f877aaaa4d66f92bc4510562a20073a7 } from '../../../admin/CancelSeat'
+import { ClassesListView as ClassesListView_2f3b887dccff76cb5fe71e3d19dcf0fa } from '../../../admin/lists/ClassesListView'
+import { WaitlistListView as WaitlistListView_9b15227a25abbca2cd846c0efab79ada } from '../../../admin/lists/WaitlistListView'
 import { RefundField as RefundField_3f58f690ad44f54ee9c1392fddc886d2 } from '../../../modules/desserts/RefundField'
 import { MoneyCell as MoneyCell_8c0d5b8d9ff8677dcdd11134a72d3a1b } from '../../../modules/desserts/Money'
 import { MoneyField as MoneyField_8c0d5b8d9ff8677dcdd11134a72d3a1b } from '../../../modules/desserts/Money'
@@ -88,6 +90,8 @@ export const importMap = {
   "/modules/commerce/admin/MoneyCell#MoneyCell": MoneyCell_ee21e9d4bfefb906b596d1bda93f9e04,
   "/modules/commerce/admin/MoneyDisplay#MoneyDisplay": MoneyDisplay_804173d52f7e5db7524d590bee4f8c84,
   "/admin/CancelSeat#CancelSeatField": CancelSeatField_f877aaaa4d66f92bc4510562a20073a7,
+  "/admin/lists/ClassesListView#ClassesListView": ClassesListView_2f3b887dccff76cb5fe71e3d19dcf0fa,
+  "/admin/lists/WaitlistListView#WaitlistListView": WaitlistListView_9b15227a25abbca2cd846c0efab79ada,
   "/modules/desserts/RefundField#RefundField": RefundField_3f58f690ad44f54ee9c1392fddc886d2,
   "/modules/desserts/Money#MoneyCell": MoneyCell_8c0d5b8d9ff8677dcdd11134a72d3a1b,
   "/modules/desserts/Money#MoneyField": MoneyField_8c0d5b8d9ff8677dcdd11134a72d3a1b,

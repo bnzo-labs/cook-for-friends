@@ -82,16 +82,16 @@ export const enqueueSessionCancel: CollectionAfterChangeHook = async ({ doc, ope
 export const Sessions: CollectionConfig = {
   slug: "sessions",
   labels: {
-    singular: { fr: "Séance", en: "Session", es: "Sesión" },
-    plural: { fr: "Séances", en: "Sessions", es: "Sesiones" },
+    singular: { fr: "Séance", en: "Class", es: "Clase" },
+    plural: { fr: "Séances", en: "Classes", es: "Clases" },
   },
   admin: {
     useAsTitle: "startsAt",
     defaultColumns: ["course", "startsAt", "capacity", "status"],
     group: catalogGroup,
     components: {
-      beforeList: ["/admin/ListHeader#ListHeader"],
-      afterList: ["/admin/EmptyState#EmptyState"],
+      // The Classes list: filters, seats and the class panel. Drawers get Payload's own list.
+      views: { list: { Component: "/admin/lists/ClassesListView#ClassesListView" } },
     },
   },
   access: {

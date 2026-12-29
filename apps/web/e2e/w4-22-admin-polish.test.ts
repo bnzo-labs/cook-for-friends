@@ -181,16 +181,16 @@ test.describe("W4-22 admin CRM polish screenshots", () => {
     try {
       await page.goto("/admin/collections/sessions")
       await page.waitForLoadState("networkidle")
-      const firstRow = page.locator("table tbody tr").first()
+      // W6-03: a row opens the class panel, so the edit screen is reached from the class id on the row.
+      const firstRow = page.locator("table tbody tr .cff-rowlink").first()
       const hasRows = (await firstRow.count()) > 0
       if (!hasRows) {
         // No sessions — screenshot empty state instead
         await page.screenshot({ path: "e2e/__screenshots__/w4-22-session-edit-1440.png", fullPage: true })
       } else {
-        // Payload list rows are not clickable; only the first-column cell link navigates.
-        const href = await firstRow.locator("td a").first().getAttribute("href")
-        expect(href).toMatch(/\/admin\/collections\/sessions\/[^/]+$/)
-        await page.goto(href!)
+        const id = await firstRow.getAttribute("data-class-id")
+        expect(id).toMatch(/^\d+$/)
+        await page.goto(`/admin/collections/sessions/${id}`)
         await page.waitForLoadState("networkidle")
         await page.waitForTimeout(1000)
         await page.screenshot({ path: "e2e/__screenshots__/w4-22-session-edit-1440.png", fullPage: true })
