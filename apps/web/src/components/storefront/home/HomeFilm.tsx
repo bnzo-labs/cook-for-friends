@@ -170,8 +170,11 @@ export function HomeFilm({ pauseLabel, playLabel }: HomeFilmProps) {
   function toggle() {
     const film = ref.current
     if (!film) return
-    if (film.paused) film.play()?.catch(() => {})
-    else {
+    if (film.paused) {
+      // From here a film that does not move is a stalled film again, not a paused one.
+      pausedByVisitor.current = false
+      film.play()?.catch(() => {})
+    } else {
       pausedByVisitor.current = true
       film.pause()
     }

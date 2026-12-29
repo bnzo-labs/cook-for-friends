@@ -109,7 +109,11 @@ test.describe("opening: the words follow the page column and stay off the plate"
       expect(plateStart - left, "room for the words").toBeGreaterThanOrEqual(340)
       expect(h1.width, "headline width").toBeGreaterThanOrEqual(340 * 0.7) // balanced text may be narrower than its room, never squeezed
       expect(media.x + 0.8065 * media.width, "plate's right end").toBeLessThanOrEqual(size.width + 1)
-      expect(media.y + 0.876 * media.height, "plate's bottom").toBeLessThanOrEqual(size.height + 1)
+      // The photo fills the window, so past about 2.8 times as wide as high it is too tall to show the plate's bottom.
+      if (size.width / size.height < 2.7) {
+        expect(media.y + 0.876 * media.height, "plate's bottom").toBeLessThanOrEqual(size.height + 1)
+      }
+      expect(media.y + 0.235 * media.height, "cherries").toBeGreaterThanOrEqual(-1)
       await noSidewaysScroll(page)
     })
   }
