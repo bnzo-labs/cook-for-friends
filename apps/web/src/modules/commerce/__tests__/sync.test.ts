@@ -92,6 +92,16 @@ d("stripe catalog sync", () => {
     expect(fake.writes).toEqual([])
   })
 
+  it("overlapping syncs agree on one active price", async () => {
+    const c = await makeCourse(payload, "online")
+    const results = await Promise.all([syncCourseToStripe(c.id), syncCourseToStripe(c.id)])
+    const row = await reload(c.id)
+    expect(row.stripeSyncStatus).toBe("synced")
+    for (const result of results) expect(result).toMatchObject({ ok: true, data: { priceId: row.stripePriceId } })
+    const active = [...fake.prices.values()].filter((p) => p.product === row.stripeProductId && p.active)
+    expect(active).toEqual([expect.objectContaining({ id: row.stripePriceId, unit_amount: row.price })])
+  })
+
   it("error path writes error status", async () => {
     const c = await makeCourse(payload, "in_person")
     fake.failNext()

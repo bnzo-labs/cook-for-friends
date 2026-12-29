@@ -12,6 +12,9 @@ const catalog = vi.hoisted(() => ({
 }))
 vi.mock("@/modules/catalog", () => catalog)
 
+const sync = vi.hoisted(() => vi.fn())
+vi.mock("../sync/course", () => ({ syncCourseToStripe: sync }))
+
 const holds = vi.hoisted(() => ({ allocateHold: vi.fn() }))
 vi.mock("../server/holds", async (orig) => ({ ...(await orig<typeof import("../server/holds")>()), ...holds }))
 
@@ -24,6 +27,7 @@ const course = (over: Record<string, unknown> = {}) => ({
   status: "published",
   price: 5000,
   stripePriceId: "price_x",
+  stripeSyncStatus: "synced",
   ...over,
 })
 const future = new Date(Date.now() + 7 * 86_400_000).toISOString()
@@ -39,6 +43,39 @@ describe("createCheckout — pre-lock validation", () => {
 
   const call = (line: Record<string, unknown>, email?: string, cartToken = newCartToken()) =>
     createCheckout({ cart: [{ courseId: 1, sessionId: 2, quantity: 1, ...line }], locale: "fr", customerEmail: email, cartToken })
+
+  it.each(["pending", "error"])("refreshes a %s course before allocation", async (stripeSyncStatus) => {
+    catalog.getCourseCommerceRecord.mockResolvedValueOnce(course({ stripeSyncStatus, stripePriceId: null }))
+    sync.mockResolvedValueOnce({ ok: true, data: { priceId: "price_x" } })
+    holds.allocateHold.mockResolvedValueOnce({ ok: false, error: { code: "SOLD_OUT" } })
+    await call({})
+    expect(sync).toHaveBeenCalledWith(1)
+    expect(catalog.getCourseCommerceRecord).toHaveBeenCalledTimes(2)
+    expect(holds.allocateHold).toHaveBeenCalledOnce()
+  })
+
+  it.each(["failed", "threw", "pending", "archived", "missing price"])("blocks checkout if sync %s", async (state) => {
+    catalog.getCourseCommerceRecord.mockResolvedValueOnce(course({ stripeSyncStatus: "pending" }))
+    if (state === "threw") sync.mockRejectedValueOnce(new Error("private"))
+    else if (state === "failed") sync.mockResolvedValueOnce({ ok: false, error: { code: "UPSTREAM" } })
+    else {
+      sync.mockResolvedValueOnce({ ok: true, data: { priceId: "price_x" } })
+      catalog.getCourseCommerceRecord.mockResolvedValueOnce(course({
+        stripeSyncStatus: state === "pending" ? state : "synced",
+        status: state === "archived" ? state : "published",
+        stripePriceId: state === "missing price" ? null : "price_x",
+      }))
+    }
+    const log = vi.spyOn(console, "error").mockImplementation(() => {})
+    try {
+      expect(await call({})).toMatchObject({ ok: false, error: { reason: "COURSE_NOT_PURCHASABLE" } })
+      expect(holds.allocateHold).not.toHaveBeenCalled()
+      expect(JSON.stringify(log.mock.calls)).toContain("courseId")
+      expect(JSON.stringify(log.mock.calls)).not.toContain("private")
+    } finally {
+      log.mockRestore()
+    }
+  })
 
   it("settings max 2 → quantity 3 rejected before any lock", async () => {
     catalog.getSiteSettings.mockResolvedValue({ maxSeatsPerPurchase: 2, holdMinutes: 15 })
@@ -93,6 +130,7 @@ describe("createCheckout — pre-lock validation", () => {
   it("SOLD_OUT from the allocation is returned as is", async () => {
     holds.allocateHold.mockResolvedValue({ ok: false, error: { code: "SOLD_OUT", sessionId: 2 } })
     expect(await call({})).toEqual({ ok: false, error: { code: "SOLD_OUT", sessionId: 2 } })
+    expect(sync).not.toHaveBeenCalled()
     expect(holds.allocateHold).toHaveBeenCalledWith(
       expect.objectContaining({ sessionId: 2, quantity: 1, holdMinutes: 15, customerEmail: null, attendees: [] }),
     )

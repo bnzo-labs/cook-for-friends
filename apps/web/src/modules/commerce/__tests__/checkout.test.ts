@@ -6,6 +6,7 @@ import { getTestPayload, hasTestDb, uid } from "../../../../test/integration"
 import { cartTokenRef } from "../server/checkout"
 import { CART_COOKIE, newCartToken } from "../server/http"
 import { setStripeForTests } from "../server/stripe-port"
+import { makeCatalogFake } from "./sync-fake-stripe"
 import { makeFakeStripe } from "./fake-stripe"
 import { guests, holdsOf, makeBookableSession, makePurchasableCourse } from "./helpers"
 
@@ -25,6 +26,40 @@ describe.skipIf(!hasTestDb)("createCheckout / releaseCartHolds (integration)", (
 
   const buyer = () => `buyer-${uid()}@example.com`
   const holdById = (id: number | string) => payload.findByID({ collection: "seat-holds", id, depth: 0, overrideAccess: true })
+
+  it.each(["failure", "concurrent buyers"])("pending price change with %s", async (scenario) => {
+    const { course, session } = await makeBookableSession(payload, 4)
+    const catalog = makeCatalogFake()
+    setStripeForTests(Object.assign(catalog.client, { checkout: fake.client.checkout }))
+    try {
+      const initial = await commerce.syncCourseToStripe(course.id)
+      if (!initial.ok) throw new Error("Initial sync failed")
+      await payload.update({
+        collection: "courses", id: course.id, overrideAccess: true,
+        data: { price: 7500, _status: "published", stripeProductId: initial.data.productId, stripePriceId: initial.data.priceId },
+      })
+      const buy = () => commerce.createCheckout({
+        cart: [{ courseId: course.id, sessionId: session.id, quantity: 1 }],
+        locale: "en", customerEmail: buyer(), cartToken: newCartToken(),
+      })
+      if (scenario === "failure") {
+        catalog.failNext()
+        expect(await buy()).toMatchObject({ ok: false, error: { reason: "COURSE_NOT_PURCHASABLE" } })
+        expect(await holdsOf(payload, session.id)).toHaveLength(0)
+        expect(fake.creates).toHaveLength(0)
+        expect((await buy()).ok).toBe(true)
+      } else {
+        const results = await Promise.all([buy(), buy()])
+        expect(results.map((r) => r.ok)).toEqual([true, true])
+      }
+      const active = [...catalog.prices.values()].filter((p) => p.active)
+      expect(active).toEqual([expect.objectContaining({ unit_amount: 7500 })])
+      expect(fake.creates).toHaveLength(scenario === "failure" ? 1 : 2)
+      for (const { params } of fake.creates) expect(params.line_items?.[0]?.price).toBe(active[0]!.id)
+    } finally {
+      setStripeForTests(fake.client)
+    }
+  })
 
   it("3 seats: one hold (quantity 3, buyer email, attendees in order) + Stripe params", async () => {
     const { course, session } = await makeBookableSession(payload, 5)

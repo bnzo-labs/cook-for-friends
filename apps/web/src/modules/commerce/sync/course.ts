@@ -3,6 +3,7 @@ import type Stripe from "stripe"
 import type { ID, Result } from "@/modules/_shared"
 import { getCourseCommerceRecord, recordCourseStripeSync } from "@/modules/catalog"
 
+import { errorIdentifiers } from "@/lib/log-error"
 import { getStripe } from "../server/stripe-port"
 import { desiredProduct, priceMatches, productCreateParams, productUpdateParams, SYNC_CURRENCY } from "./mapping"
 
@@ -18,6 +19,22 @@ const message = (e: unknown): string => (e instanceof Error ? e.message : String
 export async function syncCourseToStripe(courseId: ID): Promise<Result<{ productId: string; priceId: string }>> {
   const rec = await getCourseCommerceRecord(courseId)
   if (!rec) return { ok: false, error: { code: "NOT_FOUND", entity: "course" } }
+
+  // One attempt per invocation. The next job or checkout can retry a moving price.
+  const recordIfCurrent = async (ids: { productId: string; priceId: string } | undefined) => {
+    const unchanged = async () => {
+      const current = await getCourseCommerceRecord(courseId)
+      return current?.price === rec.price && current.status === rec.status
+    }
+    if (await unchanged()) {
+      await recordCourseStripeSync(courseId, { status: "synced", ...ids })
+      // A checkout can still see synced between this write and the read below.
+      // Later published changes set pending through the catalog save hook.
+      if (await unchanged()) return true
+    }
+    await recordCourseStripeSync(courseId, { status: "pending" })
+    return false
+  }
 
   const stripe = getStripe()
   const want = desiredProduct(rec, process.env.STRIPE_TAX_CODE)
@@ -45,7 +62,7 @@ export async function syncCourseToStripe(courseId: ID): Promise<Result<{ product
     if (!product) {
       if (!want.active) {
         // Archived and never synced: nothing to mirror.
-        await recordCourseStripeSync(courseId, { status: "synced" })
+        await recordIfCurrent(undefined)
         return { ok: false, error: { code: "CONFLICT", reason: "archived course was never synced" } }
       }
       product = await stripe.products.create(productCreateParams(want), {
@@ -87,11 +104,14 @@ export async function syncCourseToStripe(courseId: ID): Promise<Result<{ product
     // Archive only after default_price moved (Stripe refuses to archive a default price).
     if (oldPriceToArchive) await stripe.prices.update(oldPriceToArchive, { active: false })
 
-    await recordCourseStripeSync(courseId, { status: "synced", productId: product.id, priceId })
-    return { ok: true, data: { productId: product.id, priceId } }
+    const data = { productId: product.id, priceId }
+    if (!(await recordIfCurrent(data))) {
+      return { ok: false, error: { code: "CONFLICT", reason: "course changed during sync" } }
+    }
+    return { ok: true, data }
   } catch (error) {
     const msg = message(error)
-    console.error("[commerce.sync] course sync failed", { courseId, error })
+    console.error("[commerce.sync] course sync failed", { courseId, ...errorIdentifiers(error) })
     await recordCourseStripeSync(courseId, { status: "error", error: msg })
     return { ok: false, error: { code: "UPSTREAM", service: "stripe", message: msg } }
   }

@@ -486,7 +486,9 @@ Unless `SHOP_ENABLED=1`, `/produits` / `/products`, `/desserts` and all their de
 | `/admin/**` | Payload (platform) + admin-ext custom views |
 
 ### 5.3 Stripe ↔ Payload sync (one-way: Payload → Stripe)
+
 - `courses.afterChange` (status published, or price/title changed) → enqueue job `stripe-sync-course` → `commerce.syncCourseToStripe`. Product upserted with `metadata.payloadCourseId`. If the price changed: new Price, set `default_price`, archive the old one. `stripeSyncStatus` is written back with `context.skipStripeSync = true` to avoid loops.
+- Before holding seats, checkout syncs a `pending` or `error` course and reloads it, returning `COURSE_NOT_PURCHASABLE` unless sync succeeds and the published course is `synced` with a Stripe price ID. Sync checks the published price immediately before and after writing `synced` and marks the course `pending` if the price changed.
 - `discount-codes.afterChange` → job `stripe-sync-discount` → Coupon + Promotion Code. Deactivating in Payload deactivates in Stripe.
 - Course archived → Product `active=false`.
 
