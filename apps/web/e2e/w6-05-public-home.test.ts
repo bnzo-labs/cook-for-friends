@@ -332,7 +332,13 @@ test.describe("class list", () => {
       expect(await list.count()).toBeLessThanOrEqual(12)
       const open = list.filter({ hasText: world.open.title })
       await expect(open).toHaveCount(1)
-      await expect(open.locator(".home-date b")).toBeVisible()
+      // Every class names its day for screen readers; the date is drawn once, on the first class of each day.
+      const days = await list.evaluateAll((els) =>
+        els.map((el) => ({ day: el.querySelector(".sr-only")?.textContent ?? "", drawn: el.querySelector(".home-date b") !== null })),
+      )
+      expect(days.length).toBeGreaterThan(0)
+      expect(days.every((d) => /\d/.test(d.day))).toBe(true)
+      expect(days.map((d) => d.drawn)).toEqual(days.map((d, i) => i === 0 || d.day !== days[i - 1]!.day))
       await expect(open.locator(".home-time")).toBeVisible()
       await expect(open.locator(".home-price")).toContainText("75")
       await expect(open.locator(".home-left")).toContainText("5")
