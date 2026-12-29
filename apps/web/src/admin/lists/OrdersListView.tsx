@@ -1,7 +1,7 @@
 import type { ReactNode } from "react"
 
 import type { Lang } from "../frame/strings"
-import { monthDay, weekdayShort } from "../home/format"
+import { dateWithYear, weekdayDate } from "../home/format"
 import { DataTable, type Column } from "./DataTable"
 import { isDrawer, logFailure, payloadDrawerList, readyFor, type ListProps, type Ready } from "./list-context"
 import { listHref, parseFilter, type ListState } from "./list-params"
@@ -15,16 +15,15 @@ const TONE: Record<OrderStatusWord, string> = { pending: "cff-soft", paid: "", r
 const personOf = (o: OrderRow) => o.name || o.email
 
 function columns(lang: Lang, w: RecordWords): Column<OrderRow>[] {
-  const day = (d: string) => `${weekdayShort(d, lang)} ${monthDay(d, lang)}`
   return [
     { key: "number", header: w.number, width: 112, cell: (o) => <b>{o.number}</b> },
     { key: "customer", header: w.customer, cell: (o) => <span className="cff-clip" title={personOf(o)}>{personOf(o)}</span> },
     { key: "bought", header: w.bought, cell: (o) => <span className="cff-clip" title={o.bought}>{o.bought}</span> },
-    { key: "classDate", header: w.classDate, width: 112, tier: "wide", cell: (o) => (o.classDay ? day(o.classDay) : "") },
+    { key: "classDate", header: w.classDate, width: 144, tier: "wide", cell: (o) => (o.classDay ? weekdayDate(o.classDay, lang) : "") },
     { key: "seats", header: w.seats, width: 64, align: "end", tier: "wide", cell: (o) => o.seats ?? "" },
     { key: "total", header: w.total, width: 92, align: "end", cell: (o) => money(o.total) },
     { key: "status", header: w.status, width: 152, cell: (o) => <span className={TONE[o.status]}>{w.orderStatus[o.status]}</span> },
-    { key: "ordered", header: w.ordered, width: 96, tier: "roomy", cell: (o) => monthDay(o.orderedDay, lang) },
+    { key: "ordered", header: w.ordered, width: 112, tier: "roomy", cell: (o) => dateWithYear(o.orderedDay, lang) },
   ]
 }
 
@@ -81,7 +80,7 @@ export async function OrdersListView(props: ListProps) {
               title: `${o.number}, ${personOf(o)}`,
               right: money(o.total),
               line: o.bought,
-              lineRight: <span className={o.status === "paid" ? "cff-soft" : TONE[o.status]}>{o.status === "paid" ? monthDay(o.orderedDay, r.lang) : w.orderStatus[o.status]}</span>,
+              lineRight: <span className={o.status === "paid" ? "cff-soft" : TONE[o.status]}>{o.status === "paid" ? dateWithYear(o.orderedDay, r.lang) : w.orderStatus[o.status]}</span>,
             })}
           />
         ) : null

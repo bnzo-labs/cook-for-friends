@@ -2,7 +2,7 @@ import Link from "next/link"
 
 import type { Lang, Strings } from "../frame/strings"
 import { PANEL_HEADING, PanelHead, PanelMissing } from "../home/ClassPanel"
-import { formatTime, monthDay, weekdayShort } from "../home/format"
+import { dateWithYear, formatTime, weekdayDate } from "../home/format"
 import { PanelFocus } from "../home/PanelFocus"
 import { PANEL_ORDERS, type CustomerPanelData } from "./customers-data"
 import { money, type RecordWords } from "./record-words"
@@ -37,7 +37,7 @@ export function CustomerPanel({ data, loadFailed, customerId, closeHref, admin, 
   }
 
   const classHref = (id: number) => `${admin}/collections/sessions?class=${id}`
-  const when = (day: string, startsAt: string) => `${weekdayShort(day, lang)} ${monthDay(day, lang)}, ${formatTime(startsAt, lang)}`
+  const when = (day: string, startsAt: string) => `${weekdayDate(day, lang)}, ${formatTime(startsAt, lang)}`
   const nothingComing = data.coming.length === 0 && data.waiting.length === 0
   return (
     <section className="cff-panel" aria-labelledby={PANEL_HEADING}>
@@ -97,14 +97,10 @@ export function CustomerPanel({ data, loadFailed, customerId, closeHref, admin, 
             <ul className="cff-rows is-split">
               {data.orders.map((o) => (
                 <li key={o.id}>
-                  <div>
-                    <Link href={`${admin}/collections/orders?order=${o.id}`} prefetch={false} scroll={false}>{o.number}</Link>
-                    <span className="cff-soft">{o.bought}, {monthDay(o.day, lang)}</span>
-                  </div>
-                  <div className="cff-rows__amount">
-                    <span>{money(o.total)}</span>
-                    {o.refunded > 0 ? <span className="cff-soft">{w.refundedOf(w.orderStatus[o.status === "refunded" ? "refunded" : "partial"], money(o.refunded))}</span> : null}
-                  </div>
+                  <Link href={`${admin}/collections/orders?order=${o.id}`} prefetch={false} scroll={false}>{o.number}</Link>
+                  <span className="cff-rows__amount">{money(o.total)}</span>
+                  <span className="cff-soft">{o.bought}, {dateWithYear(o.day, lang)}</span>
+                  {o.refunded > 0 ? <span className="cff-soft cff-rows__amount">{w.refundedOf(w.orderStatus[o.status === "refunded" ? "refunded" : "partial"], money(o.refunded))}</span> : null}
                 </li>
               ))}
             </ul>
@@ -112,7 +108,7 @@ export function CustomerPanel({ data, loadFailed, customerId, closeHref, admin, 
         )}
       </section>
 
-      <p className="cff-panel__open">
+      <p className="cff-panel__open is-record">
         <Link href={`${admin}/collections/customers/${data.id}`} className="cff-btn is-lead" prefetch={false}>
           {w.openCustomer}
         </Link>

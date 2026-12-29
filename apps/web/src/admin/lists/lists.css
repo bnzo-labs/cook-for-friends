@@ -179,17 +179,22 @@
 .cff-panel .cff-facts.is-wide {
   grid-template-columns: 112px minmax(0, 1fr);
 }
+/* Name and amount, then detail and refund: each pair shares one line, whatever the target height. */
 .cff-rows.is-split li {
   grid-template-columns: minmax(0, 1fr) auto;
+  align-items: baseline;
   gap: 2px 12px;
-}
-.cff-rows.is-split li > div {
-  display: grid;
-  gap: 2px;
-  min-width: 0;
 }
 .cff-rows .cff-rows__amount {
   text-align: right;
+}
+/* Labels and values share a baseline, even when a link is taller on phones. */
+.cff-panel .cff-facts.is-wide {
+  align-items: baseline;
+}
+/* The button gets the space of a section: the plain margin lost to Payload's reset. */
+.cff-panel .cff-panel__open.is-record {
+  margin-top: 30px;
 }
 .cff-cards__next {
   display: block;

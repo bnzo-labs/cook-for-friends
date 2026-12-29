@@ -43,6 +43,22 @@ export function statusesOf(filter: OrderFilter): string[] | null {
   return null
 }
 
+type ItemLike = { course?: unknown; description?: string | null }
+
+/**
+ * What an order bought: the course title, else the description saved on the item (a deleted
+ * course leaves only that), else a dash. One entry per distinct name.
+ */
+export function boughtOf(items: readonly ItemLike[] | null | undefined): string {
+  const names = (items ?? []).flatMap((i) => {
+    const c = i.course
+    const title = typeof c === "object" && c !== null && "title" in c && typeof c.title === "string" ? c.title.trim() : ""
+    const name = title || (typeof i.description === "string" ? i.description.trim() : "")
+    return name ? [name] : []
+  })
+  return names.length ? Array.from(new Set(names)).join(", ") : "—"
+}
+
 /** The date an order was made: the payment date, or the creation date when it isn't paid. */
 export function orderedAt(o: { paidAt?: string | null; createdAt: string }): string {
   return o.paidAt || o.createdAt

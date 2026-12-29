@@ -2,7 +2,7 @@ import Link from "next/link"
 
 import type { Lang, Strings } from "../frame/strings"
 import { PANEL_HEADING, PanelHead, PanelMissing } from "../home/ClassPanel"
-import { formatTime, longDate, monthDay } from "../home/format"
+import { dateWithYear, formatTime, longDateWithYear } from "../home/format"
 import { PanelFocus } from "../home/PanelFocus"
 import type { OrderPanelData } from "./orders-data"
 import { money, type RecordWords } from "./record-words"
@@ -37,9 +37,8 @@ export function OrderPanel({ data, loadFailed, orderId, closeHref, admin, lang, 
   }
 
   const c = data.customer
-  const who = c ? c.name || c.email : ""
-  // The email is said once: when it already is the customer's label, it has no row of its own.
-  const showEmail = Boolean(data.email) && data.email !== who
+  // A customer without a name is linked with "Open customer", so the email is said once, in its own row.
+  const who = c ? c.name || w.openCustomer : ""
   const phone = c?.phone ?? ""
   return (
     <section className="cff-panel" aria-labelledby={PANEL_HEADING}>
@@ -58,7 +57,7 @@ export function OrderPanel({ data, loadFailed, orderId, closeHref, admin, lang, 
             <dd><Link href={`${admin}/collections/customers?customer=${c.id}`} prefetch={false} scroll={false}>{who}</Link></dd>
           </>
         ) : null}
-        {showEmail ? (
+        {data.email ? (
           <>
             <dt>{w.email}</dt>
             <dd><a href={`mailto:${data.email}`}>{data.email}</a></dd>
@@ -80,14 +79,14 @@ export function OrderPanel({ data, loadFailed, orderId, closeHref, admin, lang, 
             <>
               <dt>{w.classDate}</dt>
               <dd>
-                <Link href={`${admin}/collections/sessions?class=${data.classId}`} prefetch={false} scroll={false}>{longDate(data.day, lang)}</Link>
+                <Link href={`${admin}/collections/sessions?class=${data.classId}`} prefetch={false} scroll={false}>{longDateWithYear(data.day, lang)}</Link>
               </dd>
               <dt>{w.time}</dt>
               <dd>{formatTime(data.startsAt, lang)}</dd>
             </>
           ) : null}
           <dt>{w.ordered}</dt>
-          <dd>{monthDay(data.orderedDay, lang)}</dd>
+          <dd>{dateWithYear(data.orderedDay, lang)}</dd>
         </dl>
       </section>
 
@@ -110,7 +109,7 @@ export function OrderPanel({ data, loadFailed, orderId, closeHref, admin, lang, 
           <h3 id="cff-order-refunds">{w.refunds}</h3>
           <ul className="cff-rows">
             {data.refunds.map((r, i) => (
-              <li key={i}>{w.refundLine(money(r.amount), monthDay(r.day, lang))}</li>
+              <li key={i}>{w.refundLine(money(r.amount), dateWithYear(r.day, lang))}</li>
             ))}
           </ul>
           <dl className="cff-facts is-wide">
@@ -120,7 +119,7 @@ export function OrderPanel({ data, loadFailed, orderId, closeHref, admin, lang, 
         </section>
       ) : null}
 
-      <p className="cff-panel__open">
+      <p className="cff-panel__open is-record">
         <Link href={`${admin}/collections/orders/${data.id}`} className="cff-btn is-lead" prefetch={false}>
           {w.openOrder}
         </Link>

@@ -1,7 +1,7 @@
 import type { ReactNode } from "react"
 
 import type { Lang } from "../frame/strings"
-import { monthDay, weekdayShort } from "../home/format"
+import { weekdayDate } from "../home/format"
 import { CustomerPanel } from "./CustomerPanel"
 import { CUSTOMER_FILTERS } from "./customer-rules"
 import { loadCustomerPanel, loadCustomers, type CustomerPanelData, type CustomerRow } from "./customers-data"
@@ -14,18 +14,18 @@ import { recordWords, type RecordWords } from "./record-words"
 const personOf = (c: CustomerRow) => c.name || c.email
 const telOf = (phone: string) => `tel:${phone.replace(/[^\d+]/g, "")}`
 
-function columns(lang: Lang, w: RecordWords): Column<CustomerRow>[] {
+export function columns(lang: Lang, w: RecordWords): Column<CustomerRow>[] {
   return [
     { key: "customer", header: w.customer, width: 200, cell: (c) => <b className="cff-clip" title={personOf(c)}>{personOf(c)}</b> },
     { key: "phone", header: w.phone, width: 132, tier: "wide", cell: (c) => (c.phone ? <a className="cff-above" href={telOf(c.phone)}>{c.phone}</a> : "") },
     { key: "email", header: w.email, cell: (c) => (c.email ? <a className="cff-above cff-clip" href={`mailto:${c.email}`} title={c.email}>{c.email}</a> : "") },
-    { key: "orders", header: w.orders, width: 76, align: "end", cell: (c) => c.orders || "" },
+    { key: "orders", header: w.orders, width: 76, align: "end", cell: (c) => String(c.orders) },
     {
       key: "next",
       header: w.nextClass,
-      width: 220,
+      width: 250,
       tier: "roomy",
-      cell: (c) => (c.next ? <span className="cff-clip" title={c.next.courseTitle}>{`${c.next.courseTitle}, ${weekdayShort(c.next.day, lang)} ${monthDay(c.next.day, lang)}`}</span> : ""),
+      cell: (c) => (c.next ? <span className="cff-clip" title={c.next.courseTitle}>{`${c.next.courseTitle}, ${weekdayDate(c.next.day, lang)}`}</span> : ""),
     },
   ]
 }
@@ -83,7 +83,7 @@ export async function CustomersListView(props: ListProps) {
               line: (
                 <>
                   {c.phone ? <a className="cff-above" href={telOf(c.phone)}>{c.phone}</a> : c.name ? <a className="cff-above" href={`mailto:${c.email}`}>{c.email}</a> : null}
-                  {c.next ? <span className="cff-cards__next">{`${c.next.courseTitle}, ${weekdayShort(c.next.day, r.lang)} ${monthDay(c.next.day, r.lang)}`}</span> : null}
+                  {c.next ? <span className="cff-cards__next">{`${c.next.courseTitle}, ${weekdayDate(c.next.day, r.lang)}`}</span> : null}
                 </>
               ),
             })}

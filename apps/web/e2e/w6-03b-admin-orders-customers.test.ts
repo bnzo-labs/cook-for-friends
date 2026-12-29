@@ -13,8 +13,8 @@ import { expect, test } from "./fixtures"
  *
  * Not covered here: a Payload drawer that picks an order or a customer. No screen of the admin
  * opens such a drawer today, so `src/admin/lists/__tests__/drawer-views.test.tsx` checks that both
- * lists hand Payload's own list to a drawer. The "empty filter" sentence is checked when a filter
- * has a count of 0: a shared test database cannot be made empty.
+ * lists hand Payload's own list to a drawer. The empty sentence of every filter, in both
+ * languages, is a unit test (`empty-filters.test.tsx`): a shared test database cannot be made empty.
  */
 const { E2E_STAFF_EMAIL, E2E_STAFF_PASSWORD, TEST_DATABASE_URL } = process.env
 test.skip(!E2E_STAFF_EMAIL || !E2E_STAFF_PASSWORD || !TEST_DATABASE_URL, "needs a throwaway database and seeded staff creds")
@@ -145,7 +145,9 @@ async function makeWorld() {
 
 const orderRow = (page: Page, id: number) => page.locator(`table.cff-table a[data-order-id="${id}"]`)
 const customerRow = (page: Page, id: number) => page.locator(`table.cff-table a[data-customer-id="${id}"]`)
-const filtersOf = (page: Page, lang: Lang) => page.getByRole("navigation", { name: WORDS[lang].show })
+/** The table row that holds a link. `has` looks inside the row, so it takes the link alone. */
+const rowOf = (page: Page, link: string) => page.locator("table.cff-table tr", { has: page.locator(link) })
+const filtersOf =(page: Page, lang: Lang) => page.getByRole("navigation", { name: WORDS[lang].show })
 const panelOf = (page: Page) => page.locator(".cff-panel")
 
 test.describe.serial("W6-03b admin orders and customers", () => {
@@ -173,13 +175,10 @@ test.describe.serial("W6-03b admin orders and customers", () => {
       expect(await cutOff(page)).toEqual([])
 
       for (const [label, key] of [[w.oPaid, "paid"], [w.oRefunded, "refunded"], [w.oAll, "all"]] as const) {
-        const link = filters.getByRole("link", { name: new RegExp(`^${label} \\d+$`) })
-        const count = Number((await link.textContent())!.match(/(\d+)$/)![1])
-        await link.click()
+        await filters.getByRole("link", { name: new RegExp(`^${label} \\d+$`) }).click()
         await expect(page).toHaveURL(`/admin/collections/orders${key === "all" ? "" : `?filter=${key}`}`)
         await expect(filters.locator("[aria-current]")).toHaveText(new RegExp(`^${label}`))
-        if (count === 0) await expect(page.locator(".cff-empty")).toBeVisible()
-        else await expect(page.locator("table.cff-table tbody tr").first()).toBeVisible()
+        await expect(page.locator("table.cff-table tbody tr").first()).toBeVisible()
       }
 
       // Refunded has the partial and the full refund; Paid has neither.
@@ -193,8 +192,8 @@ test.describe.serial("W6-03b admin orders and customers", () => {
 
       // A partial refund says so in words. An online order has no class date or seats.
       await page.goto("/admin/collections/orders?filter=refunded")
-      await expect(page.locator("table.cff-table tr", { has: orderRow(page, world.ids.partial) })).toContainText(w.partial)
-      const onlineCells = page.locator("table.cff-table tr", { has: orderRow(page, world.ids.online) }).locator("td")
+      await expect(rowOf(page, `a[data-order-id="${world.ids.partial}"]`)).toContainText(w.partial)
+      const onlineCells = rowOf(page, `a[data-order-id="${world.ids.online}"]`).locator("td")
       await expect(onlineCells.nth(3)).toHaveText("")
       await expect(onlineCells.nth(4)).toHaveText("")
 
@@ -258,9 +257,10 @@ test.describe.serial("W6-03b admin orders and customers", () => {
       await expect(panel.getByRole("link", { name: w.receipt })).toHaveCount(0)
       // The cancelled seat says so.
       await expect(panel.getByRole("listitem").filter({ hasText: "Camille Fontaine" })).toContainText(lang === "es" ? "Anulada" : "Cancelled")
-      // An online order of someone with no name: the email stands for the customer, said once, and no class.
+      // An online order of someone with no name: the email has its own mailto row, the customer link says "Open customer", and no class.
       await page.goto(`/admin/collections/orders?filter=refunded&order=${world.ids.online}`)
-      await expect(panelOf(page).getByRole("link", { name: world.longEmail })).toHaveAttribute("href", `/admin/collections/customers?customer=${world.ids.nameless}`)
+      await expect(panelOf(page).getByRole("link", { name: world.longEmail })).toHaveAttribute("href", `mailto:${world.longEmail}`)
+      await expect(panelOf(page).locator(`a[href="/admin/collections/customers?customer=${world.ids.nameless}"]`)).toHaveText(w.openCustomer)
       await expect(panelOf(page)).not.toContainText(lang === "es" ? "Fecha de la clase" : "Class date")
     })
 
@@ -303,13 +303,10 @@ test.describe.serial("W6-03b admin orders and customers", () => {
       expect(await cutOff(page)).toEqual([])
 
       for (const [label, key] of [[w.cComing, "coming"], [w.cWaiting, "waiting"], [w.cAll, "all"]] as const) {
-        const link = filters.getByRole("link", { name: new RegExp(`^${label} \\d+$`) })
-        const count = Number((await link.textContent())!.match(/(\d+)$/)![1])
-        await link.click()
+        await filters.getByRole("link", { name: new RegExp(`^${label} \\d+$`) }).click()
         await expect(page).toHaveURL(`/admin/collections/customers${key === "all" ? "" : `?filter=${key}`}`)
         await expect(filters.locator("[aria-current]")).toHaveText(new RegExp(`^${label}`))
-        if (count === 0) await expect(page.locator(".cff-empty")).toBeVisible()
-        else await expect(page.locator("table.cff-table tbody tr").first()).toBeVisible()
+        await expect(page.locator("table.cff-table tbody tr").first()).toBeVisible()
       }
 
       // Coming: the buyer and the guest (a seat but no order). Waiting: the person found by email in other capitals.
@@ -323,7 +320,7 @@ test.describe.serial("W6-03b admin orders and customers", () => {
 
       // Phone and email are links of their own: the one on top at their position is the link itself, not the row.
       await page.goto("/admin/collections/customers?filter=coming")
-      const buyerRow = page.locator("table.cff-table tr", { has: customerRow(page, world.ids.buyer) })
+      const buyerRow = rowOf(page, `a[data-customer-id="${world.ids.buyer}"]`)
       for (const sel of ['a[href^="tel:"]', 'a[href^="mailto:"]']) {
         const link = buyerRow.locator(sel)
         await expect(link).toHaveCount(1)

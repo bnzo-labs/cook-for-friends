@@ -7,12 +7,12 @@
  */
 import type { PayloadRequest, Where } from "payload"
 
-import { contentLocale, courseTitleOf, fallbackLocaleOf } from "../home/calendar-data"
+import { contentLocale, fallbackLocaleOf } from "../home/calendar-data"
 import { isNotFound } from "../home/panel-data"
 import { dayKeyOf } from "../home/week"
 import type { Source } from "./classes-data"
 import { PAGE_SIZE, pagingOf, type Paging } from "./list-params"
-import { keptAfterRefunds, orderedAt, statusesOf, statusWordOf, type OrderFilter, type OrderStatusWord, type Refund } from "./order-rules"
+import { boughtOf, keptAfterRefunds, orderedAt, statusesOf, statusWordOf, type OrderFilter, type OrderStatusWord, type Refund } from "./order-rules"
 
 type CustomerDoc = { id: number; email?: string | null; firstName?: string | null; lastName?: string | null; phone?: string | null }
 type SessionRef = number | { id: number; startsAt?: string | null }
@@ -27,7 +27,7 @@ type OrderDoc = {
   paidAt?: string | null
   createdAt: string
   customer?: number | CustomerDoc | null
-  items?: { course?: CourseRef; session?: SessionRef | null; quantity?: number | null }[] | null
+  items?: { course?: CourseRef; session?: SessionRef | null; quantity?: number | null; description?: string | null }[] | null
   refunds?: { amount?: number | null; at?: string | null }[] | null
   invoicePdfUrl?: string | null
 }
@@ -65,12 +65,8 @@ const classOf = (o: OrderDoc): { id: number; startsAt: string | null } | null =>
   return null
 }
 
-const boughtOf = (o: OrderDoc): string => {
-  const titles = (o.items ?? []).map((i) => courseTitleOf(i.course as never)).filter((t) => t !== "—")
-  return titles.length ? Array.from(new Set(titles)).join(", ") : "—"
-}
-
-export function toOrderRow(o: OrderDoc): OrderRow {
+/** `seatCount` is the number of real seats (enrollments) of the order, in any state. */
+export function toOrderRow(o: OrderDoc, seatCount = 0): OrderRow {
   const cls = classOf(o)
   const c = customerOf(o)
   return {
@@ -78,10 +74,10 @@ export function toOrderRow(o: OrderDoc): OrderRow {
     number: o.number ?? `#${o.id}`,
     name: fullName(c),
     email: o.email ?? c?.email ?? "",
-    bought: boughtOf(o),
+    bought: boughtOf(o.items),
     classId: cls?.id ?? null,
     classDay: cls?.startsAt ? dayKeyOf(cls.startsAt) : null,
-    seats: cls ? (o.items ?? []).reduce((n, i) => (i.session ? n + (i.quantity ?? 1) : n), 0) : null,
+    seats: cls ? seatCount : null,
     total: o.total ?? 0,
     status: statusWordOf(o.status),
     orderedDay: dayKeyOf(orderedAt(o)),
@@ -120,7 +116,29 @@ export async function loadOrders(payload: Source, req: PayloadRequest, input: { 
     overrideAccess: false,
     req,
   })
-  return { rows: (found.docs as unknown as OrderDoc[]).map(toOrderRow), paging, counts }
+  const docs = found.docs as unknown as OrderDoc[]
+  const seats = await seatCounts(payload, req, docs.filter((o) => classOf(o) !== null).map((o) => o.id))
+  return { rows: docs.map((o) => toOrderRow(o, seats.get(o.id) ?? 0)), paging, counts }
+}
+
+/** Real seats per order for the orders on the page: one query. Cancelled and refunded seats count. */
+async function seatCounts(payload: Source, req: PayloadRequest, ids: number[]): Promise<Map<number, number>> {
+  const counts = new Map<number, number>()
+  if (ids.length === 0) return counts
+  const { docs } = await payload.find({
+    collection: "enrollments",
+    where: { order: { in: ids } },
+    select: { order: true },
+    depth: 0,
+    pagination: false,
+    overrideAccess: false,
+    req,
+  })
+  for (const d of docs as unknown as { order?: number | { id: number } | null }[]) {
+    const id = typeof d.order === "object" && d.order !== null ? d.order.id : d.order
+    if (typeof id === "number") counts.set(id, (counts.get(id) ?? 0) + 1)
+  }
+  return counts
 }
 
 /* ── The order panel ──────────────────────────────────────────────── */
@@ -169,7 +187,7 @@ export function toSeatLines(docs: readonly SeatDoc[]): SeatLine[] {
 export const safeReceipt = (url: string | null | undefined): string => (typeof url === "string" && /^https:\/\//i.test(url.trim()) ? url.trim() : "")
 
 export function toOrderPanel(o: OrderDoc, seats: SeatLine[]): OrderPanelData {
-  const row = toOrderRow(o)
+  const row = toOrderRow(o, seats.length)
   const cls = classOf(o)
   const c = customerOf(o)
   const refunds = (o.refunds ?? [])

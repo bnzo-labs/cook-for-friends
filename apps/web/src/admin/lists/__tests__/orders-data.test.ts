@@ -2,7 +2,7 @@ import type { PayloadRequest } from "payload"
 import { describe, expect, it, vi } from "vitest"
 
 import type { Source } from "../classes-data"
-import { keptAfterRefunds, orderedAt, refundedTotal, statusesOf, statusWordOf } from "../order-rules"
+import { boughtOf, keptAfterRefunds, orderedAt, refundedTotal, statusesOf, statusWordOf } from "../order-rules"
 import { loadOrderPanel, loadOrders, safeReceipt, toOrderPanel, toOrderRow, toSeatLines } from "../orders-data"
 import { recordWords } from "../record-words"
 
@@ -69,7 +69,19 @@ const order = (over: Record<string, unknown> = {}) => ({
 
 describe("order rows", () => {
   it("shows the class date and seats of an in-person order, and the Montréal day of the payment", () => {
-    expect(toOrderRow(order())).toMatchObject({ name: "Ana Ruiz", bought: "Pasta", classId: 11, classDay: "2027-01-09", seats: 2, status: "paid", orderedDay: "2026-12-19" })
+    expect(toOrderRow(order(), 2)).toMatchObject({ name: "Ana Ruiz", bought: "Pasta", classId: 11, classDay: "2027-01-09", seats: 2, status: "paid", orderedDay: "2026-12-19" })
+  })
+  it("counts the seats it is given, not the quantity: an order that lost the seat race has none", () => {
+    const lost = order({ status: "refunded", items: [{ course: { title: "Pasta" }, session: { id: 11, startsAt: "2027-01-09T23:00:00Z" }, quantity: 2 }] })
+    expect(toOrderRow(lost, 0).seats).toBe(0)
+    expect(toOrderRow(lost).seats).toBe(0)
+  })
+  it("names a deleted course by the description saved on the item, then a dash", () => {
+    expect(toOrderRow(order({ items: [{ course: null, description: "Pasta night", quantity: 1 }] })).bought).toBe("Pasta night")
+    expect(toOrderRow(order({ items: [{ course: { title: "Pasta" }, description: "Old name" }] })).bought).toBe("Pasta")
+    expect(toOrderRow(order({ items: [{ course: 4, description: " " }] })).bought).toBe("—")
+    expect(boughtOf([{ course: { title: "A" } }, { course: null, description: "B" }, { course: { title: "A" } }])).toBe("A, B")
+    expect(boughtOf(null)).toBe("—")
   })
   it("leaves class date and seats empty for an online order", () => {
     expect(toOrderRow(order({ items: [{ course: { title: "Online" }, quantity: 1 }] }))).toMatchObject({ classId: null, classDay: null, seats: null })
@@ -84,8 +96,8 @@ describe("order rows", () => {
   })
 })
 
-function fakeDb(docs: unknown[], totals = { all: 120, paid: 100, refunded: 20 }) {
-  const find = vi.fn(async (_args: unknown) => ({ docs }))
+function fakeDb(docs: unknown[], totals = { all: 120, paid: 100, refunded: 20 }, seatDocs: unknown[] = []) {
+  const find = vi.fn(async (args: { collection: string }) => ({ docs: args.collection === "enrollments" ? seatDocs : docs }))
   const count = vi.fn(async (a: { where?: { status?: { in: string[] } } }) => ({
     totalDocs: !a.where ? totals.all : a.where.status!.in.length === 1 ? totals.paid : totals.refunded,
   }))
@@ -98,7 +110,7 @@ describe("loadOrders", () => {
     const r = await loadOrders(db, req, { filter: "refunded", page: 1, lang: "en" })
     expect(r.counts).toEqual({ all: 120, paid: 100, refunded: 20 })
     expect(r.paging.total).toBe(20)
-    expect(db.find).toHaveBeenCalledTimes(1)
+    expect(db.find).toHaveBeenCalledTimes(2) // the page of orders, then the seats of those orders
     const args = db.find.mock.calls[0]![0] as unknown as Record<string, unknown>
     expect(args).toMatchObject({ collection: "orders", where: { status: { in: ["refunded", "partially_refunded"] } }, limit: 50, page: 1, overrideAccess: false, req })
     expect(args.sort).toEqual(["-createdAt", "-id"])
@@ -110,6 +122,24 @@ describe("loadOrders", () => {
     await loadOrders(many, req, { filter: "all", page: 2, lang: "es" })
     expect(many.find.mock.calls.length).toBe(one.find.mock.calls.length)
     expect(many.count.mock.calls.length).toBe(one.count.mock.calls.length)
+  })
+  it("counts the real seats of each order in one query, in any state, and 0 for an order that lost the seat race", async () => {
+    const inPerson = (id: number, quantity: number) => order({ id, items: [{ course: { title: "Pasta" }, session: { id: 11, startsAt: "2027-01-09T23:00:00Z" }, quantity }] })
+    const db = fakeDb(
+      [inPerson(1, 2), inPerson(2, 2), order({ id: 3, items: [{ course: { title: "Online" }, quantity: 1 }] })],
+      undefined,
+      [{ order: 1 }, { order: 1 }, { order: { id: 1 } }, { order: 99 }],
+    )
+    const r = await loadOrders(db, req, { filter: "all", page: 1, lang: "en" })
+    expect(r.rows.map((x) => x.seats)).toEqual([3, 0, null])
+    const seatCalls = db.find.mock.calls.filter((c) => (c[0] as { collection: string }).collection === "enrollments")
+    expect(seatCalls).toHaveLength(1)
+    expect(seatCalls[0]![0]).toMatchObject({ where: { order: { in: [1, 2] } }, overrideAccess: false, req })
+  })
+  it("reads no seats when the page has only online orders", async () => {
+    const db = fakeDb([order({ items: [{ course: { title: "Online" }, quantity: 1 }] })])
+    await loadOrders(db, req, { filter: "all", page: 1, lang: "en" })
+    expect(db.find).toHaveBeenCalledTimes(1)
   })
   it("a page past the end becomes the last page, and an empty filter reads no rows", async () => {
     const db = fakeDb([order()])

@@ -26,7 +26,7 @@ import {
 } from "./customer-rules"
 import { PAGE_SIZE, pagingOf, slicePage, type Paging } from "./list-params"
 import { fullName } from "./orders-data"
-import { keptAfterRefunds, refundedTotal, statusWordOf, type OrderStatusWord } from "./order-rules"
+import { boughtOf, keptAfterRefunds, refundedTotal, statusWordOf, type OrderStatusWord } from "./order-rules"
 
 export type CustomerRow = {
   id: number
@@ -173,7 +173,7 @@ type OrderDoc = {
   total?: number | null
   paidAt?: string | null
   createdAt: string
-  items?: { course?: unknown }[] | null
+  items?: { course?: unknown; description?: string | null }[] | null
   refunds?: { amount?: number | null }[] | null
 }
 
@@ -199,13 +199,12 @@ export function toWaitingLines(entries: readonly EntryDoc[]): WaitingLine[] {
 }
 
 export function toOrderLine(o: OrderDoc): OrderLine {
-  const titles = (o.items ?? []).map((i) => courseTitleOf(i.course as never)).filter((t) => t !== "—")
   const refunds = o.refunds ?? []
   const total = o.total ?? 0
   return {
     id: o.id,
     number: o.number ?? `#${o.id}`,
-    bought: titles.length ? Array.from(new Set(titles)).join(", ") : "—",
+    bought: boughtOf(o.items),
     total,
     status: statusWordOf(o.status),
     refunded: refundedTotal(refunds),

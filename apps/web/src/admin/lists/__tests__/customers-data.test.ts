@@ -3,7 +3,7 @@ import { describe, expect, it, vi } from "vitest"
 
 import type { Source } from "../classes-data"
 import { comparePeople, filterPeople, nextClassByCustomer, waitingIds, type NextClass, type Person } from "../customer-rules"
-import { groupComing, loadCustomerPanel, loadCustomers, toWaitingLines, upcomingClassWhere } from "../customers-data"
+import { groupComing, loadCustomerPanel, loadCustomers, toOrderLine, toWaitingLines, upcomingClassWhere } from "../customers-data"
 
 const NOW = new Date("2026-12-29T15:00:00Z")
 const req = {} as PayloadRequest
@@ -45,6 +45,18 @@ describe("the three customer filters", () => {
     const a: NextClass = { classId: 1, courseTitle: "A", startsAt: "2027-01-10T15:00:00Z", day: "2027-01-10" }
     const b: NextClass = { classId: 2, courseTitle: "B", startsAt: "2027-01-05T15:00:00Z", day: "2027-01-05" }
     expect(nextClassByCustomer([{ customerId: 1, cls: a }, { customerId: 1, cls: b }]).get(1)).toBe(b)
+  })
+})
+
+describe("an order line in the customer panel", () => {
+  const base = { id: 5, number: "CFF-000005", status: "paid", total: 8000, createdAt: "2025-12-29T15:00:00Z" }
+  it("names a deleted course by the description saved on the item", () => {
+    expect(toOrderLine({ ...base, items: [{ course: null, description: "Pasta night" }] }).bought).toBe("Pasta night")
+    expect(toOrderLine({ ...base, items: [{ course: { title: "Pasta" }, description: "Old" }] }).bought).toBe("Pasta")
+    expect(toOrderLine({ ...base, items: [{ course: null }] }).bought).toBe("—")
+  })
+  it("keeps the Montréal day of an order from another year, so the year can be shown", () => {
+    expect(toOrderLine({ ...base, paidAt: "2026-01-01T03:00:00Z" }).day).toBe("2025-12-31")
   })
 })
 
