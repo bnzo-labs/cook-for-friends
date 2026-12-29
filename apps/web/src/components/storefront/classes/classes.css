@@ -21,12 +21,12 @@
 }
 .home-course:first-child::before, .home-course:hover::before, .home-course:hover + .home-course::before,
 .home-course.on::before, .home-course.on + .home-course::before { opacity: 0; }
-.home-course.same-day::before { left: calc(var(--out) + 68px); }
+.home-course.same-day::before { left: calc(var(--out) + 78px); }
 .home-course.online:first-child { margin-top: 24px; }
 .home-course.on { background: var(--color-surface); }
 
 .home-row {
-  display: grid; grid-template-columns: 58px auto minmax(0, 1fr) auto 16px; column-gap: 10px; row-gap: 1px; align-items: baseline;
+  display: grid; grid-template-columns: 68px auto minmax(0, 1fr) auto 16px; column-gap: 10px; row-gap: 1px; align-items: baseline;
   width: 100%; min-height: 76px; padding: 15px var(--out); align-content: center;
   border-radius: 8px; color: inherit; text-decoration: none;
 }

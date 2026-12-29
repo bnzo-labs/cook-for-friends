@@ -599,6 +599,10 @@ test.describe("class pages", () => {
       await expect(first).toBeVisible()
       const box = await first.boundingBox()
       expect(box!.y).toBeLessThan(844 * 2)
+      // The date keeps clear of the time beside it.
+      const date = await first.locator(".home-date small").boundingBox()
+      const time = await first.locator(".home-name").boundingBox()
+      expect(time!.x - (date!.x + date!.width)).toBeGreaterThanOrEqual(8)
       await expect(page.locator("[data-no-sessions]")).toHaveCount(0)
       // Order: name, price, dates.
       const y = async (selector: string) => (await page.locator(selector).first().boundingBox())!.y
