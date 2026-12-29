@@ -303,6 +303,12 @@ test.describe("certificates + progress", () => {
 })
 
 test.describe("storefront waitlist", () => {
+  /** The full class's row opens the sheet; the waitlist form is open in it, with no button to press first. */
+  async function openFull(page: Page) {
+    await page.locator("li.home-course.full a").first().click()
+    await expect(page.locator("#class-sheet [data-waitlist-form]")).toBeVisible()
+  }
+
   async function seedFull() {
     const course = await makeCourse(payload, "in_person")
     const start = new Date(Date.now() + 10 * 24 * HOUR)
@@ -321,10 +327,10 @@ test.describe("storefront waitlist", () => {
       const w = await seedFull()
       const email = `wait-${uid()}@example.com`
       await page.goto(`${P.course[locale]}/${w.course.slug}`)
-      const cta = page.locator("[data-waitlist-cta]")
-      await expect(cta).toBeVisible()
-      await expect(page.locator("[data-seat-state='full']")).toBeVisible()
-      await cta.click()
+      // The full class is a row marked full; choosing it opens the sheet with the waitlist form.
+      const fullRow = page.locator("li.home-course.full")
+      await expect(fullRow).toBeVisible()
+      await openFull(page)
       await expect(page.locator("[data-waitlist-form]")).toBeVisible()
       await audit(page)
       await shot(page, locale, "course-waitlist")
@@ -332,7 +338,7 @@ test.describe("storefront waitlist", () => {
       for (let i = 0; i < 2; i++) {
         if (i === 1) {
           await page.reload()
-          await page.locator("[data-waitlist-cta]").click()
+          await openFull(page)
         }
         await page.getByLabel(locale === "fr" ? "Votre courriel" : "Your email").fill(email)
         await page.locator("[data-waitlist-submit]").click()
@@ -356,7 +362,7 @@ test.describe("storefront waitlist", () => {
       return route.abort()
     })
     await page.goto(`${P.course.en}/${w.course.slug}`)
-    await page.locator("[data-waitlist-cta]").click()
+    await openFull(page)
     await page.getByLabel("Your email").fill("nope")
     await page.locator("[data-waitlist-submit]").click()
     await expect(page.getByRole("alert").first()).toContainText(/valid email/i)

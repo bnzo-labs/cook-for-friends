@@ -3,12 +3,16 @@ import { getSiteSettings, listPublishedCourses } from "@/modules/catalog"
 import { assertLocale } from "@/i18n/locale"
 import { CourseCard } from "@/components/storefront/CourseCard"
 import { CourseFormatFilter } from "@/components/storefront/CourseFormatFilter"
-import { Section, Container } from "@/components/layout"
+import { Container } from "@/components/layout"
+import { loadCourseDates } from "@/components/storefront/classes/load-course-dates"
 import { buildPageMetadata, staticPaths } from "@/components/storefront/seo/metadata"
-import type { CourseFormat } from "@/modules/_shared"
+import { formatDayMonth } from "@/components/storefront/classes/class-rows"
+import type { CourseFormat, Locale } from "@/modules/_shared"
 import type { Metadata } from "next"
+import "@/components/storefront/classes/classes.css"
 
-export const revalidate = 300
+// Places and next dates are read on every request: this page is never served from a cache.
+export const dynamic = "force-dynamic"
 
 export async function generateMetadata({
   params,
@@ -40,75 +44,72 @@ export default async function CoursesPage({
   searchParams: Promise<Record<string, string | string[] | undefined>>
 }) {
   const { locale: rawLocale } = await params
-  const locale = assertLocale(rawLocale)
+  const locale: Locale = assertLocale(rawLocale)
   const sp = await searchParams
   const rawFormat = Array.isArray(sp.format) ? sp.format[0] : sp.format
-  const format = isValidFormat(rawFormat) ? rawFormat : undefined
 
-  const [courses, t, settings] = await Promise.all([
-    listPublishedCourses(locale, format ? { format } : undefined),
+  const [published, t, tl, settings] = await Promise.all([
+    listPublishedCourses(locale),
     getTranslations({ locale, namespace: "storefront.courses" }),
+    getTranslations({ locale, namespace: "layout" }),
     getSiteSettings(),
   ])
 
-  const formatLabel = {
-    in_person: t("in_person"),
-    online: t("online"),
-  } as const
+  // The filter exists only when both kinds are published; with one kind the whole list shows.
+  const hasInPerson = published.some((c) => c.format === "in_person")
+  const hasOnline = published.some((c) => c.format === "online")
+  const filterable = hasInPerson && hasOnline
+  const format = filterable && isValidFormat(rawFormat) ? rawFormat : undefined
+  const courses = format ? published.filter((c) => c.format === format) : published
+  const dates = await loadCourseDates(courses)
 
-  const levelLabel = {
-    beginner: t("level_beginner"),
-    intermediate: t("level_intermediate"),
-    advanced: t("level_advanced"),
-  } as const
+  const dateLine = (course: (typeof courses)[number]): { text: string; full: boolean } => {
+    if (course.format === "online") return { text: t("online"), full: false }
+    const d = dates[String(course.id)]
+    if (d?.kind === "next") return { text: t("next_open", { date: formatDayMonth(d.startsAt, locale) }), full: false }
+    if (d?.kind === "full") return { text: t("all_full"), full: true }
+    return { text: t("no_dates"), full: false }
+  }
 
   return (
-    <>
-      <Section spacing="tight" tone="bg">
-        <Container>
-          <div className="flex flex-col gap-8 sm:flex-row sm:items-end sm:justify-between">
-            <h1 className="font-display text-2xl font-semibold leading-tight text-fg sm:text-hero">
-              {t("heading")}
-            </h1>
-            <CourseFormatFilter
-              current={format}
-              labels={{
-                all: t("filter_all"),
-                in_person: t("filter_in_person"),
-                online: t("filter_online"),
-              }}
-            />
-          </div>
-        </Container>
-      </Section>
+    <Container className="cls-section cls-page">
+      <div className="cls-page-head">
+        <h1 className="cls-title">{t("heading")}</h1>
+        {filterable ? (
+          <CourseFormatFilter
+            current={format}
+            labels={{
+              aria: t("filter_label"),
+              all: t("filter_all"),
+              in_person: t("filter_in_person"),
+              online: t("filter_online"),
+            }}
+          />
+        ) : null}
+      </div>
 
-      <Section tone="bg">
-        <Container>
-          {courses.length === 0 ? (
-            <p className="py-16 text-center text-fg-muted">{t("empty")}</p>
-          ) : (
-            <ul
-              className="grid grid-cols-1 gap-6 sm:grid-cols-2 lg:grid-cols-3"
-              aria-label={t("heading")}
-            >
-              {courses.map((course, index) => (
-                <li key={String(course.id)}>
-                  <CourseCard
-                    course={course}
-                    priority={index === 0}
-                    locale={locale}
-                    formatLabel={formatLabel}
-                    levelLabel={levelLabel}
-                    formatNextSession={(date) => t("next_session", { date })}
-                    taxesLabel={settings.chargeTaxes ? t("taxes") : ""}
-                    availableInFrenchLabel={t("available_in_french")}
-                  />
-                </li>
-              ))}
-            </ul>
-          )}
-        </Container>
-      </Section>
-    </>
+      {courses.length === 0 ? (
+        <p className="cls-empty">{t("empty", { email: tl("footer.email") })}</p>
+      ) : (
+        <ul className="cls-cards" aria-label={t("heading")}>
+          {courses.map((course, index) => {
+            const line = dateLine(course)
+            return (
+              <li key={String(course.id)}>
+                <CourseCard
+                  course={course}
+                  priority={index === 0}
+                  locale={locale}
+                  dateLine={line.text}
+                  dateFull={line.full}
+                  taxesLabel={settings.chargeTaxes ? t("taxes") : ""}
+                  availableInFrenchLabel={t("available_in_french")}
+                />
+              </li>
+            )
+          })}
+        </ul>
+      )}
+    </Container>
   )
 }

@@ -18,6 +18,9 @@ export interface CourseWithSessions {
 export interface UpcomingSession {
   sessionId: string
   startsAt: string
+  endsAt: string
+  location: SessionSummary["location"]
+  courseId: string
   courseSlug: string
   courseTitle: string
   price: Money
@@ -63,6 +66,9 @@ export function pickUpcomingSessions(
       all.push({
         sessionId: String(s.id),
         startsAt: s.startsAt,
+        endsAt: s.endsAt,
+        location: s.location,
+        courseId: String(course.id),
         courseSlug: course.slug,
         courseTitle: course.title,
         price: course.price,

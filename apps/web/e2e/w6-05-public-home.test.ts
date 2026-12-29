@@ -332,7 +332,13 @@ test.describe("class list", () => {
       expect(await list.count()).toBeLessThanOrEqual(12)
       const open = list.filter({ hasText: world.open.title })
       await expect(open).toHaveCount(1)
-      await expect(open.locator(".home-date b")).toBeVisible()
+      // Every class names its day for screen readers; the date is drawn once, on the first class of each day.
+      const days = await list.evaluateAll((els) =>
+        els.map((el) => ({ day: el.querySelector(".sr-only")?.textContent ?? "", drawn: el.querySelector(".home-date b") !== null })),
+      )
+      expect(days.length).toBeGreaterThan(0)
+      expect(days.every((d) => /\d/.test(d.day))).toBe(true)
+      expect(days.map((d) => d.drawn)).toEqual(days.map((d, i) => i === 0 || d.day !== days[i - 1]!.day))
       await expect(open.locator(".home-time")).toBeVisible()
       await expect(open.locator(".home-price")).toContainText("75")
       await expect(open.locator(".home-left")).toContainText("5")
@@ -344,9 +350,11 @@ test.describe("class list", () => {
     })
   }
 
-  test("booking from the list leads to the cart for that session", async ({ page }) => {
+  test("a row's own address is the cart for that session (the sheet opens on a click: see w6-06)", async ({ page }) => {
     await page.goto(home("en"))
-    await rows(page).filter({ hasText: world.open.title }).getByRole("link").click()
+    const link = rows(page).filter({ hasText: world.open.title }).getByRole("link")
+    await expect(link).toHaveAttribute("href", new RegExp(`/en/cart\\?session=${world.open.session}$`))
+    await page.goto((await link.getAttribute("href")) ?? "/")
     await expect(page).toHaveURL(new RegExp(`/en/cart\\?session=${world.open.session}$`))
   })
 
@@ -356,9 +364,11 @@ test.describe("class list", () => {
       const row = rows(page).filter({ hasText: world.full.title })
       await expect(row).toHaveCount(1)
       await expect(row).toContainText(locale === "fr" ? /Complet/ : /Full/)
-      await row.getByRole("link").click()
-      await expect(page).toHaveURL(new RegExp(`${courses(locale)}/${locale === "fr" ? world.full.slugFr : world.full.slugEn}$`))
-      await expect(page.locator(`[data-session-id="${world.full.session}"][data-seat-state], [data-session-id="${world.full.session}"] [data-seat-state="full"]`).first()).toBeVisible({ timeout: 15_000 })
+      // Without the sheet (a click opens it, see w6-05), the row's own address is the course page.
+      const href = await row.getByRole("link").getAttribute("href")
+      expect(href).toMatch(new RegExp(`${courses(locale)}/${locale === "fr" ? world.full.slugFr : world.full.slugEn}$`))
+      await page.goto(href ?? "/")
+      await expect(page.locator(`li.home-course.full[data-session-id="${world.full.session}"]`)).toBeVisible({ timeout: 15_000 })
     })
   }
 

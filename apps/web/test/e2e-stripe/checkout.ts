@@ -26,7 +26,9 @@ export async function openCartFromCourse(page: Page, locale: Locale, slug: strin
   if (sessionId !== null) {
     const row = page.locator(`[data-session-id="${sessionId}"]`)
     await expect(row).toBeVisible({ timeout: 15_000 })
-    await row.locator("a").click()
+    // A click opens the booking sheet beside the list; the row's own address is the booking page.
+    const href = await row.locator("a").getAttribute("href")
+    await page.goto(href ?? "/")
     await expect(page).toHaveURL(new RegExp(`session=${sessionId}`))
   } else {
     await page.getByRole("link", { name: locale === "fr" ? /acheter/i : /buy/i }).click()
@@ -35,8 +37,9 @@ export async function openCartFromCourse(page: Page, locale: Locale, slug: strin
 }
 
 export async function fillBooking(page: Page, o: { quantity?: number; email: string; guests?: Guest[] }): Promise<void> {
-  if (o.quantity && o.quantity > 1) await page.locator("#quantity").selectOption(String(o.quantity))
-  await page.locator("#buyer-email").fill(o.email)
+  if (o.quantity && o.quantity > 1) await page.locator(`input[data-seat="${o.quantity}"]`).check()
+  // The buyer's email is asked from two places; with one place Stripe asks for it.
+  if (o.quantity && o.quantity > 1) await page.locator("#buyer-email").fill(o.email)
   for (const [i, g] of (o.guests ?? []).entries()) {
     await page.locator(`#guest-${i}-firstName`).fill(g.firstName)
     await page.locator(`#guest-${i}-lastName`).fill(g.lastName)
@@ -48,7 +51,8 @@ export type Started = { sessionId: string }
 
 /** Click Pay and capture the Stripe Checkout session id from the redirect URL. */
 export async function startCheckout(page: Page, locale: Locale): Promise<Started> {
-  await page.getByRole("button", { name: locale === "fr" ? /payer/i : /pay/i }).click()
+  void locale
+  await page.locator("button.cls-submit").click()
   await page.waitForURL(/\/c\/pay\//, { timeout: 45_000, waitUntil: "commit" })
   const match = /(cs_(?:test|live)_[A-Za-z0-9_]+)/.exec(page.url())
   if (!match?.[1]) throw new Error("checkout redirect carried no session id")

@@ -5,17 +5,18 @@ import { assertLocale } from "@/i18n/locale"
 import { getCourseCommerceRecord, getSessionView, getSiteSettings } from "@/modules/catalog"
 import { getAvailableSeats } from "@/modules/commerce"
 import { BookingForm } from "@/components/storefront/booking/BookingForm"
-import { Button } from "@/components/ui/button"
-import { Section, Container } from "@/components/layout"
-import { formatMoney, formatSessionDate, formatSessionTime } from "@/lib/storefront/format"
+import { placesLimit } from "@/components/storefront/booking/booking-state"
+import { Container } from "@/components/layout"
+import { classPrice } from "@/components/storefront/home/format"
+import { longDay, placeLine, timeRange, type ClassPlace } from "@/components/storefront/classes/class-rows"
 import type { Locale } from "@/modules/_shared"
 import type { Metadata } from "next"
+import "@/components/storefront/classes/classes.css"
 
 export const dynamic = "force-dynamic"
 
 type SearchParams = Record<string, string | string[] | undefined>
 const ID_RE = /^[1-9]\d{0,15}$/
-const HARD_MAX_SEATS = 10
 
 function idParam(value: string | string[] | undefined): string | null {
   const v = Array.isArray(value) ? value[0] : value
@@ -37,13 +38,14 @@ type Selection = {
   sessionId: number | null
   title: string
   priceCents: number
-  date: string | null
-  time: string | null
-  location: string | null
+  startsAt: string | null
+  endsAt: string | null
+  place: ClassPlace | null
   available: number
   online: boolean
 }
 
+/** The class or course in the address, or null when it is unknown, past, cancelled or not bookable. */
 async function loadSelection(sp: SearchParams, locale: Locale): Promise<Selection | null> {
   const sessionId = idParam(sp.session)
   const courseId = idParam(sp.course)
@@ -51,30 +53,30 @@ async function loadSelection(sp: SearchParams, locale: Locale): Promise<Selectio
     const view = await getSessionView(sessionId, locale)
     if (!view || view.status !== "scheduled" || new Date(view.startsAt) <= new Date()) return null
     const record = await getCourseCommerceRecord(view.courseId)
-    if (!record || record.format !== "in_person") return null
+    if (!record || record.status !== "published" || record.format !== "in_person") return null
     return {
       courseId: Number(view.courseId),
       sessionId: Number(view.id),
       title: view.courseTitle,
       priceCents: record.price,
-      date: formatSessionDate(view.startsAt, locale),
-      time: formatSessionTime(view.startsAt, view.endsAt, locale),
-      location: [view.location.name, view.location.city].filter(Boolean).join(", ") || null,
+      startsAt: view.startsAt,
+      endsAt: view.endsAt,
+      place: view.location,
       available: await getAvailableSeats(view.id),
       online: false,
     }
   }
   if (courseId) {
     const record = await getCourseCommerceRecord(courseId)
-    if (!record || record.format !== "online") return null
+    if (!record || record.status !== "published" || record.format !== "online") return null
     return {
       courseId: Number(record.id),
       sessionId: null,
       title: record.title[locale] || record.title.fr,
       priceCents: record.price,
-      date: null,
-      time: null,
-      location: null,
+      startsAt: null,
+      endsAt: null,
+      place: null,
       available: 1,
       online: true,
     }
@@ -91,59 +93,73 @@ export default async function CartPage({
 }) {
   const locale = assertLocale((await params).locale)
   const sp = await searchParams
-  const [t, settings, selection] = await Promise.all([
+  const [t, tl, tsh, settings, selection] = await Promise.all([
     getTranslations({ locale, namespace: "storefront.booking" }),
+    getTranslations({ locale, namespace: "layout" }),
+    getTranslations({ locale, namespace: "storefront.sheet" }),
     getSiteSettings(),
     loadSelection(sp, locale),
   ])
 
   if (!selection) {
     return (
-      <Section spacing="hero">
-        <Container width="prose">
-          <div className="flex flex-col items-start gap-5">
-            <h1 className="font-display text-3xl font-semibold text-fg">{t("empty_title")}</h1>
-            <p className="text-lg text-fg-muted">{t("empty_body")}</p>
-            <Button asChild size="lg">
-              <Link href="/courses">{t("browse_courses")}</Link>
-            </Button>
-          </div>
-        </Container>
-      </Section>
+      <Container className="cls-section cls-page">
+        <div className="cls-empty-state">
+          <h1 className="cls-title">{t("empty_title")}</h1>
+          <p className="cls-lead">{t("empty_body")}</p>
+          <Link href="/courses" className="cls-cta">
+            {t("browse_courses")}
+          </Link>
+        </div>
+      </Container>
     )
   }
 
-  const maxSetting = Math.min(HARD_MAX_SEATS, Math.max(1, Math.floor(settings.maxSeatsPerPurchase)))
-  const maxQuantity = selection.online ? 1 : Math.max(1, Math.min(maxSetting, selection.available))
+  const maxQuantity = selection.online ? 1 : Math.max(1, placesLimit(settings.maxSeatsPerPurchase, selection.available))
   const rawQty = Number(Array.isArray(sp.qty) ? sp.qty[0] : sp.qty)
   const initialQuantity = Number.isInteger(rawQty) && rawQty >= 1 ? Math.min(rawQty, maxQuantity) : 1
   const taxNote = settings.chargeTaxes ? t("taxes_on") : ""
-  const rows: Array<[string, string]> = [
-    [t("course"), selection.title],
-    ...(selection.date ? ([[t("date"), `${selection.date}, ${selection.time}`]] as Array<[string, string]>) : []),
-    ...(selection.location ? ([[t("location"), selection.location]] as Array<[string, string]>) : []),
-    ...(selection.online ? ([[t("course"), t("online_access")]] as Array<[string, string]>) : []),
-    [t("price_each"), formatMoney(selection.priceCents, locale)],
-  ]
+  const money = classPrice({ amount: selection.priceCents, currency: "cad" }, locale)
+  const place = selection.place ? placeLine(selection.place) : ""
 
   return (
-    <Section spacing="hero">
-      <Container>
-        <h1 className="mb-8 font-display text-3xl font-semibold text-fg">{t("cart_heading")}</h1>
-        <div className="grid grid-cols-1 gap-10 lg:grid-cols-[360px_1fr]">
-          <section aria-labelledby="summary-heading" className="h-fit rounded-card border border-border bg-surface p-6 shadow-card">
-            <h2 id="summary-heading" className="mb-4 font-display text-xl font-semibold text-fg">
-              {t("summary_heading")}
-            </h2>
-            <dl className="flex flex-col gap-3">
-              {rows.map(([k, v], i) => (
-                <div key={i} className="flex flex-col gap-0.5">
-                  <dt className="text-xs uppercase tracking-widest text-fg-muted">{k}</dt>
-                  <dd className="text-base text-fg">{v}</dd>
-                </div>
-              ))}
-            </dl>
-          </section>
+    <Container className="cls-section cls-page">
+      <h1 className="cls-title">{t("cart_heading")}</h1>
+      <div className="cls-cart">
+        <section aria-labelledby="summary-heading" className="cls-summary">
+          <h2 id="summary-heading" className="sr-only">
+            {t("summary_heading")}
+          </h2>
+          <p className="cls-summary-title">{selection.title}</p>
+          {selection.startsAt && selection.endsAt ? (
+            <p data-summary-when>
+              {longDay(selection.startsAt, locale)}, {timeRange(selection.startsAt, selection.endsAt, locale)}
+            </p>
+          ) : (
+            <p>{t("online_access")}</p>
+          )}
+          {place ? (
+            <p data-summary-place>
+              {place}
+              {selection.place?.mapsUrl ? (
+                <>
+                  {" · "}
+                  <a href={selection.place.mapsUrl} target="_blank" rel="noopener noreferrer">
+                    {tsh("map")}
+                    <span className="sr-only"> {tsh("new_tab")}</span>
+                  </a>
+                </>
+              ) : null}
+            </p>
+          ) : null}
+          <p className="cls-quiet">{selection.online ? money : t("per_place", { price: money })}</p>
+        </section>
+        <div className="cls-panel">
+          <noscript>
+            <p className="cls-banner error" data-needs-js>
+              {t("needs_js", { email: tl("footer.email") })}
+            </p>
+          </noscript>
           <ClientMessages locale={locale} scope="cart">
             <BookingForm
               locale={locale}
@@ -156,10 +172,11 @@ export default async function CartPage({
               holdMinutes={settings.holdMinutes}
               currencyLocale={locale === "fr" ? "fr-CA" : "en-CA"}
               taxNote={taxNote}
+              syncUrl
             />
           </ClientMessages>
         </div>
-      </Container>
-    </Section>
+      </div>
+    </Container>
   )
 }

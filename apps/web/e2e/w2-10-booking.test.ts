@@ -29,12 +29,17 @@ async function sessions(page: Page, locale: "fr" | "en", kind: Kind = "big"): Pr
   )
 }
 
+/** The one submit button of the booking form: "Book 2 spots $130" or "Buy $120". */
+const submit = (page: Page) => page.locator("button.cls-submit")
+const choosePlaces = (page: Page, n: number) => page.locator(`input[data-seat="${n}"]`).check()
+
 async function openCart(page: Page, locale: "fr" | "en", kind: Kind, qty?: number) {
   const list = await sessions(page, locale, kind)
   const seat = kind === "one" ? oneSeat(list) : bigSeat(list)
-  await page.locator(`[data-session-id="${seat.id}"] a`).click()
+  // The row opens the booking sheet; its own link (opened in the same tab, without JavaScript's sheet) goes to the booking page.
+  await page.goto(await page.locator(`[data-session-id="${seat.id}"] a`).getAttribute("href") ?? "/")
   await expect(page).toHaveURL(new RegExp(`session=${seat.id}`))
-  if (qty) await page.locator("#quantity").selectOption(String(qty))
+  if (qty) await choosePlaces(page, qty)
   return seat
 }
 
@@ -59,13 +64,13 @@ test.describe("W2-10 availability", () => {
   test("session list shows seat states and Book CTAs (FR)", async ({ page }) => {
     const list = await sessions(page, "fr", "one")
     expect(list.some((s) => s.left === 1)).toBe(true)
-    await expect(page.locator('[data-seat-state="low"]').first()).toBeVisible()
-    await expect(page.getByRole("link", { name: /réserver/i }).first()).toBeVisible()
+    await expect(page.locator(".home-left.few").first()).toBeVisible()
+    await expect(page.locator("[data-session-id] a[href*='session=']").first()).toBeVisible()
   })
-  test("Book leads to the cart with the right session", async ({ page }) => {
+  test("A row leads to the cart with the right session", async ({ page }) => {
     const seat = await openCart(page, "en", "big")
     await expect(page.getByRole("heading", { level: 1 })).toHaveText("Your booking")
-    await expect(page.locator("#quantity")).toBeVisible()
+    await expect(page.locator(".cls-places")).toBeVisible()
     expect(page.url()).toContain(`session=${seat.id}`)
   })
   test("online course shows Buy, no quantity or guests", async ({ page }) => {
@@ -73,8 +78,10 @@ test.describe("W2-10 availability", () => {
     await page.locator("main a[href*='/courses/']").first().click()
     await page.getByRole("link", { name: /buy/i }).click()
     await expect(page).toHaveURL(/course=\d+/)
-    await expect(page.locator("#quantity")).toHaveCount(0)
-    await expect(page.getByRole("button", { name: /pay/i })).toBeVisible()
+    await expect(page.locator(".cls-places")).toHaveCount(0)
+    // One button, named "Buy" (and the price), not a seat button.
+    await expect(page.getByRole("button", { name: /^Buy\b/ })).toBeVisible()
+    await expect(page.getByRole("button", { name: /spot/i })).toHaveCount(0)
   })
 })
 
@@ -89,14 +96,14 @@ test.describe("W2-10 cart", () => {
 
   test("picker max = min(setting, available) on capacity-1 session", async ({ page }) => {
     await openCart(page, "en", "one")
-    await expect(page.locator("#quantity option")).toHaveCount(1)
+    await expect(page.locator("input[data-seat]")).toHaveCount(1)
   })
 
   test("N=1 posts exact body then redirects", async ({ page }) => {
     const bodies = await stubCheckout(page, okStub)
     const seat = await openCart(page, "en", "one")
     await page.route(STUB_URL, (r) => r.fulfill({ status: 200, contentType: "text/html", body: "stub" }))
-    await page.getByRole("button", { name: /pay/i }).click()
+    await submit(page).click()
     await page.waitForURL(STUB_URL)
     expect(bodies).toHaveLength(1)
     const line = (bodies[0] as { lines: Array<Record<string, unknown>> }).lines[0]!
@@ -108,7 +115,7 @@ test.describe("W2-10 cart", () => {
   test("N=3 posts two guests, nothing in URL, duplicate/required validated", async ({ page }) => {
     const bodies = await stubCheckout(page, okStub)
     await openCart(page, "en", "big", 3)
-    const pay = page.getByRole("button", { name: /pay/i })
+    const pay = submit(page)
 
     await pay.click()
     await expect(page.locator("#buyer-email-error")).toBeVisible()
@@ -176,7 +183,7 @@ test.describe("W2-10 cart", () => {
       await page.locator(`#guest-${i}-lastName`).fill("B")
       await page.locator(`#guest-${i}-email`).fill(`g${i}@example.com`)
     }
-    await page.getByRole("button", { name: /pay/i }).click()
+    await submit(page).click()
     await expect(page.locator("#guest-1-email-error")).toContainText(/different email/i)
     await expect(page.locator("#guest-1-email")).toBeFocused()
     await expect(page.locator("#guest-0-email-error")).toHaveCount(0)
@@ -191,7 +198,7 @@ test.describe("W2-10 cart", () => {
       }),
     )
     await openCart(page, "fr", "one")
-    await page.getByRole("button", { name: /payer/i }).click()
+    await submit(page).click()
     await expect(page.locator("#booking-alert")).toContainText(/trop de tentatives/i)
     await expect(page.locator("#booking-alert")).not.toContainText("errors.")
   })
@@ -211,9 +218,9 @@ test.describe("W2-10 cart", () => {
       await page.locator(`#guest-${i}-lastName`).fill("B")
       await page.locator(`#guest-${i}-email`).fill(`g${i}@example.com`)
     }
-    await page.getByRole("button", { name: /pay/i }).click()
+    await submit(page).click()
     await expect(page.locator("#booking-alert")).toContainText(/only 1 seat left/i)
-    await expect(page.locator("#quantity option")).toHaveCount(1)
+    await expect(page.locator("input[data-seat]")).toHaveCount(1)
   })
 })
 

@@ -361,6 +361,7 @@
       "heading": "Courses",
       "meta_title": "Courses — Cook for Friends",
       "meta_description": "Pastry and baking courses in person in Montreal or online.",
+      "filter_label": "Filter by format",
       "filter_all": "All",
       "filter_in_person": "In person",
       "filter_online": "Online",
@@ -372,7 +373,10 @@
       "available_in_french": "Available in French",
       "in_person": "In person",
       "online": "Online",
-      "empty": "No courses available at the moment.",
+      "empty": "No classes right now. Write to us at {email}.",
+      "next_open": "Next class: {date}",
+      "all_full": "Full, waitlist open",
+      "no_dates": "No dates scheduled yet.",
       "taxes": "plus taxes",
       "up_to_seats": "Up to {n} seats per booking"
     },
@@ -384,6 +388,7 @@
       "online": "Online",
       "upcoming_sessions": "Upcoming sessions",
       "no_sessions": "No upcoming sessions available.",
+      "place": "Place",
       "lessons": "Course content",
       "materials": "Materials included",
       "not_found": "Course not found."
@@ -609,11 +614,22 @@
       "hint_one": "You + 1 guest",
       "hint_other": "You + {guests} guests",
       "seats_left_message_one": "Only 1 seat left.",
-      "seats_left_message_other": "Only {count} seats left."
+      "seats_left_message_other": "Only {count} seats left.",
+      "seat_label": "{count, plural, one {# spot} other {# spots}}, {total}",
+      "book_places": "{count, plural, one {Book # spot} other {Book # spots}}",
+      "per_place": "{price} per spot",
+      "slow_message": "This is taking longer than usual. Keep this page open.",
+      "needs_js": "Payment needs JavaScript. Turn it on, or write to us at {email}."
+    },
+    "sheet": {
+      "map": "Map",
+      "new_tab": "(opens in a new tab)",
+      "close": "Close booking",
+      "just_full": "This class has just filled up.",
+      "full_note": "This class is full. You can join the waitlist.",
+      "loading": "Loading…"
     },
     "waitlist": {
-      "cta": "Join waitlist",
-      "cta_aria": "Join the waitlist for the session on {date}",
       "email_label": "Your email",
       "help": "We'll email you if a seat frees up. The first person to book gets it: no seat is held for you.",
       "submit": "Notify me",

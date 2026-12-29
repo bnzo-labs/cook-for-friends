@@ -29,7 +29,7 @@ test("validation: guest email = buyer email -> inline error, no hold row", async
     email,
     guests: [{ firstName: "Invité", lastName: "Un", email }],
   })
-  await page.getByRole("button", { name: /payer/i }).click()
+  await page.locator("button.cls-submit").click()
   await expect(page.locator("#guest-0-email-error")).toBeVisible()
   expect(await holdsOfSession(payload, w.sessionA.id)).toHaveLength(0)
 })

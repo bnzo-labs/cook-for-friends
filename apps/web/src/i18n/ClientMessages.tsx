@@ -32,6 +32,23 @@ const scopes = {
       },
     },
   }),
+  // The booking sheet beside the class list: seats, guests, checkout answers and the waitlist form.
+  classSheet: ({ storefront, errors, ui }: typeof catalog) => ({
+    storefront: {
+      booking: storefront.booking,
+      waitlist: storefront.waitlist,
+      sheet: storefront.sheet,
+      home: {
+        places_one: storefront.home.places_one,
+        places_other: storefront.home.places_other,
+        places_few_one: storefront.home.places_few_one,
+        places_few_other: storefront.home.places_few_other,
+        full: storefront.home.full,
+      },
+    },
+    errors,
+    ui: { close: ui.close },
+  }),
   waitlist: ({ storefront }: typeof catalog) => ({ storefront: { waitlist: storefront.waitlist } }),
   cakeQuote: ({ quotes }: typeof catalog) => ({ quotes: { form: quotes.form, errors: quotes.errors } }),
   desserts: ({ storefront }: typeof catalog) => ({ storefront: { desserts: storefront.desserts } }),

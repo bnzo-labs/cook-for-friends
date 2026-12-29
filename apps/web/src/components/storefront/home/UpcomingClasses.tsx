@@ -1,9 +1,13 @@
 import { getTranslations } from "next-intl/server"
+import { ClientMessages } from "@/i18n/ClientMessages"
 import { Link } from "@/i18n/navigation"
-import { formatSessionDate } from "@/lib/storefront/format"
+import { ClassList } from "@/components/storefront/classes/ClassList"
+import { toRowData } from "@/components/storefront/classes/build-rows"
+import { loadSheetContext } from "@/components/storefront/classes/load-sheet-context"
+import "@/components/storefront/classes/classes.css"
 import type { Locale } from "@/modules/_shared"
 import { CLASSES_ANCHOR } from "./HomeOpening"
-import { classPrice, dateParts, startTime } from "./format"
+import { classPrice } from "./format"
 import { HOME_CLASS_LIMIT } from "./upcoming-classes"
 import type { HomeClasses } from "./load-classes"
 
@@ -15,13 +19,34 @@ function Chevron() {
   )
 }
 
+function OnlineList({ online, locale, label }: { online: HomeClasses["online"]; locale: Locale; label: string }) {
+  if (online.length === 0) return null
+  return (
+    <ul className="home-list home-online" aria-label={label}>
+      {online.map((course) => (
+        <li key={String(course.id)} className="home-course online">
+          <Link href={{ pathname: "/courses/[slug]", params: { slug: course.slug } }} className="home-row">
+            <span className="home-date">{label}</span>
+            <span className="home-name">{course.title}</span>
+            <span className="home-price">{classPrice(course.price, locale)}</span>
+            <Chevron />
+          </Link>
+        </li>
+      ))}
+    </ul>
+  )
+}
+
 /**
- * "Upcoming classes": a list by date, booking one tap away.
- * A class with free places leads to its booking (/cart?session=<id>); a full one leads to its course
- * page, where the waitlist form is. Published online courses sit under the dated ones.
+ * "Upcoming classes": a list by date with the booking sheet beside it (from 1080px) or under the chosen row.
+ * Each row is a link: to its booking (/cart?session=<id>), or to the course page when full.
+ * Published online courses sit under the dated ones.
  */
 export async function UpcomingClasses({ locale, classes }: { locale: Locale; classes: HomeClasses }) {
-  const t = await getTranslations({ locale, namespace: "storefront.home" })
+  const [t, context] = await Promise.all([
+    getTranslations({ locale, namespace: "storefront.home" }),
+    loadSheetContext(locale),
+  ])
   const { rows, total, online } = classes
 
   return (
@@ -33,74 +58,27 @@ export async function UpcomingClasses({ locale, classes }: { locale: Locale; cla
       {rows.length === 0 ? (
         <p className="home-empty">{t("classes_empty")}</p>
       ) : (
-        <ul className="home-list">
-          {rows.map((row) => {
-            const d = dateParts(row.startsAt, locale)
-            const href = row.full
-              ? { pathname: "/courses/[slug]" as const, params: { slug: row.courseSlug } }
-              : { pathname: "/cart" as const, query: { session: row.sessionId } }
-            const plural = row.seatsLeft === 1 ? "one" : "other"
-            const places = row.few
-              ? t(`places_few_${plural}`, { count: row.seatsLeft })
-              : t(`places_${plural}`, { count: row.seatsLeft })
-            return (
-              <li
-                key={row.sessionId}
-                className={["home-course", row.full ? "full" : "", row.sameDay ? "same-day" : ""].filter(Boolean).join(" ")}
-                data-session-id={row.sessionId}
-                data-seats-left={row.seatsLeft}
-              >
-                <Link href={href} className="home-row">
-                  <span className="sr-only">{formatSessionDate(row.startsAt, locale)}</span>
-                  {row.sameDay ? null : (
-                    <span className="home-date" aria-hidden="true">
-                      <b>{d.day}</b>
-                      <small>
-                        {d.weekday}
-                        <br />
-                        {d.month}
-                      </small>
-                    </span>
-                  )}
-                  <span className="home-name">{row.courseTitle}</span>
-                  <time className="home-time" dateTime={row.startsAt}>
-                    {startTime(row.startsAt, locale)}
-                  </time>
-                  <span className={row.few ? "home-left few" : "home-left"}>
-                    {row.full ? t("full") : places}
-                  </span>
-                  {row.full ? null : <span className="home-price">{classPrice(row.price, locale)}</span>}
-                  <Chevron />
-                </Link>
-              </li>
-            )
-          })}
-        </ul>
+        <ClientMessages locale={locale} scope="classSheet">
+          <ClassList
+            locale={locale}
+            rows={toRowData(rows, locale)}
+            label={t("classes_title")}
+            maxSeatsPerPurchase={context.maxSeatsPerPurchase}
+            holdMinutes={context.holdMinutes}
+            taxNote={context.taxNote}
+            defaultEmail={context.defaultEmail}
+          >
+            {total > HOME_CLASS_LIMIT ? (
+              <Link href="/courses" className="home-more">
+                {t("see_all")}
+              </Link>
+            ) : null}
+            <OnlineList online={online} locale={locale} label={t("online")} />
+          </ClassList>
+        </ClientMessages>
       )}
 
-      {total > HOME_CLASS_LIMIT ? (
-        <Link href="/courses" className="home-more">
-          {t("see_all")}
-        </Link>
-      ) : null}
-
-      {online.length > 0 ? (
-        <ul className="home-list home-online" aria-label={t("online")}>
-          {online.map((course) => (
-            <li key={String(course.id)} className="home-course online">
-              <Link
-                href={{ pathname: "/courses/[slug]", params: { slug: course.slug } }}
-                className="home-row"
-              >
-                <span className="home-date">{t("online")}</span>
-                <span className="home-name">{course.title}</span>
-                <span className="home-price">{classPrice(course.price, locale)}</span>
-                <Chevron />
-              </Link>
-            </li>
-          ))}
-        </ul>
-      ) : null}
+      {rows.length === 0 ? <OnlineList online={online} locale={locale} label={t("online")} /> : null}
     </section>
   )
 }

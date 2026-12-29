@@ -12,10 +12,41 @@ import fr from "../src/i18n/messages/fr.json"
 
 type MessageTree = Record<string, unknown>
 
-/** Extract all `{placeholder}` tokens from a message string. */
+const ARGUMENT = /^\s*(\w+)\s*(?:,\s*(\w+)\s*(?:,([\s\S]*))?)?$/
+
+/** Split a string into its outermost `{...}` groups, without the braces. */
+function topLevelGroups(message: string): string[] {
+  const groups: string[] = []
+  let depth = 0
+  let start = 0
+  for (let i = 0; i < message.length; i++) {
+    if (message[i] === "{" && depth++ === 0) start = i + 1
+    if (message[i] === "}" && --depth === 0) groups.push(message.slice(start, i))
+  }
+  return groups
+}
+
+/**
+ * Extract the ICU arguments of a message: `{total}` gives "total",
+ * `{count, plural, ...}` gives "count, plural". The words inside a plural or
+ * select branch are translated text, so only the arguments in them count.
+ */
 function extractPlaceholders(message: string): Set<string> {
-  const tokens = message.match(/\{[^}]+\}/g) ?? []
-  return new Set(tokens)
+  const found = new Set<string>()
+  for (const group of topLevelGroups(message)) {
+    const [, name, type, style = ""] = ARGUMENT.exec(group) ?? []
+    if (!name) {
+      found.add(`{${group}}`) // unreadable: compare it as written
+    } else if (type && /^(plural|select|selectordinal)$/.test(type)) {
+      found.add(`${name}, ${type}`)
+      for (const branch of topLevelGroups(style)) {
+        for (const nested of extractPlaceholders(branch)) found.add(nested)
+      }
+    } else {
+      found.add(type ? `${name}, ${type},${style}` : name)
+    }
+  }
+  return found
 }
 
 /** Flatten a nested object into a Map of dot-separated keys → string values. */
@@ -59,6 +90,16 @@ describe("storefront i18n — key parity", () => {
 })
 
 describe("storefront i18n — ICU placeholder parity", () => {
+  it("reads arguments, not the translated words inside a plural", () => {
+    const read = (message: string) => [...extractPlaceholders(message)]
+    expect(read("{count, plural, one {# spot} other {# spots for {name}}}, {total}")).toEqual([
+      "count, plural",
+      "name",
+      "total",
+    ])
+    expect(read("{days} days")).not.toEqual(read("{jours} jours"))
+  })
+
   it("EN and FR placeholders match for every storefront key", () => {
     const mismatches: string[] = []
 

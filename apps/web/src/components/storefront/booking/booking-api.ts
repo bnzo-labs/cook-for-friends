@@ -34,6 +34,9 @@ function readIssues(raw: unknown): Issue[] {
   )
 }
 
+/** After this long the form says it is taking longer than usual. The request is never aborted: the server may have made the hold. */
+export const CHECKOUT_SLOW_MS = 30_000
+
 /** POST /api/checkout and normalise the CONTRACT §2 envelope. */
 export async function submitCheckout(body: CheckoutBody): Promise<CheckoutOutcome> {
   let res: Response
