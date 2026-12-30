@@ -16,7 +16,15 @@ export async function search(req: PayloadRequest, query: string, lang: Lang) {
   const { payload } = req
   const [customers, courses, sessions, orders] = await Promise.all([
     payload.find({ ...read, collection: "customers", select: { firstName: true, lastName: true, email: true, phone: true } }),
-    payload.find({ ...read, collection: "courses", locale: "all", fallbackLocale: false, select: { title: true, price: true } }),
+    // Payload mutates req.locale, so the all-locales read needs its own request.
+    payload.find({
+      ...read,
+      req: { user: req.user },
+      collection: "courses",
+      locale: "all",
+      fallbackLocale: false,
+      select: { title: true, price: true },
+    }),
     payload.find({ ...read, collection: "sessions", select: { course: true, startsAt: true, status: true } }),
     payload.find({
       ...read,

@@ -25,7 +25,10 @@ for (const lang of ["es", "en"] as const) {
         data: { phone: `514 ${digits.slice(0, 3)} ${digits.slice(3)}` },
       })
       const course = track("courses", await makeCourse(payload, "in_person"))
-      await payload.update({ collection: "courses", id: course.id, data: { title: `Tart ${key}` } })
+      const titles = { fr: `Pomme ${key}`, en: `Apple ${key}` }
+      for (const locale of ["fr", "en"] as const) {
+        await payload.update({ collection: "courses", id: course.id, locale, data: { title: titles[locale] } })
+      }
       const session = track("sessions", await makeSession(payload, course.id))
       const order = track("orders", await makePaidOrder(payload, customer.id, course, { sessionId: session.id }))
 
@@ -78,8 +81,9 @@ for (const lang of ["es", "en"] as const) {
       await choice.click()
       await expect(page).toHaveURL(new RegExp(`orders[?]order=${order.id}`))
       await expect(page.locator(".cff-panel")).toContainText(order.number)
-      await box.fill(`tart ${key}`)
+      await box.fill(lang === "en" ? titles.fr : titles.en)
       await expect(choice).toHaveAttribute("href", `/admin/collections/sessions?class=${session.id}`)
+      await expect(choice).toContainText(lang === "en" ? titles.en : titles.fr)
       await choice.click()
       await expect(page).toHaveURL(new RegExp(`sessions[?]class=${session.id}`))
       await expect(page.locator(".cff-panel")).toBeVisible()

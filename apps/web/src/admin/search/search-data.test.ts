@@ -5,10 +5,16 @@ import { search } from "./search-data"
 
 const startsAt = "2027-01-03T02:07:00Z"
 const title = { fr: "Pain au levain", en: "Sourdough bread" }
+type Locale = "all" | "fr" | "en"
 const req = {
   payload: {
     config: { routes: { admin: "/admin" } },
-    async find({ collection, locale }: { collection: string; locale: "all" | "fr" | "en" }) {
+    async find(options: { collection: string; locale: Locale; req: { locale?: Locale } }) {
+      const { collection, req } = options
+      // Payload sets the request locale before asynchronous work and reads it later.
+      req.locale = options.locale
+      await Promise.resolve()
+      const locale = req.locale
       const docs: Record<string, unknown[]> = {
         customers: [],
         courses: [{ id: 1, title: locale === "all" ? title : title[locale], price: 1200 }],
