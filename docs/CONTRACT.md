@@ -442,6 +442,7 @@ Unless `SHOP_ENABLED=1`, POST to `/api/dessert-checkout` and `/api/cake-requests
 
 | Method & path | Owner | Auth | Body / query → response |
 |---------------|-------|------|--------------------------|
+| `POST /api/admin-search` | admin-ext | staff, Origin check | `{ query: string (2–100), lang?: "es" or "en" }` → `200 [{ kind, total, rows: [{ kind, id, title, detail, address }] }]` (up to six rows per group) |
 | `POST /api/auth/magic-link/request` | identity | public, rate-limited (5/email/h, 20/IP/h) | `{ email, locale, next? }` → `200 { ok: true }` always |
 | `POST /api/auth/magic-link/verify` | identity | public | `{ token }` → `303` + `Set-Cookie` → `next` |
 | `POST /api/auth/logout` | identity | customer | → `303 /{locale}`; clears cookie and revokes all of the customer's sessions (`sessionVersion + 1`) |

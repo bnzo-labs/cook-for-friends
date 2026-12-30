@@ -71,9 +71,9 @@
   width: 100%;
   height: auto;
 }
-/* Empty on purpose: the search box goes here in a later task. */
 .cff-top__slot {
-  flex: 1 1 auto;
+  flex: 0 1 480px;
+  min-width: 0;
 }
 
 .cff-add,
