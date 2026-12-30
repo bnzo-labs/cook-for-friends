@@ -60,7 +60,7 @@ const fields: Field[] = [
     required: true,
     defaultValue: 0,
     min: 0,
-    validate: (v: unknown) => validateInteger(0)(v),
+    validate: validateInteger(0),
     access: adminUpdateOnly,
     label: { fr: "N° de place (0 = acheteur)", en: "Seat no. (0 = buyer)", es: "N° de plaza (0 = comprador)" },
   },

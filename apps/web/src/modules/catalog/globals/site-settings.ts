@@ -1,3 +1,4 @@
+import { message, type ValidationContext } from "@/lib/validation"
 import { revalidatePath } from "next/cache"
 import { checkTaxChange } from "./taxes"
 import type { GlobalConfig } from "payload"
@@ -7,18 +8,18 @@ import { settingsGroup } from "../fields/labels"
 import { validateInteger } from "../fields/money"
 
 /** Validates `reminderOffsetsHours`: positive integers. Exported for tests. */
-export function validateReminderOffsets(value: unknown): true | string {
+export function validateReminderOffsets(value: unknown, ctx: ValidationContext = {}): true | string {
   if (value === null || value === undefined) return true
-  if (!Array.isArray(value)) return "Liste d'heures requise / List of hours required"
+  if (!Array.isArray(value)) return message(ctx, "Se requiere una lista de horas", "List of hours required", "Liste d'heures requise")
   const ok = value.every((h) => typeof h === "number" && Number.isInteger(h) && h > 0)
-  return ok ? true : "Heures entières > 0 / Hours must be integers > 0"
+  return ok ? true : message(ctx, "Las horas deben ser enteros positivos", "Hours must be integers > 0", "Heures entières > 0")
 }
 
 /** Validates `maxSeatsPerPurchase`: integer 1..10. Exported for tests. */
-export function validateMaxSeats(value: unknown): true | string {
-  const base = validateInteger(1)(value)
+export function validateMaxSeats(value: unknown, ctx: ValidationContext = {}): true | string {
+  const base = validateInteger(1)(value, ctx)
   if (base !== true) return base
-  if (typeof value === "number" && value > 10) return "Doit être ≤ 10 / Must be ≤ 10"
+  if (typeof value === "number" && value > 10) return message(ctx, "Debe ser ≤ 10", "Must be ≤ 10", "Doit être ≤ 10")
   return true
 }
 
@@ -65,7 +66,7 @@ export const SiteSettings: GlobalConfig = {
       max: 10,
       label: { fr: "Places max. par achat", en: "Max seats per purchase" },
       admin: { description: { fr: "Max. places par achat (1–10)", en: "Max. seats per purchase (1–10)" } },
-      validate: (v: unknown) => validateMaxSeats(v),
+      validate: validateMaxSeats,
     },
     {
       name: "holdMinutes",
@@ -74,7 +75,7 @@ export const SiteSettings: GlobalConfig = {
       defaultValue: 15,
       min: 1,
       label: { fr: "Durée de réservation (min)", en: "Seat hold (minutes)" },
-      validate: (v: unknown) => validateInteger(1)(v),
+      validate: validateInteger(1),
     },
     {
       name: "waitlistNotifyCount",
@@ -83,7 +84,7 @@ export const SiteSettings: GlobalConfig = {
       defaultValue: 3,
       min: 1,
       label: { fr: "Personnes notifiées (liste d'attente)", en: "Waitlist notify count" },
-      validate: (v: unknown) => validateInteger(1)(v),
+      validate: validateInteger(1),
     },
     {
       name: "reminderOffsetsHours",
@@ -91,7 +92,7 @@ export const SiteSettings: GlobalConfig = {
       hasMany: true,
       defaultValue: [48, 24],
       label: { fr: "Rappels (heures avant)", en: "Reminders (hours before)" },
-      validate: (v: unknown) => validateReminderOffsets(v),
+      validate: validateReminderOffsets,
     },
     { name: "contactEmail", type: "email", label: { fr: "Courriel de contact", en: "Contact email" } },
     {

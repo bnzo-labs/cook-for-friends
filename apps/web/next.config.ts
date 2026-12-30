@@ -12,7 +12,8 @@ const nextConfig: NextConfig = {
   // Keep sharp as an external package for Payload image resizing.
   // @payloadcms/richtext-lexical must stay bundled: its RSC entry imports CSS,
   // which Node cannot load when the package is externalized (W1-02).
-  serverExternalPackages: ["sharp"],
+  // Share Payload error constructors between SSR and REST so instanceof preserves field paths.
+  serverExternalPackages: ["sharp", "payload"],
   images: {
     // Include 1x and 2x candidates for the small brand marks and narrow grid cells.
     // Keep candidate steps within 1.25x for responsive photos (photo-sizes.ts).

@@ -36,7 +36,7 @@ export const SeatHolds: CollectionConfig = {
       required: true,
       defaultValue: 1,
       min: 1,
-      validate: (v: unknown) => validateInteger(1)(v),
+      validate: validateInteger(1),
     },
     { name: "cartToken", type: "text", required: true, index: true },
     { name: "customerEmail", type: "email" },

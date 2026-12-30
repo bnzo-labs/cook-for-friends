@@ -1,3 +1,4 @@
+import { message, type ValidationContext } from "@/lib/validation"
 import type { GlobalConfig } from "payload"
 
 import { allowAll, isAdmin } from "@/modules/identity"
@@ -6,14 +7,14 @@ import { settingsGroup } from "../fields/labels"
 type Tier = { minHoursBefore?: unknown; outcome?: unknown; percent?: unknown }
 
 /** Tiers must be sorted by `minHoursBefore` descending, unique. Exported for tests. */
-export function validateTiers(value: unknown): true | string {
+export function validateTiers(value: unknown, ctx: ValidationContext = {}): true | string {
   if (value === null || value === undefined) return true
-  if (!Array.isArray(value)) return "Paliers invalides / Invalid tiers"
+  if (!Array.isArray(value)) return message(ctx, "Tramos no válidos", "Invalid tiers", "Paliers invalides")
   const hours = (value as Tier[]).map((t) => t?.minHoursBefore)
   if (!hours.every((h) => typeof h === "number")) return true // per-field `required` reports this
   for (let i = 1; i < hours.length; i++) {
     if ((hours[i] as number) >= (hours[i - 1] as number)) {
-      return "Paliers triés par heures décroissantes, sans doublon / Tiers must be sorted by hours, descending, no duplicates"
+      return message(ctx, "Ordena las horas de mayor a menor, sin duplicados", "Tiers must be sorted by hours, descending, no duplicates", "Paliers triés par heures décroissantes, sans doublon")
     }
   }
   return true
@@ -33,7 +34,7 @@ export const CancellationPolicy: GlobalConfig = {
       name: "tiers",
       type: "array",
       label: { fr: "Paliers", en: "Tiers" },
-      validate: (v: unknown) => validateTiers(v),
+      validate: validateTiers,
       fields: [
         {
           name: "minHoursBefore",
