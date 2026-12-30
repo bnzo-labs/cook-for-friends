@@ -2,10 +2,12 @@ name = "cff-cron-staging"
 main = "src/index.ts"
 compatibility_date = "2026-10-01"
 
-# One */5 trigger fires both expire-holds and jobs; hourly fires reminders.
+# Staging runs once an hour: Neon sleeps after 5 idle minutes, and a call every 5 minutes keeps it
+# awake all month, more compute hours than the free plan has. Reminders go first; two minutes later expire-holds
+# and jobs, which send the emails that reminders queued. Production keeps */5 (below).
 # Mapping lives in src/index.ts (CRON_ROUTES) - keep both in sync.
 [triggers]
-crons = ["*/5 * * * *", "0 * * * *"]
+crons = ["0 * * * *", "2 * * * *"]
 
 [vars]
 TARGET_URL = "https://cook-for-friends.vercel.app"

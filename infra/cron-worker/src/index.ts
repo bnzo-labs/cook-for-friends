@@ -9,9 +9,12 @@ export interface Env {
   VERCEL_BYPASS_SECRET: string
 }
 
+const HOLDS_AND_JOBS = ["/api/cron/expire-holds", "/api/cron/jobs"] as const
+
 /** cron expression (must match wrangler.toml [triggers]) -> app routes */
 export const CRON_ROUTES: Readonly<Record<string, readonly string[]>> = {
-  "*/5 * * * *": ["/api/cron/expire-holds", "/api/cron/jobs"],
+  "*/5 * * * *": HOLDS_AND_JOBS, // production
+  "2 * * * *": HOLDS_AND_JOBS, // staging, hourly so its database can sleep
   "0 * * * *": ["/api/cron/reminders"],
 }
 
