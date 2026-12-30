@@ -246,11 +246,25 @@ jobs:
   # contending on the same Stripe CLI account stream. This applies in both
   # modes (simpler than conditional concurrency; no-op for signed-events).
   # ---------------------------------------------------------------------------
-  e2e:
-    name: E2E (Playwright + Lighthouse)
+  # The browser tests run in parallel parts and the speed check has a runner of its own. Each
+  # part has its own database branch, build and server. To add a part, add a line with the next
+  # shard: every part is one more Neon branch per run.
+  # With the shared Stripe sandbox everything stays in one part, because every listener would
+  # receive the events of all the others.
+  e2e-parts:
+    name: Browser · ${{ matrix.part.name }}
     runs-on: ubuntu-latest
     needs: [verify]
-    timeout-minutes: 45
+    timeout-minutes: ${{ vars.E2E_STRIPE_LIVE == 'true' && 75 || 45 }}
+    strategy:
+      fail-fast: false
+      matrix:
+        part: >-
+          ${{ fromJSON(vars.E2E_STRIPE_LIVE == 'true'
+          && '[{"id":"all","name":"tests and speed","shard":"1/1","speed":true}]'
+          || '[{"id":"tests-1","name":"tests 1 of 2","shard":"1/2","speed":false},
+          {"id":"tests-2","name":"tests 2 of 2","shard":"2/2","speed":false},
+          {"id":"speed","name":"speed","shard":"","speed":true}]') }}
     # Always serialized — prevents two concurrent stripe listen sessions competing
     # on the same Stripe test account stream. cancel-in-progress: false ensures a
     # queued run is never dropped; the previous run always finishes first.
@@ -258,12 +272,12 @@ jobs:
       # Serialize only when the shared live sandbox is used (set repo var E2E_STRIPE_LIVE=true
       # together with secret STRIPE_CI_SECRET_KEY). Otherwise one group per run: GitHub keeps a
       # single pending run per group, which starved queued PR runs.
-      group: ${{ vars.E2E_STRIPE_LIVE == 'true' && 'e2e-stripe-live' || format('e2e-{0}', github.run_id) }}
+      group: ${{ vars.E2E_STRIPE_LIVE == 'true' && 'e2e-stripe-live' || format('e2e-{0}-{1}', github.run_id, matrix.part.id) }}
       cancel-in-progress: false
     env:
       NEON_API_KEY: ${{ secrets.NEON_API_KEY }}
       NEON_PROJECT_ID: ${{ vars.NEON_PROJECT_ID }}
-      BRANCH_NAME: ci-e2e-${{ github.run_id }}-${{ github.run_attempt }}
+      BRANCH_NAME: ci-e2e-${{ github.run_id }}-${{ github.run_attempt }}-${{ matrix.part.id }}
       # Real env parsing for build + start (NEXT_PUBLIC_* is inlined at build time).
       NEXT_PUBLIC_SKIP_ENV_VALIDATION: "0"
       NEXT_PUBLIC_SITE_URL: http://localhost:3000
@@ -319,8 +333,13 @@ jobs:
         if: steps.gate.outputs.enabled == 'true'
         env:
           STRIPE_CI_SECRET_KEY: ${{ secrets.STRIPE_CI_SECRET_KEY }}
+          PARTS: ${{ strategy.job-total }}
         run: |
           if [ -n "$STRIPE_CI_SECRET_KEY" ]; then
+            if [ "$PARTS" -gt 1 ]; then
+              echo "::error::STRIPE_CI_SECRET_KEY needs the repo variable E2E_STRIPE_LIVE=true, so the tests run in one part."
+              exit 1
+            fi
             # Guard: reject non-test key prefixes (live keys must never reach CI)
             if [[ "$STRIPE_CI_SECRET_KEY" != sk_test_* ]] && \
                [[ "$STRIPE_CI_SECRET_KEY" != rk_test_* ]]; then
@@ -511,7 +530,7 @@ jobs:
         run: pnpm exec playwright install --with-deps chromium
 
       - name: Run Playwright
-        if: steps.gate.outputs.enabled == 'true'
+        if: steps.gate.outputs.enabled == 'true' && matrix.part.shard != ''
         working-directory: apps/web
         env:
           CI: "1"
@@ -525,7 +544,7 @@ jobs:
           W511_SCREENSHOTS: "1"
           # Native-ESM resolution shims for the Local API seeding done inside specs.
           NODE_OPTIONS: --import ./test/e2e-esm-register.mjs
-        run: pnpm exec playwright test
+        run: pnpm exec playwright test --shard=${{ matrix.part.shard }}
 
       # -------------------------------------------------------------------
       # W4-00: Lighthouse CI — runs against the already-running next start server.
@@ -534,7 +553,7 @@ jobs:
       # -------------------------------------------------------------------
       - name: Locate Chromium for Lighthouse
         id: chromium
-        if: steps.gate.outputs.enabled == 'true'
+        if: steps.gate.outputs.enabled == 'true' && matrix.part.speed
         run: |
           CHROME=$(find ~/.cache/ms-playwright -name "chrome" -type f 2>/dev/null | head -1)
           if [ -z "$CHROME" ]; then
@@ -543,7 +562,7 @@ jobs:
           echo "path=$CHROME" >> "$GITHUB_OUTPUT"
 
       - name: Run Lighthouse CI
-        if: steps.gate.outputs.enabled == 'true'
+        if: steps.gate.outputs.enabled == 'true' && matrix.part.speed
         working-directory: apps/web
         env:
           CHROME_PATH: ${{ steps.chromium.outputs.path }}
@@ -557,7 +576,7 @@ jobs:
         if: always() && steps.gate.outputs.enabled == 'true'
         uses: actions/upload-artifact@v4
         with:
-          name: playwright-report
+          name: playwright-report-${{ matrix.part.id }}
           path: |
             apps/web/playwright-report
             apps/web/test-results
@@ -568,7 +587,7 @@ jobs:
         if: always() && steps.gate.outputs.enabled == 'true'
         uses: actions/upload-artifact@v4
         with:
-          name: w3-screenshots
+          name: w3-screenshots-${{ matrix.part.id }}
           path: apps/web/e2e/__screenshots__/w3-*
           if-no-files-found: ignore
           retention-days: 14
@@ -577,7 +596,7 @@ jobs:
         if: always() && steps.gate.outputs.enabled == 'true'
         uses: actions/upload-artifact@v4
         with:
-          name: w4-20-screenshots
+          name: w4-20-screenshots-${{ matrix.part.id }}
           path: apps/web/e2e/__screenshots__/w4-20-*
           if-no-files-found: ignore
           retention-days: 14
@@ -586,7 +605,7 @@ jobs:
         if: always() && steps.gate.outputs.enabled == 'true'
         uses: actions/upload-artifact@v4
         with:
-          name: w4-22-screenshots
+          name: w4-22-screenshots-${{ matrix.part.id }}
           path: apps/web/e2e/__screenshots__/w4-22-*
           if-no-files-found: ignore
           retention-days: 14
@@ -595,7 +614,7 @@ jobs:
         if: always() && steps.gate.outputs.enabled == 'true'
         uses: actions/upload-artifact@v4
         with:
-          name: w5-11-screenshots
+          name: w5-11-screenshots-${{ matrix.part.id }}
           path: apps/web/e2e/__screenshots__/w5-11
           if-no-files-found: ignore
           retention-days: 14
@@ -604,7 +623,7 @@ jobs:
         if: always() && steps.gate.outputs.enabled == 'true'
         uses: actions/upload-artifact@v4
         with:
-          name: w4-24-screenshots
+          name: w4-24-screenshots-${{ matrix.part.id }}
           path: apps/web/e2e/__screenshots__/w4-24
           if-no-files-found: ignore
           retention-days: 14
@@ -613,7 +632,7 @@ jobs:
       # W4-00: Upload Lighthouse reports and Stripe listener log
       # -------------------------------------------------------------------
       - name: Upload Lighthouse reports
-        if: always() && steps.gate.outputs.enabled == 'true'
+        if: always() && steps.gate.outputs.enabled == 'true' && matrix.part.speed
         uses: actions/upload-artifact@v4
         with:
           name: lighthouse-ci-reports
@@ -644,3 +663,20 @@ jobs:
           project_id: ${{ env.NEON_PROJECT_ID }}
           api_key: ${{ env.NEON_API_KEY }}
           branch: ${{ env.BRANCH_NAME }}
+
+  # The check that branch protection requires, under its old name. `always()` matters: a job
+  # skipped because a part failed would count as passed.
+  e2e:
+    name: E2E (Playwright + Lighthouse)
+    runs-on: ubuntu-latest
+    needs: [e2e-parts]
+    if: always()
+    timeout-minutes: 5
+    permissions: {}
+    steps:
+      - name: Every part passed
+        env:
+          RESULT: ${{ needs.e2e-parts.result }}
+        run: |
+          echo "Browser tests and speed: $RESULT"
+          [ "$RESULT" = "success" ]
