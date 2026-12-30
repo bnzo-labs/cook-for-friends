@@ -1,3 +1,4 @@
+import { message as validationMessage, type ValidationContext } from "./validation"
 import { ValidationError, type TextField } from "payload"
 
 const MAX_DOLLARS = 100_000
@@ -20,16 +21,16 @@ type DollarsOpts = { required?: boolean; cents?: string }
 /** Validates a dollars mirror field. Required only when the cents value is missing too (API writes send cents). */
 export function validateDollars(
   value: unknown,
-  { siblingData }: { siblingData: Record<string, unknown> },
+  { siblingData, req }: ValidationContext & { siblingData: Record<string, unknown> },
   opts: DollarsOpts = {},
 ): true | string {
   if (value === null || value === undefined) {
     const centsMissing = opts.cents ? siblingData?.[opts.cents] === null || siblingData?.[opts.cents] === undefined : true
-    return opts.required && centsMissing ? "Montant requis / Amount required / Importe obligatorio" : true
+    return opts.required && centsMissing ? validationMessage({ req }, "Importe obligatorio", "Amount required", "Montant requis") : true
   }
   const cents = dollarsToCents(value)
-  if (cents === null || Number.isNaN(cents)) return "Montant en dollars, 2 décimales max. (ex. 45,50) / Dollar amount, 2 decimals max (e.g. 45.50) / Importe en dólares, máximo 2 decimales (ej. 45,50)"
-  if (cents > MAX_DOLLARS * 100) return `Montant trop élevé (max. ${MAX_DOLLARS} $) / Amount too high (max $${MAX_DOLLARS}) / Importe demasiado alto (máx. $${MAX_DOLLARS})`
+  if (cents === null || Number.isNaN(cents)) return validationMessage({ req }, "Importe en dólares, máximo 2 decimales (ej. 45,50)", "Dollar amount, 2 decimals max (e.g. 45.50)", "Montant en dollars, 2 décimales max. (ex. 45,50)")
+  if (cents > MAX_DOLLARS * 100) return validationMessage({ req }, `Importe demasiado alto (máx. $${MAX_DOLLARS})`, `Amount too high (max $${MAX_DOLLARS})`, `Montant trop élevé (max. ${MAX_DOLLARS} $)`)
   return true
 }
 
@@ -41,13 +42,13 @@ type Row = Record<string, unknown>
  * changes cents and echoes a stale dollars value keeps its cents. Reject invalid input before Payload can coerce it
  * into a number on the hidden cents field. Returns a new object.
  */
-export function applyDollarMirror(data: Row, originalDoc: Row | undefined, pairs: [dollars: string, cents: string][]): Row {
+export function applyDollarMirror(data: Row, originalDoc: Row | undefined, pairs: [dollars: string, cents: string][], req?: ValidationContext["req"]): Row {
   let out: Row = { ...data }
   for (const [d, c] of pairs) {
     if (!(d in out)) continue
     const { [d]: dollars, ...rest } = out
     out = rest
-    const message = validateDollars(dollars, { siblingData: data })
+    const message = validateDollars(dollars, { siblingData: data, req })
     if (message !== true) throw new ValidationError({ errors: [{ path: d, message }] })
     const cents = dollarsToCents(dollars)
     const stored = originalDoc?.[c]
@@ -94,9 +95,9 @@ export function dollarsField(o: DollarsFieldOpts): TextField {
         },
       ],
     },
-    validate: ((value: unknown, args: { siblingData: Row }) => {
+    validate: ((value: unknown, args: ValidationContext & { siblingData: Row }) => {
       if (when && !when(args?.siblingData ?? {})) return true
-      return validateDollars(value, { siblingData: args?.siblingData ?? {} }, { required: o.required, cents: o.cents })
+      return validateDollars(value, { siblingData: args?.siblingData ?? {}, req: args?.req }, { required: o.required, cents: o.cents })
     }) as TextField["validate"],
   } as TextField
 }

@@ -1,25 +1,10 @@
 import type { NumberField } from "payload"
+import { validateInteger, type ValidationContext } from "@/lib/validation"
 
-/** Validates an integer amount in cents ≥ 0. Exported for unit tests. */
-export function validateCents(value: unknown): true | string {
-  if (value === null || value === undefined) return true
-  if (typeof value !== "number" || !Number.isInteger(value)) {
-    return "Montant entier en cents requis / Amount must be an integer in cents"
-  }
-  if (value < 0) return "Le montant doit être ≥ 0 / Amount must be ≥ 0"
-  return true
-}
+export { validateInteger }
 
-/** Integer validator for counts, positions, etc. */
-export function validateInteger(min: number) {
-  return (value: unknown): true | string => {
-    if (value === null || value === undefined) return true
-    if (typeof value !== "number" || !Number.isInteger(value)) {
-      return "Nombre entier requis / Integer required"
-    }
-    if (value < min) return `Doit être ≥ ${min} / Must be ≥ ${min}`
-    return true
-  }
+export function validateCents(value: unknown, ctx: ValidationContext = {}): true | string {
+  return validateInteger(0)(value, ctx)
 }
 
 type MoneyOpts = Omit<NumberField, "type" | "name" | "hasMany" | "validate"> & { name: string }
@@ -34,7 +19,7 @@ export function moneyField({ admin, ...rest }: MoneyOpts): NumberField {
     type: "number",
     min: 0,
     ...rest,
-    validate: (value: unknown) => validateCents(value),
+    validate: validateCents,
     admin: {
       step: 1,
       ...admin,

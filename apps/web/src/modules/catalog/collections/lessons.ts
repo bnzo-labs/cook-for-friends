@@ -44,7 +44,7 @@ export const Lessons: CollectionConfig = {
       defaultValue: 0,
       min: 0,
       label: { fr: "Ordre", en: "Order" },
-      validate: (v: unknown) => validateInteger(0)(v),
+      validate: validateInteger(0),
     },
     { name: "body", type: "richText", localized: true, label: { fr: "Contenu", en: "Body" } },
     {
@@ -69,7 +69,7 @@ export const Lessons: CollectionConfig = {
         },
         { name: "assetId", type: "text" },
         { name: "playbackId", type: "text" },
-        { name: "durationSec", type: "number", min: 0, validate: (v: unknown) => validateInteger(0)(v) },
+        { name: "durationSec", type: "number", min: 0, validate: validateInteger(0) },
         // CCR-W3-1: set by the video module (direct upload + provider webhook).
         { name: "uploadId", type: "text", admin: { readOnly: true } },
         {

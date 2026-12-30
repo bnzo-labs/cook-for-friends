@@ -8,7 +8,7 @@ function formatCents(value: unknown, locale: string): string {
 
 type Label = string | Record<string, string> | false | undefined
 
-function labelText(label: Label, lang: "fr" | "en", fallback: string): string {
+function labelText(label: Label, lang: "fr" | "en" | "es", fallback: string): string {
   if (!label) return fallback
   if (typeof label === "string") return label
   return label[lang] ?? label.fr ?? fallback
@@ -20,7 +20,7 @@ function labelText(label: Label, lang: "fr" | "en", fallback: string): string {
  * stays in the form state untouched.
  */
 export const MoneyDisplay: NumberFieldServerComponent = ({ field, siblingData, i18n }) => {
-  const lang = i18n?.language === "en" ? "en" : "fr"
+  const lang = i18n?.language === "es" ? "es" : i18n?.language === "en" ? "en" : "fr"
   const name = field.name
   const value = (siblingData as Record<string, unknown> | undefined)?.[name]
   return (
@@ -28,7 +28,7 @@ export const MoneyDisplay: NumberFieldServerComponent = ({ field, siblingData, i
       <span className="field-label" style={{ display: "block", marginBottom: 4 }}>
         {labelText(field.label as Label, lang, name)}
       </span>
-      <output style={{ fontVariantNumeric: "tabular-nums", fontSize: 16 }}>{formatCents(value, lang === "en" ? "en-CA" : "fr-CA")}</output>
+      <output style={{ fontVariantNumeric: "tabular-nums", fontSize: 16 }}>{formatCents(value, lang === "es" ? "es" : lang === "en" ? "en-CA" : "fr-CA")}</output>
     </div>
   )
 }
