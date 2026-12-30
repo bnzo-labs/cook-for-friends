@@ -36,8 +36,8 @@ const DAY = 86_400_000
 
 async function firstCourse() {
   const payload = await getTestPayload()
-  const [course] = (await payload.find({ collection: "courses", limit: 1, depth: 0 })).docs
-  if (!course) throw new Error("W6-02 test needs a seeded course")
+  const [course] = (await payload.find({ collection: "courses", where: { format: { equals: "in_person" } }, limit: 1, depth: 0 })).docs
+  if (!course) throw new Error("W6-02 test needs a seeded in-person course")
   return { payload, course }
 }
 
