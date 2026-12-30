@@ -19,7 +19,8 @@ export async function POST(request: Request) {
     if (!input.success) return reply(400)
     const req = await createLocalReq({ user }, payload)
     return reply(200, await search(req, input.data.query, input.data.lang))
-  } catch {
+  } catch (error) {
+    console.error("Admin search failed", error instanceof Error ? error.name : "UnknownError")
     return reply(500)
   }
 }

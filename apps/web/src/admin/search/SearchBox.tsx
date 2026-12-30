@@ -118,9 +118,10 @@ export function SearchBox({ lang }: { lang: Lang }) {
             if (e.key === "ArrowDown" || e.key === "ArrowUp") {
               e.preventDefault()
               if (hits.length) setActive((active + (e.key === "ArrowDown" ? 1 : -1) + hits.length) % hits.length)
-            } else if (e.key === "Enter" && selected) {
+            } else if (e.key === "Enter" && open && optionId) {
               e.preventDefault()
-              choose(selected.address)
+              // Payload checks link clicks for unsaved edits before navigation.
+              document.getElementById(optionId)?.click()
             } else if (e.key === "Escape") {
               e.preventDefault()
               e.stopPropagation()

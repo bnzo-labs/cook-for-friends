@@ -1,6 +1,8 @@
 import type { PayloadRequest } from "payload"
 import { strings, type Lang } from "../frame/strings"
 import { contentLocale, fallbackLocaleOf } from "../home/calendar-data"
+import { formatTime, longDateWithYear } from "../home/format"
+import { dayKeyOf } from "../home/week"
 import { isUpcoming } from "../lists/class-rules"
 import { listHref } from "../lists/list-params"
 import { boughtOf, statusWordOf } from "../lists/order-rules"
@@ -14,7 +16,7 @@ export async function search(req: PayloadRequest, query: string, lang: Lang) {
   const { payload } = req
   const [customers, courses, sessions, orders] = await Promise.all([
     payload.find({ ...read, collection: "customers", select: { firstName: true, lastName: true, email: true, phone: true } }),
-    payload.find({ ...read, collection: "courses", select: { title: true, price: true } }),
+    payload.find({ ...read, collection: "courses", locale: "all", fallbackLocale: false, select: { title: true, price: true } }),
     payload.find({ ...read, collection: "sessions", select: { course: true, startsAt: true, status: true } }),
     payload.find({
       ...read,
@@ -32,7 +34,13 @@ export async function search(req: PayloadRequest, query: string, lang: Lang) {
   ])
   const base = (payload.config.routes.admin || "/admin") + "/collections/"
   const people = new Map(customers.docs.map((c) => [c.id, c]))
-  const titles = new Map(courses.docs.map((c) => [c.id, c]))
+  const localized = courses.docs.map((course) => {
+    // Payload types localized fields as strings even when reading all locales.
+    const names = (course.title ?? {}) as unknown as Partial<Record<"fr" | "en", string | null>>
+    const alternate = names[fallbackLocaleOf(locale)] ?? ""
+    return { ...course, title: names[locale] || alternate, alternate }
+  })
+  const titles = new Map(localized.map((c) => [c.id, c]))
   const courseOf = (ref: number | { id: number }) => titles.get(typeof ref === "number" ? ref : ref.id)
   const rows: Candidate[] = []
   for (const c of customers.docs) {
@@ -45,29 +53,23 @@ export async function search(req: PayloadRequest, query: string, lang: Lang) {
       address: listHref(base + "customers", { filter: "all", page: 1, openId: c.id }, "all", "customer"),
     })
   }
-  for (const c of courses.docs) {
-    rows.push({ kind: "courses", id: c.id, title: c.title, detail: money(c.price), address: base + "courses/" + c.id })
+  for (const c of localized) {
+    rows.push({ kind: "courses", id: c.id, title: c.title, extra: c.alternate, detail: money(c.price), address: base + "courses/" + c.id })
   }
   const now = new Date()
   const t = strings(lang)
-  const date = new Intl.DateTimeFormat(lang, {
-    timeZone: "America/Toronto",
-    weekday: "long",
-    month: "long",
-    day: "numeric",
-    year: "numeric",
-    hour: "numeric",
-    minute: "2-digit",
-  })
   for (const s of sessions.docs) {
     const filter = classFilter(s.startsAt, s.status, now)
-    const detail = date.format(new Date(s.startsAt)) + (filter === "cancelled" ? ", " + t.cancelled : "")
+    const course = courseOf(s.course)
+    const day = dayKeyOf(s.startsAt)
+    const detail = [longDateWithYear(day, lang, now), formatTime(s.startsAt, lang)]
+    if (filter === "cancelled") detail.push(t.cancelled)
     rows.push({
       kind: "classes",
       id: s.id,
-      title: courseOf(s.course)?.title || t.classes,
-      detail,
-      extra: t.classes,
+      title: course?.title || t.classes,
+      detail: detail.join(", "),
+      extra: [t.classes, day.slice(0, 4), course?.alternate].join(" "),
       startsAt: s.startsAt,
       past: filter === "past" || (filter === "cancelled" && !isUpcoming(s.startsAt, now)),
       address: listHref(base + "sessions", { filter, page: 1, openId: s.id }, "upcoming"),
@@ -87,7 +89,7 @@ export async function search(req: PayloadRequest, query: string, lang: Lang) {
         o.email,
         c?.email,
         o.number.replace(/^CFF-/i, ""),
-        ...(o.items?.map((i) => i.description) ?? []),
+        ...(items?.flatMap((i) => [i.description, i.course?.alternate]) ?? []),
       ].join(" "),
       address: listHref(base + "orders", { filter: "all", page: 1, openId: o.id }, "all", "order"),
     })
