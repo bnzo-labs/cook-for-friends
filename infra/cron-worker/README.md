@@ -6,8 +6,12 @@ resolved 2026-10-18. Revisit Vercel Pro at launch.
 
 | Cron (UTC)    | Routes called                                  |
 |---------------|------------------------------------------------|
-| `*/5 * * * *` | `/api/cron/expire-holds`, `/api/cron/jobs`     |
-| `0 * * * *`   | `/api/cron/reminders`                          |
+| `*/5 * * * *` (production) | `/api/cron/expire-holds`, `/api/cron/jobs` |
+| `2 * * * *` (staging) | `/api/cron/expire-holds`, `/api/cron/jobs` |
+| `0 * * * *` (both) | `/api/cron/reminders` |
+
+Staging runs once an hour so its Neon database can sleep between calls. On staging an expired seat
+hold or a queued email can therefore wait up to an hour.
 
 The cron-to-route map lives in `src/index.ts` (`CRON_ROUTES`) and must match
 `[triggers] crons` in `wrangler.toml`. An unknown cron expression throws.
@@ -41,7 +45,7 @@ Never commit them. `.dev.vars` is gitignored.
 4. `pnpm exec wrangler secret put VERCEL_BYPASS_SECRET` (paste Vercel bypass)
    (Secrets before first deploy: wrangler offers to create the Worker. Say yes.)
 5. `pnpm exec wrangler deploy`
-6. `pnpm exec wrangler tail` and wait for the next `*/5` tick. Expect
+6. `pnpm exec wrangler tail` and wait for the next run at minute 2. Expect
    `cron /api/cron/expire-holds -> 200` and `... /jobs -> 200`.
 
 Wrangler is pinned in `package.json` (4.144.0); use `pnpm exec wrangler` so the

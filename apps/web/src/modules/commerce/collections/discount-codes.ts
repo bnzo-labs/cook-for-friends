@@ -1,3 +1,4 @@
+import { message, type ValidationContext } from "@/lib/validation"
 import type { CollectionAfterChangeHook, CollectionBeforeValidateHook, CollectionConfig, Validate } from "payload"
 
 import { isAdmin, isStaffOrAdmin } from "@/modules/identity"
@@ -11,12 +12,12 @@ import { discountNeedsSync } from "../sync/mapping"
  */
 export function validateDiscountValue(
   value: unknown,
-  { siblingData }: { siblingData: { kind?: unknown } },
+  ctx: ValidationContext & { siblingData: { kind?: unknown } },
 ): true | string {
-  const base = validateInteger(0)(value)
+  const base = validateInteger(0)(value, ctx)
   if (base !== true) return base
-  if (siblingData?.kind === "percent" && typeof value === "number" && (value < 1 || value > 100)) {
-    return "Pourcentage entre 1 et 100 / Percent must be 1–100"
+  if (ctx.siblingData?.kind === "percent" && typeof value === "number" && (value < 1 || value > 100)) {
+    return message(ctx, "El porcentaje debe estar entre 1 y 100", "Percent must be 1–100", "Pourcentage entre 1 et 100")
   }
   return true
 }
@@ -38,11 +39,11 @@ const isPercent = (sibling: { kind?: unknown }) => sibling?.kind === "percent"
  * virtual. The stored `value` (percent, or cents) is derived here; an API write of `value`
  * alone still works. Mirror values equal to the stored value never override it.
  */
-export const valueFromDollars: CollectionBeforeValidateHook = ({ data, originalDoc }) => {
+export const valueFromDollars: CollectionBeforeValidateHook = ({ data, originalDoc, req }) => {
   if (!data) return data
   const kind = data.kind ?? originalDoc?.kind
   const { amountDollars, percentValue, ...rest } = data
-  if (kind === "amount") return applyDollarMirror({ ...rest, amountDollars }, originalDoc, [["amountDollars", "value"]])
+  if (kind === "amount") return applyDollarMirror({ ...rest, amountDollars }, originalDoc, [["amountDollars", "value"]], req)
   if (kind === "percent" && typeof percentValue === "number" && percentValue !== originalDoc?.value) return { ...rest, value: percentValue }
   return rest
 }
@@ -87,8 +88,8 @@ export const DiscountCodes: CollectionConfig = {
       min: 0,
       label: { fr: "Valeur enregistrée (% ou cents)", en: "Stored value (% or cents)", es: "Valor guardado (% o centavos)" },
       admin: { hidden: true },
-      validate: ((v, { siblingData }) =>
-        validateDiscountValue(v, { siblingData: siblingData as { kind?: unknown } })) as Validate,
+      validate: ((v, { siblingData, req }) =>
+        validateDiscountValue(v, { required: true, req, siblingData: siblingData as { kind?: unknown } })) as Validate,
     },
     {
       name: "percentValue",
@@ -116,7 +117,7 @@ export const DiscountCodes: CollectionConfig = {
       min: 1,
       label: { fr: "Nombre d’utilisations max.", en: "Max redemptions", es: "Usos máximos" },
       admin: { description: { fr: "Vide = illimité", en: "Empty = unlimited", es: "Vacío = ilimitado" } },
-      validate: (v: unknown) => validateInteger(1)(v),
+      validate: validateInteger(1),
     },
     { name: "expiresAt", type: "date", label: { fr: "Expire le", en: "Expires at", es: "Vence el" } },
     {

@@ -1,3 +1,4 @@
+import { message } from "@/lib/validation"
 import type { CollectionAfterChangeHook, CollectionConfig, PayloadRequest, Validate } from "payload"
 
 import { isStaffOrAdmin, publishedOrStaff } from "@/modules/identity"
@@ -17,7 +18,7 @@ export async function validateInPersonCourse(
   { req }: { req: PayloadRequest },
 ): Promise<true | string> {
   const id = relId(value)
-  if (id === null) return "Cours requis / Course required"
+  if (id == null || id === "") return message({ req }, "Selecciona un curso", "Course required", "Cours requis")
   try {
     const course = await req.payload.findByID({
       collection: "courses",
@@ -28,25 +29,27 @@ export async function validateInPersonCourse(
       overrideAccess: true,
     })
     if (course?.format !== "in_person") {
-      return "Le cours doit être en personne / Course must be in person"
+      return message({ req }, "El curso debe ser presencial", "Course must be in person", "Le cours doit être en personne")
     }
     return true
   } catch (err) {
     req.payload.logger.warn({ err, courseId: id }, "sessions.course validation: course lookup failed")
-    return "Cours introuvable / Course not found"
+    return message({ req }, "Curso no encontrado", "Course not found", "Cours introuvable")
   }
 }
 
 /** `endsAt` must be after `startsAt`. */
 export function validateEndsAfterStart(
   value: unknown,
-  { siblingData }: { siblingData: { startsAt?: unknown } },
+  { siblingData, req }: { siblingData: { startsAt?: unknown }; req?: PayloadRequest },
 ): true | string {
-  if (!value || !siblingData?.startsAt) return true
+  if (!value) return message({ req }, "Indica la hora de fin", "End time required", "Heure de fin requise")
+  if (!siblingData?.startsAt) return true
   const end = new Date(String(value)).getTime()
   const start = new Date(String(siblingData.startsAt)).getTime()
-  if (Number.isNaN(end) || Number.isNaN(start)) return true
-  return end > start ? true : "La fin doit suivre le début / End must be after start"
+  if (Number.isNaN(end)) return message({ req }, "Hora de fin no válida", "Invalid end time", "Heure de fin invalide")
+  if (Number.isNaN(start)) return true
+  return end > start ? true : message({ req }, "El fin debe ser posterior al inicio", "End must be after start", "La fin doit suivre le début")
 }
 
 /**
@@ -161,7 +164,7 @@ export const Sessions: CollectionConfig = {
       required: true,
       min: 1,
       label: { fr: "Capacité", en: "Capacity", es: "Plazas" },
-      validate: (v: unknown) => validateInteger(1)(v),
+      validate: validateInteger(1),
       admin: {
         description: {
           fr: "Nombre maximal de places disponibles. Les inscriptions sont bloquées une fois cette limite atteinte.",

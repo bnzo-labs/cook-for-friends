@@ -16,9 +16,9 @@ function mockFetch(status = 200) {
 afterEach(() => vi.restoreAllMocks())
 
 describe("runCron", () => {
-  it("*/5 calls expire-holds and jobs", async () => {
+  it.each(["*/5 * * * *", "2 * * * *"])("%s calls expire-holds and jobs", async (cron) => {
     const f = mockFetch()
-    await runCron("*/5 * * * *", env, f)
+    await runCron(cron, env, f)
     const urls = f.mock.calls.map((c) => c[0]).sort()
     expect(urls).toEqual([
       "https://example.test/api/cron/expire-holds",

@@ -169,7 +169,7 @@ type ApiResponse<T> = { ok: true; data: T } | { ok: false; error: { code: Module
 | customers | — | read/update self (no email change in MVP) | read, update | CRUD |
 | users | — | — | read self | CRUD |
 | entitlements | — | read own | read, create `manual` | CRUD |
-| orders | — | read own | read | read, update |
+| orders | — | read own | read | read |
 | enrollments | — | read own (`customer = self`; buyer read of guest seats via `order.customer` — W3-09, CCR-W3-4) | read, update attendance | CRUD |
 | seat-holds, processed-stripe-events, magic-link-tokens, reminder-deliveries | — | — | read | read |
 | comments | read `approved` | create, read approved + own | moderate | CRUD |

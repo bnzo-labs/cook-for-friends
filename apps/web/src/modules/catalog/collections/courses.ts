@@ -34,8 +34,8 @@ export const enqueueStripeSync: CollectionAfterChangeHook = async ({ doc, previo
 }
 
 /** W4-07: the admin edits `priceDollars` (virtual); stored cents `price` are derived here. */
-export const priceFromDollars: CollectionBeforeValidateHook = ({ data, originalDoc }) =>
-  data ? applyDollarMirror(data, originalDoc, [["priceDollars", "price"]]) : data
+export const priceFromDollars: CollectionBeforeValidateHook = ({ data, originalDoc, req }) =>
+  data ? applyDollarMirror(data, originalDoc, [["priceDollars", "price"]], req) : data
 
 /**
  * `courses` — CONTRACT §3.1. Drafts enabled. Stripe fields are written only by
@@ -210,7 +210,7 @@ export const Courses: CollectionConfig = {
               type: "number",
               min: 0,
               label: { fr: "Durée (minutes)", en: "Duration (min)", es: "Duración (min)" },
-              validate: (v: unknown) => validateInteger(0)(v),
+              validate: validateInteger(0),
             },
             /* price (cents) — hidden stored field; priceDollars is the editable field */
             moneyField({

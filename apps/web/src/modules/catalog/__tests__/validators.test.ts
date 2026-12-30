@@ -68,7 +68,7 @@ describe("catalog validators", () => {
     const startsAt = "2026-11-01T14:00:00.000Z"
     expect(validateEndsAfterStart("2026-11-01T17:00:00.000Z", { siblingData: { startsAt } })).toBe(true)
     expect(validateEndsAfterStart("2026-11-01T13:00:00.000Z", { siblingData: { startsAt } })).toBeTypeOf("string")
-    expect(validateEndsAfterStart(undefined, { siblingData: { startsAt } })).toBe(true)
+    expect(validateEndsAfterStart(undefined, { siblingData: { startsAt } })).toBeTypeOf("string")
   })
 
   // A-1 (W4-03c): session-cancel hook only queues on the transition into cancelled
