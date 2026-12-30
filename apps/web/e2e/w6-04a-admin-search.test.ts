@@ -105,7 +105,8 @@ for (const lang of ["es", "en"] as const) {
         await expect(choice).toContainText("Côté")
       }
       await page.route("**/api/admin-search", (route) => route.fulfill({ status: 500 }))
-      await box.fill(key)
+      // A new text: filling in what the box already holds sends no request.
+      await box.fill(uid())
       await expect(page.locator(".cff-search p")).toContainText(lang === "en" ? "Search failed" : "No se pudo buscar")
     } finally {
       for (const remove of cleanup) await remove()
