@@ -67,6 +67,21 @@ for (const lang of ["en", "es"] as const) {
           await page.setViewportSize({ width, height: width === 390 ? 844 : 960 })
           const element = name === "panel" ? panel : dialog
           await expect(element).toBeVisible()
+          if (name === "panel") {
+            await expect(panel.locator("dialog")).toBeHidden()
+            await expect(dialog).toHaveCount(0)
+            const buttons = panel.locator(".cff-cancel")
+            await expect(buttons).toHaveCount(2)
+            expect(await buttons.evaluateAll(nodes => nodes.every(node => node.getBoundingClientRect().height >= 44))).toBe(true)
+          } else {
+            const expectedWidth = Math.min(460, width - 32)
+            await expect(dialog).toHaveCSS("width", expectedWidth + "px")
+            await expect(dialog).toHaveCSS("padding", "24px")
+            await expect(dialog).toHaveCSS("position", "fixed")
+            const box = (await dialog.boundingBox())!
+            expect(box.x).toBeCloseTo((width - expectedWidth) / 2, 0)
+            expect(box.y).toBeCloseTo((page.viewportSize()!.height - box.height) / 2, 0)
+          }
           expect(await element.evaluate(el => el.scrollWidth <= el.clientWidth)).toBe(true)
           if (width === 390 || width === 1440) await page.screenshot({ path: `test-results/w6-04b/${lang}-${name}-${width}.png` })
         }
@@ -77,6 +92,7 @@ for (const lang of ["en", "es"] as const) {
       await failOnce(api)
       await email.press("Enter")
       await expect(panel.getByRole("status")).toContainText(/Could not|No se pudo/)
+      await expect(email).toBeEnabled()
       await email.press("Enter")
       await expect(panel.getByRole("status")).toContainText("1")
       await expect(email).toHaveCount(0)
@@ -95,17 +111,30 @@ for (const lang of ["en", "es"] as const) {
         expect(jobs.docs.filter(job => (job.input as { idempotencyKey?: string } | null)?.idempotencyKey === `waitlist-${row.id}`)).toHaveLength(1)
       }
 
+      const balance = track("orders", await makePaidOrder(payload, customer.id, course, { sessionId: id }))
+      let bookedId: number
       for (const name of ["seat", "class"] as const) {
         if (name === "class") {
-          const balance = track("orders", await makePaidOrder(payload, customer.id, course, { sessionId: id }))
-          track("enrollments", await makeSeat(payload, { sessionId: id, customerId: customer.id, orderId: balance.id, index: 0 }))
+          bookedId = track("enrollments", await makeSeat(payload, { sessionId: id, customerId: customer.id, orderId: balance.id, index: 0 })).id
         }
         const trigger = panel.locator(name === "seat" ? "li .cff-cancel" : ".cff-cancel").last()
         await trigger.press("Enter")
         await expect(confirm).toBeVisible()
         if (name === "class") await expect(dialog.locator("strong")).toContainText("50")
-        else await expect(dialog.getByRole("radio")).toHaveCount(2)
+        else {
+          await expect(dialog.getByRole("radio")).toHaveCount(2)
+          await expect(dialog).toContainText(/guest|invitado/)
+          await expect(dialog).toContainText(/\d+\s?%/)
+        }
         await capture(name)
+        if (name === "class") {
+          for (let i = 0; i < 25; i++) {
+            await page.keyboard.press("Escape")
+            await page.keyboard.press("Enter")
+            await expect(dialog.getByRole("heading")).toHaveText(/Cancel class|Cancelar clase/)
+            await expect(confirm).toBeVisible()
+          }
+        }
         await page.keyboard.press("Escape")
         await expect(trigger).toBeFocused()
         await trigger.press("Enter")
@@ -121,6 +150,24 @@ for (const lang of ["en", "es"] as const) {
         else await expect(panel).toContainText(/few minutes|unos minutos/)
       }
       await expect(panel.locator(".cff-cancel")).toHaveCount(0)
+
+      const cancelled = lang === "en" ? "This class is cancelled." : "Esta clase está cancelada."
+      await payload.update({ collection: "enrollments", id: bookedId!, data: {
+        status: "cancelled", cancellationOutcome: "refund", cancellationAmount: 5000,
+      } })
+      await page.reload()
+      await expect(panel.locator(".cff-panel__off")).toContainText(/few minutes|unos minutos/)
+      await payload.update({ collection: "orders", id: balance.id, data: {
+        refunds: [{ stripeRefundId: `re_${uid()}`, amount: 5000, enrollment: bookedId!, at: new Date().toISOString() }],
+      } })
+      await page.reload()
+      await expect(panel.locator(".cff-panel__off")).toHaveText(cancelled)
+
+      const empty = track("sessions", await makeSession(payload, course.id))
+      await page.goto(`/admin/collections/sessions?class=${empty.id}`)
+      await panel.locator(".cff-cancel").press("Enter")
+      await confirm.press("Enter")
+      await expect(panel.locator(".cff-panel__off")).toHaveText(cancelled)
 
       const past = track("sessions", await makeSession(payload, course.id))
       await payload.update({ collection: "sessions", id: past.id, data: { startsAt: new Date(Date.now() - 86400000).toISOString() } })

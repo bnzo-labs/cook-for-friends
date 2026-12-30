@@ -5,10 +5,11 @@
  */
 import type { PayloadRequest } from "payload"
 
-import { getSeatSummary, listAttendees, type AttendeeRow } from "@/modules/commerce"
+import { getEnrollmentView, getSeatCancellationCap, getSeatSummary, listAttendees, type AttendeeRow } from "@/modules/commerce"
 
 import { upcoming } from "../actions/rules"
 import { contentLocale, courseTitleOf, fallbackLocaleOf, type SessionDoc } from "./calendar-data"
+import { isPendingRefund } from "./needs"
 import { dayKeyOf } from "./week"
 
 export type PanelData = {
@@ -17,6 +18,7 @@ export type PanelData = {
   startsAt: string
   day: string
   cancelled: boolean
+  refundsPending: boolean
   upcoming: boolean
   capacity: number
   confirmed: number
@@ -50,6 +52,23 @@ export function isNotFound(e: unknown): boolean {
   if (typeof e !== "object" || e === null) return false
   const { status, name } = e as { status?: unknown; name?: unknown }
   return status === 404 || status === 403 || name === "NotFound" || name === "Forbidden"
+}
+
+// Before the job runs, only seats with a positive balance need a refund.
+// Once cancelled, the order's linked refunds tell us when the payment arrived.
+async function hasPendingRefunds(rows: AttendeeRow[]) {
+  for (const { enrollmentId, enrollmentStatus } of rows) {
+    if (enrollmentStatus === "confirmed") {
+      const result = await getSeatCancellationCap(enrollmentId)
+      if (!result.ok) throw new Error("Seat balance unavailable")
+      if (result.data.cap > 0) return true
+    } else if (enrollmentStatus === "cancelled") {
+      const seat = await getEnrollmentView(enrollmentId)
+      if (!seat) throw new Error("Seat unavailable")
+      if (isPendingRefund(seat)) return true
+    }
+  }
+  return false
 }
 
 export async function loadClassPanel(req: PayloadRequest, id: number, lang: string): Promise<PanelData | null> {
@@ -93,6 +112,7 @@ export async function loadClassPanel(req: PayloadRequest, id: number, lang: stri
     startsAt: doc.startsAt,
     day: dayKeyOf(doc.startsAt),
     cancelled: doc.status === "cancelled",
+    refundsPending: doc.status === "cancelled" && await hasPendingRefunds(attendees),
     upcoming: upcoming(doc.status, doc.startsAt),
     capacity: summary.capacity,
     confirmed: summary.confirmed,

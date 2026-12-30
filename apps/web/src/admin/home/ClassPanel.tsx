@@ -93,8 +93,8 @@ export function ClassPanel({ entry, data, loadFailed, classId, closeHref, admin,
     <section className="cff-panel" aria-labelledby={HEADING}>
       <PanelFocus entry={entry} recordId={classId} headingId={HEADING} />
       <PanelHead closeHref={closeHref} words={t} title={data.courseTitle} />
-      <PanelActions key={data.id} id={data.id} settling={data.cancelled && Boolean(data.coming.length || data.waiting.length)} title={`${data.courseTitle}, ${day}`} lang={lang}>
-        {data.cancelled ? <p className="cff-panel__off">{t.classCancelled} {a.queued}</p> : null}
+      <PanelActions key={data.id} id={data.id} settling={data.cancelled && Boolean(data.refundsPending || data.coming.length || data.waiting.length)} title={`${data.courseTitle}, ${day}`} lang={lang}>
+        {data.cancelled ? <p className="cff-panel__off">{t.classCancelled} {data.refundsPending && a.queued}</p> : null}
         <dl className="cff-facts">
           <dt>{t.date}</dt>
           <dd>{longDate(data.day, lang)}</dd>
