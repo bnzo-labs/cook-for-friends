@@ -27,7 +27,7 @@ for (const lang of ["es", "en"] as const) {
       const course = track("courses", await makeCourse(payload, "in_person"))
       const titles = { fr: `Pomme ${key}`, en: `Apple ${key}` }
       for (const locale of ["fr", "en"] as const) {
-        await payload.update({ collection: "courses", id: course.id, locale, data: { title: titles[locale] } })
+        await payload.update({ collection: "courses", id: course.id, locale, data: { title: titles[locale], slug: `test-${locale}-${key}` } })
       }
       const session = track("sessions", await makeSession(payload, course.id))
       const order = track("orders", await makePaidOrder(payload, customer.id, course, { sessionId: session.id }))
