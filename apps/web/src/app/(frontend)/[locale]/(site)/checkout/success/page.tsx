@@ -1,9 +1,9 @@
 import { getTranslations } from "next-intl/server"
 import { Link } from "@/i18n/navigation"
 import { assertLocale } from "@/i18n/locale"
-import { Button } from "@/components/ui/button"
-import { Section, Container } from "@/components/layout"
+import { Container } from "@/components/layout"
 import type { Metadata } from "next"
+import "@/components/storefront/classes/classes.css"
 
 export async function generateMetadata({
   params,
@@ -15,6 +15,7 @@ export async function generateMetadata({
   return { title: t("success_meta_title"), robots: { index: false, follow: false } }
 }
 
+/** After payment: the page column and type of the class pages; one heading, the sentences, one button. */
 export default async function CheckoutSuccessPage({
   params,
 }: {
@@ -23,17 +24,15 @@ export default async function CheckoutSuccessPage({
   const locale = assertLocale((await params).locale)
   const t = await getTranslations({ locale, namespace: "storefront.booking" })
   return (
-    <Section spacing="hero">
-      <Container width="prose">
-        <div className="flex flex-col items-start gap-5">
-          <h1 className="font-display text-3xl font-semibold text-fg">{t("success_heading")}</h1>
-          <p className="text-lg text-fg">{t("success_body")}</p>
-          <p className="text-fg-muted">{t("success_guests")}</p>
-          <Button asChild size="lg">
-            <Link href="/courses">{t("success_back")}</Link>
-          </Button>
-        </div>
-      </Container>
-    </Section>
+    <Container className="cls-section cls-page">
+      <div className="cls-empty-state" data-after-payment="success">
+        <h1 className="cls-title">{t("success_heading")}</h1>
+        <p className="cls-lead">{t("success_body")}</p>
+        <p className="cls-lead">{t("success_guests")}</p>
+        <Link href="/courses" className="cls-cta">
+          {t("success_back")}
+        </Link>
+      </div>
+    </Container>
   )
 }

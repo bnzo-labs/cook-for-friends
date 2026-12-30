@@ -141,9 +141,19 @@ for (const locale of LOCALES) {
     test("a 60-character headline stays off the cake", async ({ page }) => {
       const long = "La pâtisserie se fait entre amis, en petit groupe, à Laval !"
       expect(long).toHaveLength(60)
-      for (const size of [{ width: 390, height: 844 }, { width: 1440, height: 900 }]) {
+      const sizes = [
+        { width: 390, height: 844 },
+        { width: 1440, height: 900 },
+        { width: 1600, height: 900 },
+        { width: 1920, height: 1080 },
+        { width: 2560, height: 1440 },
+      ]
+      for (const size of sizes) {
         await page.setViewportSize(size)
         await page.goto(home(locale))
+        // The page is edited only once React has taken it over (it sets data-film then). Before that, React
+        // finds text it didn't write, rebuilds the opening, and the boxes read below are gone for a moment.
+        await page.locator("[data-home-hero][data-film]").waitFor({ state: "attached" })
         await page.evaluate((text) => {
           const hero = document.querySelector<HTMLElement>("[data-home-hero]")!
           hero.dataset.length = "long" // what headingLength() gives past 44 characters
@@ -153,7 +163,11 @@ for (const locale of LOCALES) {
         const [h1, cta, media] = await Promise.all([box("[data-home-hero] h1"), box(".home-cta"), box(".home-media")])
         if (size.width >= 1000) {
           // Wide: the words end before the plate (42% across the photo).
-          expect(h1.x + h1.width).toBeLessThanOrEqual(media.x + 0.421 * media.width + 1)
+          expect(h1.x + h1.width, `${size.width}: words end before the plate`).toBeLessThanOrEqual(media.x + 0.421 * media.width + 1)
+          // The cake and the plate are whole: plate's right end and bottom on screen, cherries below the top.
+          expect(media.x + 0.8065 * media.width, `${size.width}: plate's right end`).toBeLessThanOrEqual(size.width + 1)
+          expect(media.y + 0.876 * media.height, `${size.width}: plate's bottom`).toBeLessThanOrEqual(size.height + 1)
+          expect(media.y + 0.235 * media.height, `${size.width}: cherries`).toBeGreaterThanOrEqual(-1)
         } else {
           // Upright: the button ends above the cherries (23.5% down the photo).
           expect(cta.y + cta.height).toBeLessThanOrEqual(media.y + 0.235 * media.height + 1)
@@ -212,7 +226,7 @@ test("the phone menu and Book show on phones only, the full links on laptops onl
 })
 
 test.describe("no sideways scroll", () => {
-  for (const width of [320, 390, 768, 1024, 1440]) {
+  for (const width of [320, 390, 768, 1024, 1440, 1920, 2560]) {
     for (const locale of LOCALES) {
       test(`${locale} at ${width}px`, async ({ page }) => {
         await page.setViewportSize({ width, height: 900 })

@@ -23,7 +23,7 @@ export function ReleaseOnMount() {
     status === "releasing" ? t("cancelled_releasing") : status === "released" ? t("cancelled_released") : t("cancelled_release_failed")
 
   return (
-    <p role="status" aria-live="polite" className="text-lg text-fg-muted">
+    <p role="status" aria-live="polite" className="cls-lead">
       {text}
     </p>
   )

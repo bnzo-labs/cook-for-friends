@@ -5,10 +5,15 @@
  */
 
 .home-hero {
-  --edge: clamp(20px, 5.556vw, 160px);   /* the opening follows the screen, not the page column */
+  --edge: clamp(20px, 5.556vw, 80px);   /* the left edge of the words: the page column, as the header, class list and footer */
+  container-type: inline-size;          /* so cqw below is the width of the opening, without the scrollbar, as the header's 100% */
 }
 @media (min-width: 720px) {
-  .home-hero { --edge: clamp(40px, 5.556vw, 160px); }
+  .home-hero { --edge: clamp(40px, 5.556vw, 80px); }
+}
+/* Past 1440px the page column stops growing and is centred: header, class list and footer start at (width - 1280px) / 2 */
+@media (min-width: 1441px) {
+  .home-hero { --edge: max(80px, calc((100cqw - 1280px) / 2)); }
 }
 
 /* ───────── Opening ─────────
@@ -140,6 +145,32 @@
     mask-image: linear-gradient(90deg, #000 43%, transparent 43%), var(--rest);
   }
 }
+/* Past 1440px the words follow the page column, which moves right as the screen widens. The plate must stay
+   clear of them, so the photo grows (--photo and the stage's --w stay one value) and moves the cake to the right,
+   only as far as the words need (5.5 times their type size, ending at 38% of the photo, where the plate is 42%).
+   Limits: the plate's right end stays on screen (97.5% of the width, so 120.9% of it for the photo), and so does its
+   bottom (a wider photo is taller). What the widest photo still can't give is taken from the type size (--h1). */
+@media (min-aspect-ratio: 5/4) and (min-width: 1441px) {
+  .home-hero {
+    --want: min(5.4vw, 9.6svh, 6rem);   /* 6rem: not smaller at 2560px than at 1920px, where the room is the same */
+    --page-edge: max(80px, calc((100cqw - 1280px) / 2));   /* the page column's left edge */
+    --edge: var(--page-edge);
+    --photo: max(
+      100cqw, 179svh,
+      min((var(--page-edge) + 5.5 * var(--want)) / .38, 120.9cqw, (100svh - var(--header-height) - 8px) / .3606, 264svh)
+    );
+    --reach: calc(.38 * var(--photo) + min(0px, 97.5cqw - .8065 * var(--photo)));   /* right end the words may reach */
+    --room: calc(var(--reach) - var(--edge));
+    --h1: clamp(2rem, min(var(--want), var(--room) / 5.5), 7.5rem);
+  }
+  .home-stage { --w: var(--photo); }
+}
+/* Ultrawide windows: the column is so far right that the words would have almost no room (26px at 5120 x 1440).
+   They always get at least 340px: the left edge moves left of the column, only as far as needed. Up to 2560px
+   the column's edge is kept exactly. */
+@media (min-aspect-ratio: 5/4) and (min-width: 2561px) {
+  .home-hero { --edge: max(40px, min(var(--page-edge), calc(var(--reach) - 340px))); }
+}
 @media (min-aspect-ratio: 5/4) and (min-width: 560px) and (min-height: 641px) {
   .home-hero p { margin-top: 20px; font-size: 1.125rem; }
   .home-cta { margin-top: 28px; }
@@ -154,6 +185,19 @@
   .home-film, .home-first { --below: radial-gradient(30% 40% at 100% 0, transparent 60%, #000); }
   .home-hero[data-film="playing"][data-lit] .home-photo { --rest: radial-gradient(30% 40% at 100% 0, #000 99%, transparent); }
 }
+
+/* Pause button: in the line of the opening's button, right after it. It takes no room of its own (the line is taller
+   than 44px already), so nothing moves when it appears or goes, and it lies where the button's own space already
+   keeps clear of the cake and the menu. 44px to touch; white on a dark disc, so it reads on any frame. */
+.home-film-toggle {
+  display: inline-grid; place-items: center; vertical-align: bottom; width: 44px; height: 44px; margin: 0 0 2px 12px; padding: 0;
+  border: 1px solid rgba(255, 255, 255, .6); border-radius: 50%;
+  background: rgba(30, 14, 40, .78); color: #fff; cursor: pointer;
+  transition: background-color 140ms;
+}
+.home-film-toggle:hover { background: rgba(30, 14, 40, .95); }
+.home-film-toggle:active { background: #1e0e28; }
+.home-film-toggle:focus-visible { outline: 2px solid #fff; outline-offset: 3px; }
 
 /* Reduced motion: the photo, directly */
 @media (prefers-reduced-motion: reduce) {
