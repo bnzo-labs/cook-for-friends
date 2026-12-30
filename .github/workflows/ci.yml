@@ -246,15 +246,16 @@ jobs:
   # contending on the same Stripe CLI account stream. This applies in both
   # modes (simpler than conditional concurrency; no-op for signed-events).
   # ---------------------------------------------------------------------------
-  # The browser tests run in parallel parts and the speed check has a runner of its own. Each
-  # part has its own database branch, build and server. To add a part, add a line with the next
-  # shard: every part is one more Neon branch per run.
+  # The browser tests run in two parallel parts; the second one also runs the speed check. Each
+  # part has its own database branch, build and server. The parts start after the integration job,
+  # when its branch is deleted, so a run never holds more than two Neon branches at a time: the
+  # plan has a limit per project, and a third part would reach it when several PRs run at once.
   # With the shared Stripe sandbox everything stays in one part, because every listener would
   # receive the events of all the others.
   e2e-parts:
     name: Browser · ${{ matrix.part.name }}
     runs-on: ubuntu-latest
-    needs: [verify]
+    needs: [verify, integration]
     timeout-minutes: ${{ vars.E2E_STRIPE_LIVE == 'true' && 75 || 45 }}
     strategy:
       fail-fast: false
@@ -263,8 +264,7 @@ jobs:
           ${{ fromJSON(vars.E2E_STRIPE_LIVE == 'true'
           && '[{"id":"all","name":"tests and speed","shard":"1/1","speed":true}]'
           || '[{"id":"tests-1","name":"tests 1 of 2","shard":"1/2","speed":false},
-          {"id":"tests-2","name":"tests 2 of 2","shard":"2/2","speed":false},
-          {"id":"speed","name":"speed","shard":"","speed":true}]') }}
+          {"id":"tests-2","name":"tests 2 of 2 and speed","shard":"2/2","speed":true}]') }}
     # Always serialized — prevents two concurrent stripe listen sessions competing
     # on the same Stripe test account stream. cancel-in-progress: false ensures a
     # queued run is never dropped; the previous run always finishes first.
@@ -530,7 +530,7 @@ jobs:
         run: pnpm exec playwright install --with-deps chromium
 
       - name: Run Playwright
-        if: steps.gate.outputs.enabled == 'true' && matrix.part.shard != ''
+        if: steps.gate.outputs.enabled == 'true'
         working-directory: apps/web
         env:
           CI: "1"

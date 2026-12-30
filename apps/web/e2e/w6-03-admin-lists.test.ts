@@ -61,8 +61,8 @@ const DAY = 86_400_000
 
 async function makeClass(offsetDays: number, opts: { status?: "scheduled" | "cancelled"; capacity?: number } = {}) {
   const payload = await getTestPayload()
-  const [course] = (await payload.find({ collection: "courses", limit: 1, depth: 0 })).docs
-  if (!course) throw new Error("W6-03 test needs a seeded course")
+  const [course] = (await payload.find({ collection: "courses", where: { format: { equals: "in_person" } }, limit: 1, depth: 0 })).docs
+  if (!course) throw new Error("W6-03 test needs a seeded in-person course")
   const startsAt = new Date(Date.now() + offsetDays * DAY)
   const session = await payload.create({
     collection: "sessions",
@@ -228,6 +228,7 @@ test.describe.serial("W6-03 admin lists", () => {
   }
 
   test("no sideways scroll on both lists, with and without the panel, and on the edit screen", async ({ page, baseURL }) => {
+    test.setTimeout(120_000) // 30 page loads: over 30 seconds on a slow CI machine
     await login(page, "es", baseURL!)
     const paths = [
       "/admin/collections/sessions", `/admin/collections/sessions?class=${busy.id}`, "/admin/collections/waitlist-entries",

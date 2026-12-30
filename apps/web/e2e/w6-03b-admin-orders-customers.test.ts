@@ -77,8 +77,8 @@ type World = Awaited<ReturnType<typeof makeWorld>>
 /** Fictional people, one class, and orders in every state the lists show. */
 async function makeWorld() {
   const payload = await getTestPayload()
-  const [course] = (await payload.find({ collection: "courses", limit: 1, depth: 0 })).docs
-  if (!course) throw new Error("W6-03b test needs a seeded course")
+  const [course] = (await payload.find({ collection: "courses", where: { format: { equals: "in_person" } }, limit: 1, depth: 0 })).docs
+  if (!course) throw new Error("W6-03b test needs a seeded in-person course")
   const startsAt = new Date(Date.now() + 3 * DAY)
   const session = await payload.create({
     collection: "sessions",
