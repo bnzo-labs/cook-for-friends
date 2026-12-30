@@ -359,6 +359,10 @@
       "see_all_courses": "See all courses",
       "see_all_products": "See all products"
     },
+    "experience": {
+      "scene_description": "A cake is covered in buttercream, decorated and cut, and one slice turns into a passion fruit marquesa, then a chocolate marquesa, then a tres leches, which comes apart into its ingredients.",
+      "skip_to_classes": "Skip the cake animation and go to the classes"
+    },
     "courses": {
       "heading": "Courses",
       "meta_title": "Courses — Cook for Friends",

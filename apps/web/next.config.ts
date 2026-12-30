@@ -36,6 +36,11 @@ const nextConfig: NextConfig = {
           isDevelopment: process.env.NODE_ENV === "development",
         }),
       },
+      // Versioned scroll media (public/scroll/cake-v1/): content never changes under a path.
+      {
+        source: "/scroll/:path*",
+        headers: [{ key: "Cache-Control", value: "public, max-age=31536000, immutable" }],
+      },
     ]
   },
   // NEXT_PUBLIC_* vars are automatically forwarded to all Turbopack workers
