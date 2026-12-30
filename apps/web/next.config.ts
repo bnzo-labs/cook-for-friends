@@ -1,3 +1,4 @@
+import { scopePayloadHints } from "./src/lib/payload-hint-headers"
 import { withPayload } from "@payloadcms/next/withPayload"
 import type { NextConfig } from "next"
 import { withSentryConfig } from "@sentry/nextjs/config"
@@ -46,7 +47,11 @@ const authToken = process.env.SENTRY_AUTH_TOKEN
 // W4-04: source maps upload only with SENTRY_AUTH_TOKEN (Vercel prod build); the SDK
 // deletes them after upload so they are never publicly reachable. Everything is a
 // no-op when the Sentry env is absent (CI, local).
-export default withSentryConfig(withNextIntl(withPayload(nextConfig)), {
+const payloadConfig = withPayload(nextConfig)
+const payloadHeaders = payloadConfig.headers!
+payloadConfig.headers = async () => scopePayloadHints(await payloadHeaders())
+
+export default withSentryConfig(withNextIntl(payloadConfig), {
   org: process.env.SENTRY_ORG,
   project: process.env.SENTRY_PROJECT,
   authToken,
