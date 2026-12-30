@@ -1,9 +1,10 @@
+import { money } from "@/admin/lists/record-words"
 import type { NumberFieldServerComponent } from "payload"
 
 /** Formats the read-only amount in the edit view. */
-function formatCents(value: unknown, locale: string): string {
+function formatCents(value: unknown): string {
   if (typeof value !== "number" || !Number.isFinite(value)) return "—"
-  return new Intl.NumberFormat(locale, { style: "currency", currency: "CAD" }).format(value / 100)
+  return money(value)
 }
 
 type Label = string | Record<string, string> | false | undefined
@@ -15,7 +16,7 @@ function labelText(label: Label, lang: "fr" | "en" | "es", fallback: string): st
 }
 
 /**
- * W4-07: read-only money (cents) in the edit view, formatted in dollars ("45,00 $").
+ * W4-07: read-only money (cents) in the edit view, formatted in dollars ("$45.00").
  * Commerce amounts are written by the webhook / seat logic, never typed by staff; the value
  * stays in the form state untouched.
  */
@@ -28,7 +29,7 @@ export const MoneyDisplay: NumberFieldServerComponent = ({ field, siblingData, i
       <span className="field-label" style={{ display: "block", marginBottom: 4 }}>
         {labelText(field.label as Label, lang, name)}
       </span>
-      <output style={{ fontVariantNumeric: "tabular-nums", fontSize: 16 }}>{formatCents(value, lang === "es" ? "es" : lang === "en" ? "en-CA" : "fr-CA")}</output>
+      <output style={{ fontVariantNumeric: "tabular-nums", fontSize: 16 }}>{formatCents(value)}</output>
     </div>
   )
 }

@@ -11,7 +11,7 @@ type MoneyOpts = Omit<NumberField, "type" | "name" | "hasMany" | "validate"> & {
 
 /**
  * Money in cents (CAD, integer, ≥ 0), shown READ-ONLY in dollars in the admin (W4-07): the
- * edit view renders `MoneyDisplay` (e.g. "45,00 $"), the list view `MoneyCell`. Commerce money
+ * edit view renders `MoneyDisplay` (e.g. "$45.00"), the list view `MoneyCell`. Commerce money
  * is written by the webhook / seat logic, never typed by staff.
  */
 export function moneyField({ admin, ...rest }: MoneyOpts): NumberField {
