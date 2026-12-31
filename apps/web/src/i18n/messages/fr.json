@@ -789,9 +789,9 @@
     "sessions": {
       "cancel": {
         "trigger": "Annuler cette place",
-        "trigger_aria_own": "Annuler votre place : {course}, {date}",
-        "trigger_aria_guest": "Annuler la place de {name} : {course}, {date}",
-        "trigger_aria_guest_unnamed": "Annuler la place d'une personne invitée : {course}, {date}",
+        "trigger_aria_own": "(votre place) : {course}, {date}",
+        "trigger_aria_guest": "(place de {name}) : {course}, {date}",
+        "trigger_aria_guest_unnamed": "(place d'une personne invitée) : {course}, {date}",
         "close": "Fermer",
         "title_own": "Annuler votre place ?",
         "title_guest": "Annuler la place de {name} ?",

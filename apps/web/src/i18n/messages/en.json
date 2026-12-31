@@ -789,9 +789,9 @@
     "sessions": {
       "cancel": {
         "trigger": "Cancel this seat",
-        "trigger_aria_own": "Cancel your seat: {course}, {date}",
-        "trigger_aria_guest": "Cancel {name}’s seat: {course}, {date}",
-        "trigger_aria_guest_unnamed": "Cancel the seat of a guest: {course}, {date}",
+        "trigger_aria_own": "(your seat): {course}, {date}",
+        "trigger_aria_guest": "({name}’s seat): {course}, {date}",
+        "trigger_aria_guest_unnamed": "(a guest’s seat): {course}, {date}",
         "close": "Close",
         "title_own": "Cancel your seat?",
         "title_guest": "Cancel {name}’s seat?",

@@ -40,7 +40,7 @@ const w = {} as {
   cancelled: { buyer: { id: number }; guestSeat: { id: number } }
   past: { buyer: { id: number } }
   empty: { id: number }
-  real: { buyer: { id: number }; ana: { id: number }; bo: { id: number }; own: { id: number } }
+  real: Record<Loc, { buyer: { id: number }; ana: { id: number }; bo: { id: number }; own: { id: number } }>
 }
 
 /** A class on its own date, with an address and a map link. */
@@ -121,16 +121,20 @@ test.beforeAll(async () => {
 
   // A real cancellation: a buyer with two guests, 48 h out (the credit tier). The order needs a payment
   // intent id, or the cancel route answers 409.
-  const f = await makeClass("Éclairs", 48)
-  const buyerF = await makeNamedCustomer(payload, { firstName: "Finn", lastName: "Real" })
-  const ana = await makeNamedCustomer(payload, { firstName: "Ana", lastName: "Uno" })
-  const bo = await makeNamedCustomer(payload, { firstName: "Bo", lastName: "Dos" })
-  const orderF = await makePaidOrder(payload, buyerF.id, f.course, { quantity: 3, sessionId: f.session.id })
-  await payload.update({ collection: "orders", id: orderF.id, data: { stripePaymentIntentId: `pi_${uid()}` }, overrideAccess: true })
-  const ownF = await makeSeat(payload, { sessionId: f.session.id, customerId: buyerF.id, orderId: orderF.id, index: 0 })
-  const anaSeat = await makeSeat(payload, { sessionId: f.session.id, customerId: ana.id, orderId: orderF.id, index: 1, attendeeName: "Ana Uno" })
-  const boSeat = await makeSeat(payload, { sessionId: f.session.id, customerId: bo.id, orderId: orderF.id, index: 2, attendeeName: "Bo Dos" })
-  w.real = { buyer: buyerF, ana: anaSeat, bo: boSeat, own: ownF }
+  // Each language gets its own buyer, class and guests, so the two tests never share a seat.
+  w.real = {} as typeof w.real
+  for (const [i, loc] of LOCALES.entries()) {
+    const f = await makeClass(`Éclairs ${loc}`, 48 + i)
+    const buyerF = await makeNamedCustomer(payload, { firstName: "Finn", lastName: "Real" })
+    const ana = await makeNamedCustomer(payload, { firstName: "Ana", lastName: "Uno" })
+    const bo = await makeNamedCustomer(payload, { firstName: "Bo", lastName: "Dos" })
+    const orderF = await makePaidOrder(payload, buyerF.id, f.course, { quantity: 3, sessionId: f.session.id })
+    await payload.update({ collection: "orders", id: orderF.id, data: { stripePaymentIntentId: `pi_${uid()}` }, overrideAccess: true })
+    const ownF = await makeSeat(payload, { sessionId: f.session.id, customerId: buyerF.id, orderId: orderF.id, index: 0 })
+    const anaSeat = await makeSeat(payload, { sessionId: f.session.id, customerId: ana.id, orderId: orderF.id, index: 1, attendeeName: "Ana Uno" })
+    const boSeat = await makeSeat(payload, { sessionId: f.session.id, customerId: bo.id, orderId: orderF.id, index: 2, attendeeName: "Bo Dos" })
+    w.real[loc] = { buyer: buyerF, ana: anaSeat, bo: boSeat, own: ownF }
+  }
 })
 
 async function signIn(page: Page, customerId: number, locale: Loc, next?: string) {
@@ -304,7 +308,7 @@ for (const locale of LOCALES) {
     test("the cancel dialog says whose seat it is: two guests are told apart", async ({ page }) => {
       await signIn(page, w.three.buyer.id, locale, P.account[locale])
       const triggers = rows(page).first().locator("[data-cancel-trigger]")
-      const labels = await triggers.evaluateAll((els) => els.map((el) => el.getAttribute("aria-label")))
+      const labels = await triggers.evaluateAll((els) => els.map((el) => el.textContent ?? ""))
       expect(new Set(labels).size).toBe(3)
       expect(labels[0]).toContain(locale === "fr" ? "votre place" : "your seat")
       expect(labels[1]).toContain(LONG_GUEST)
@@ -322,23 +326,24 @@ for (const locale of LOCALES) {
     })
 
     test("cancelling one of two guests: only that line changes, and focus lands on it", async ({ page }) => {
-      await signIn(page, w.real.buyer.id, locale, P.account[locale])
+      const wr = w.real[locale]
+      await signIn(page, wr.buyer.id, locale, P.account[locale])
       const line = (id: number) => page.locator(`[data-seat-row][data-enrollment-id="${id}"]`)
-      await line(w.real.ana.id).locator("[data-cancel-trigger]").click()
+      await line(wr.ana.id).locator("[data-cancel-trigger]").click()
       const dialog = page.locator("[data-cancel-dialog]")
       await expect(dialog.getByRole("heading")).toContainText("Ana Uno")
-      const response = page.waitForResponse((r) => r.request().method() === "POST" && r.url().endsWith(`/api/enrollments/${w.real.ana.id}/cancel`))
+      const response = page.waitForResponse((r) => r.request().method() === "POST" && r.url().endsWith(`/api/enrollments/${wr.ana.id}/cancel`))
       await dialog.locator("[data-cancel-confirm]").click()
       expect((await response).status()).toBe(200)
       // The credit code is shown until the dialog is closed.
       await expect(dialog.locator("code")).toBeVisible()
       await dialog.locator(".acc-btn.quiet").click()
       await expect(dialog).toBeHidden()
-      await expect(line(w.real.ana.id)).toHaveAttribute("data-status", "cancelled")
-      await expect(line(w.real.ana.id)).toContainText(t.cancelled)
-      await expect(line(w.real.ana.id).locator("[data-cancel-trigger]")).toHaveCount(0)
-      await expect(line(w.real.ana.id)).toBeFocused()
-      for (const id of [w.real.bo.id, w.real.own.id]) {
+      await expect(line(wr.ana.id)).toHaveAttribute("data-status", "cancelled")
+      await expect(line(wr.ana.id)).toContainText(t.cancelled)
+      await expect(line(wr.ana.id).locator("[data-cancel-trigger]")).toHaveCount(0)
+      await expect(line(wr.ana.id)).toBeFocused()
+      for (const id of [wr.bo.id, wr.own.id]) {
         await expect(line(id)).toHaveAttribute("data-status", "confirmed")
         await expect(line(id)).not.toContainText(t.cancelled)
         await expect(line(id).locator("[data-cancel-trigger]")).toHaveCount(1)
@@ -352,12 +357,19 @@ test.describe("real redirects", () => {
     test(`signed out, the account and receipts answer with a redirect to sign in (${locale})`, async ({ request }) => {
       const login = locale === "fr" ? "/fr/connexion" : "/en/auth/login"
       const receipts = locale === "fr" ? "/fr/compte/recus" : "/en/account/receipts"
-      for (const url of [P.account[locale], receipts, P.sessions[locale]]) {
+      for (const url of [P.account[locale], receipts]) {
         const res = await request.get(url, { maxRedirects: 0 })
         expect(res.status(), url).toBeGreaterThanOrEqual(300)
         expect(res.status(), url).toBeLessThan(400)
         expect(res.headers().location, url).toContain(login)
       }
+      // /account/sessions goes to /account first, which then goes to sign in.
+      const first = await request.get(P.sessions[locale], { maxRedirects: 0 })
+      expect(first.status()).toBeGreaterThanOrEqual(300)
+      expect(first.status()).toBeLessThan(400)
+      expect(new URL(first.headers().location!, "http://x").pathname).toBe(P.account[locale])
+      const followed = await request.get(P.sessions[locale])
+      expect(new URL(followed.url()).pathname).toContain(login)
     })
 
     test(`signed in, /account/sessions answers with a redirect to the account (${locale})`, async ({ page }) => {

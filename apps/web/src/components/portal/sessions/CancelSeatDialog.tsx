@@ -142,8 +142,9 @@ export function CancelSeatDialog({ enrollmentId, courseTitle, dateLabel, preview
   return (
     <Dialog open={open} onOpenChange={changeOpen}>
       <DialogTrigger asChild>
-        <button type="button" className="acc-textbtn" data-cancel-trigger aria-label={t(`trigger_aria_${who}`, { name, course: courseTitle, date: dateLabel })}>
+        <button type="button" className="acc-textbtn" data-cancel-trigger>
           {t("trigger")}
+          <span className="sr-only"> {t(`trigger_aria_${who}`, { name, course: courseTitle, date: dateLabel })}</span>
         </button>
       </DialogTrigger>
       <DialogContent
