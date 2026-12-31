@@ -7,7 +7,7 @@ import type { Locale } from "@/modules/_shared"
 
 import type { SeatRow } from "../data"
 import type { CancelContext } from "../sessions/types"
-import { seatOrdinals, type ClassGroup } from "./group-seats"
+import type { ClassGroup } from "./group-seats"
 import { accountPlaceLine } from "./place"
 import { SeatLine, seatStateKey } from "./SeatLine"
 
@@ -28,7 +28,7 @@ async function ClassRow({ group, locale, cancel }: { group: ClassGroup; locale: 
   const t = await getTranslations({ locale, namespace: "portal.classes" })
   const d = dateParts(group.startsAt, locale)
   const place = accountPlaceLine(group.place)
-  const ordinals = seatOrdinals(group.seats)
+  const ordinals = group.ordinals
   return (
     <li className={group.allOff ? "acc-class off" : "acc-class"} data-class-row data-session-id={group.sessionId}>
       <span className="acc-date" aria-hidden="true">

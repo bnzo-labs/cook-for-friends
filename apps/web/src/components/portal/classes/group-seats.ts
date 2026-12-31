@@ -13,13 +13,18 @@ export type ClassGroup = {
   seats: SeatRow[]
   /** No confirmed seat is left: the row is shown quieter. */
   allOff: boolean
+  /** Numbers for people who cannot be told apart by name, by enrollment id (see `seatOrdinals`). */
+  ordinals: Record<string, number>
 }
 
 /**
  * A number for each person who cannot be told apart by name on one class: two guests called the same,
  * or two with no name. Everyone else has none. Keys are enrollment ids. Never uses an email.
+ * Numbered by enrollment id, whatever the status or the display order, so cancelling one seat never
+ * moves the numbers of the others.
  */
-export function seatOrdinals(seats: readonly SeatRow[]): Record<string, number> {
+export function seatOrdinals(input: readonly SeatRow[]): Record<string, number> {
+  const seats = [...input].sort((a, b) => String(a.enrollmentId).localeCompare(String(b.enrollmentId), undefined, { numeric: true }))
   const key = (s: SeatRow): string | null => (s.isOwnSeat ? null : (s.guestName ?? "").trim().toLocaleLowerCase())
   const total = new Map<string, number>()
   for (const s of seats) {
@@ -69,6 +74,7 @@ export function groupSeatsByClass(seats: readonly SeatRow[]): { upcoming: ClassG
       upcoming: first.upcoming,
       seats: sorted,
       allOff: sorted.every((s) => s.status !== "confirmed"),
+      ordinals: seatOrdinals(sorted),
     }
   })
   const time = (g: ClassGroup) => new Date(g.startsAt).getTime()

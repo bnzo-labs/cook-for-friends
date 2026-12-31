@@ -82,7 +82,8 @@ for (const locale of LOCALES) {
       { firstName: "Ana", lastName: "Uno", email: `e2e+j07b-a-${locale}-${run}@example.test` },
       { firstName: "Bo", lastName: "Dos", email: `e2e+j07b-b-${locale}-${run}@example.test` },
     ]
-    const state: { checkout?: string; orderId?: number; orderNumber?: string; pdfUrl?: string | null } = {}
+    const state: { checkout?: string; orderId?: number; orderNumber?: string; pdfUrl?: string | null; next?: string | null } = {}
+    const publicClass = () => `${P.course[locale]}/${locale === "fr" ? w.inPerson.slugFr : w.inPerson.slugEn}`
 
     test("book three places, pay, and the page after payment leads to the account", async ({ page, request }) => {
       test.setTimeout(240_000)
@@ -109,7 +110,14 @@ for (const locale of LOCALES) {
       await expect(toAccount).toHaveAttribute("href", P.account[locale])
       // Not signed in yet: the link goes to sign in and remembers where the person was going.
       await toAccount.click()
-      await expect(page).toHaveURL(new RegExp(`${P.login[locale]}`))
+      await expect(page).toHaveURL(new RegExp(`${P.login[locale]}`), { timeout: 30_000 })
+      // The sign-in link in the next test is minted with this exact `next` value.
+      state.next = new URL(page.url()).searchParams.get("next")
+      expect(state.next).toBe(P.account[locale])
+
+      // Three of the four places are booked: one is left on the public class page.
+      await page.goto(publicClass())
+      await expect(page.locator(`[data-session-id="${sessions[locale]}"]`)).toHaveAttribute("data-seats-left", "1")
     })
 
     test("sign in by link, see the class with its two guests, download the receipt", async ({ page, request }) => {
@@ -124,16 +132,18 @@ for (const locale of LOCALES) {
         .not.toBeNull()
 
       const buyer = await customerByEmail(payload, buyerEmail)
-      await signIn(page, buyer!.id, locale, P.account[locale])
+      await signIn(page, buyer!.id, locale, state.next ?? undefined)
 
       const row = page.locator("[data-class-row]")
       await expect(row).toHaveCount(1)
       await expect(row.getByRole("heading", { level: 2 })).toHaveText(w.inPerson.title)
-      const lines = row.locator("[data-seat-row]")
-      await expect(lines).toHaveCount(3)
-      await expect(lines.nth(0)).toContainText(t.you)
-      await expect(lines.nth(1)).toContainText("Ana Uno")
-      await expect(lines.nth(2)).toContainText("Bo Dos")
+      await expect(row.locator("[data-seat-row]")).toHaveCount(3)
+      // Each person is on the line of their own enrollment.
+      const seats = await enrollmentsOf(payload, state.orderId!)
+      const byIndex = (i: number) => row.locator(`[data-seat-row][data-enrollment-id="${seats.find((s) => s.attendeeIndex === i)!.id}"]`)
+      await expect(byIndex(0)).toContainText(t.you)
+      await expect(byIndex(1)).toContainText("Ana Uno")
+      await expect(byIndex(2)).toContainText("Bo Dos")
       await expect(row.locator("[data-cancel-trigger]")).toHaveCount(3)
 
       await page.goto(P.receipts[locale])
@@ -143,6 +153,10 @@ for (const locale of LOCALES) {
       await expect(order).toContainText(t.places)
       await expect(order.locator("[data-order-status]")).toHaveCount(0)
       const link = order.locator("[data-receipt-link]")
+      // The name holds the visible words, then says which order.
+      await expect(link).toHaveAccessibleName(
+        new RegExp(`^${locale === "fr" ? "Télécharger le reçu" : "Download receipt"} ${locale === "fr" ? "de la commande" : "for order"} ${state.orderNumber}$`),
+      )
       const box = (await link.boundingBox())!
       expect(box.height).toBeGreaterThanOrEqual(44)
       const href = (await link.getAttribute("href"))!
@@ -154,7 +168,7 @@ for (const locale of LOCALES) {
 
     test("cancel one guest: the line changes and the place is free on the public class page", async ({ page }) => {
       const buyer = await customerByEmail(payload, buyerEmail)
-      await signIn(page, buyer!.id, locale, P.account[locale])
+      await signIn(page, buyer!.id, locale, state.next ?? undefined)
       const seats = await enrollmentsOf(payload, state.orderId!)
       const anaSeat = seats.find((s) => s.attendeeIndex === 1)!
       const line = (id: number) => page.locator(`[data-seat-row][data-enrollment-id="${id}"]`)
@@ -179,8 +193,8 @@ for (const locale of LOCALES) {
         expect(refunds).toHaveLength(1)
       }
 
-      // The public class page: 4 places, 3 booked, 1 cancelled: 2 left.
-      await page.goto(`${P.course[locale]}/${locale === "fr" ? w.inPerson.slugFr : w.inPerson.slugEn}`)
+      // The public class page: 4 places, 3 booked, 1 cancelled: 2 left (it was 1 before).
+      await page.goto(publicClass())
       await expect(page.locator(`[data-session-id="${sessions[locale]}"]`)).toHaveAttribute("data-seats-left", "2")
     })
 
@@ -203,11 +217,30 @@ for (const locale of LOCALES) {
 // ───────── Pictures and checks of the account pages ─────────
 
 const HOUR = 3_600_000
-const w2 = {} as { statuses: { id: number }; empty: { id: number }; plain: { id: number } }
+/** The profile form's own save button (the account menu has a sign-out form too). */
+const PROFILE_SAVE = "form:has(#profile-first) button[type=submit]"
+type World2 = { statuses: { id: number }; empty: { id: number }; plain: { id: number } }
+let w2Promise: Promise<World2> | undefined
 
-test.describe("receipts, profile, after payment and the waitlist link", () => {
-  test.beforeAll(async () => {
-    test.setTimeout(240_000)
+/**
+ * Customers for the account-page tests and the pictures. Built once per worker, on first use, so a retry or
+ * another worker never finds it empty (a `beforeAll` of one describe is not seen by the others).
+ */
+function world2(): Promise<World2> {
+  w2Promise ??= buildWorld2()
+  return w2Promise
+}
+// Filled by `useWorld2`, read by the tests below.
+let w2 = {} as World2
+function useWorld2() {
+  test.beforeEach(async () => {
+    test.setTimeout(300_000)
+    w2 = await world2()
+  })
+}
+
+async function buildWorld2(): Promise<World2> {
+  {
     const course = await payload.create({
       collection: "courses",
       data: { title: "Pâtes fraîches", slug: `w607b-${uid()}`, format: "in_person", price: 5000, status: "published", _status: "published" },
@@ -235,10 +268,16 @@ test.describe("receipts, profile, after payment and the waitlist link", () => {
     await make(4, { status: "refunded", pdf: true })
     await make(5, { status: "cancelled" })
     await make(6, { status: "pending" })
-    w2.statuses = customer
-    w2.empty = await makeNamedCustomer(payload, { locale: "en" })
-    w2.plain = await makeNamedCustomer(payload, { firstName: "Paul", lastName: "Profile" })
-  })
+    return {
+      statuses: customer,
+      empty: await makeNamedCustomer(payload, { locale: "en" }),
+      plain: await makeNamedCustomer(payload, { firstName: "Paul", lastName: "Profile" }),
+    }
+  }
+}
+
+test.describe("receipts, profile, after payment and the waitlist link", () => {
+  useWorld2()
 
   for (const locale of LOCALES) {
     test(`receipts ${locale}: newest first, every status in words, 44px download, amounts aligned right`, async ({ page }) => {
@@ -283,7 +322,7 @@ test.describe("receipts, profile, after payment and the waitlist link", () => {
 
     test(`profile ${locale}: errors beside their field, focus on the first, nothing typed is lost, one save`, async ({ page }) => {
       await signIn(page, w2.plain.id, locale, P.profile[locale])
-      const save = page.locator("form button[type=submit]")
+      const save = page.locator(PROFILE_SAVE)
       await expect(page.getByRole("heading", { level: 1 })).toHaveText(locale === "fr" ? "Profil" : "Profile")
       await page.locator("#profile-first").fill("Paulette")
       await page.locator("#profile-phone").fill("call me maybe")
@@ -323,9 +362,38 @@ test.describe("receipts, profile, after payment and the waitlist link", () => {
       await signIn(page, c.id, locale, P.profile[locale])
       const other: Loc = locale === "fr" ? "en" : "fr"
       await page.locator("#profile-language").selectOption(other)
-      await page.locator("form button[type=submit]").click()
+      await page.locator(PROFILE_SAVE).click()
       await page.waitForURL(`**${P.profile[other]}?saved=1`)
       await expect(page.locator("[data-profile-saved]")).toBeVisible()
+    })
+
+    test(`profile ${locale}: without JavaScript the form posts and saves, and no field reaches the address`, async ({ browser, baseURL }) => {
+      const c = await makeNamedCustomer(payload, { locale })
+      const context = await browser.newContext({ javaScriptEnabled: false, baseURL })
+      try {
+        const page = await context.newPage()
+        // Sign in: the verify page needs JavaScript for its button, so set the session through the verify API
+        // with scripts on, then carry the cookies into the script-free context.
+        const withJs = await browser.newContext({ baseURL })
+        const jsPage = await withJs.newPage()
+        await signIn(jsPage, c.id, locale, P.profile[locale])
+        await context.addCookies(await withJs.cookies())
+        await withJs.close()
+
+        await page.goto(P.profile[locale])
+        await page.locator("#profile-phone").fill("+1 514 555 0199")
+        await page.locator("#profile-dietary").fill("no shellfish")
+        await page.locator(PROFILE_SAVE).click()
+        await page.waitForLoadState("load")
+        const url = new URL(page.url())
+        expect(url.search, "no field in the address").toBe("")
+        expect(url.pathname).toBe(P.profile[locale])
+        await expect(page.locator("#profile-phone")).toHaveCount(1)
+        const stored = await payload.findByID({ collection: "customers", id: c.id, overrideAccess: true })
+        expect(stored).toMatchObject({ phone: "+1 514 555 0199", dietaryNotes: "no shellfish" })
+      } finally {
+        await context.close()
+      }
     })
 
     test(`waitlist link ${locale}: opening it removes no one; every state has the sign-in look and its own title`, async ({ page }) => {
@@ -348,6 +416,8 @@ test.describe("receipts, profile, after payment and the waitlist link", () => {
   }
 })
 
+test.describe("pictures", () => {
+useWorld2()
 for (const locale of LOCALES) {
   test(`pictures ${locale}`, async ({ page }) => {
     test.setTimeout(300_000)
@@ -367,14 +437,14 @@ for (const locale of LOCALES) {
     }
     await go(w2.statuses.id, P.receipts[locale])
     await expect(page.locator("[data-order-row]")).toHaveCount(4)
-    await snap("receipts-all-statuses")
+    await snap("receipts-paid-and-refunded")
     await go(w2.empty.id, P.receipts[locale])
     await snap("receipts-empty")
     await go(w2.plain.id, P.profile[locale])
     await snap("profile")
     await page.locator("#profile-phone").fill("call me maybe")
     await page.locator("#profile-dietary").fill("x".repeat(501))
-    await page.locator("form button[type=submit]").click()
+    await page.locator(PROFILE_SAVE).click()
     await expect(page.locator("#profile-phone-error")).toBeVisible()
     await snap("profile-errors")
     await page.goto(P.success[locale])
@@ -398,3 +468,4 @@ for (const locale of LOCALES) {
     }
   })
 }
+})

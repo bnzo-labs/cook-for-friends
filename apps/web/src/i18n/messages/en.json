@@ -645,11 +645,11 @@
       "remove": {
         "meta_title": "Leave the waitlist",
         "title": "Leave the waitlist?",
-        "intro": "Confirm and we'll stop emailing you about this session.",
+        "intro": "Confirm and we'll stop emailing you about this class.",
         "submit": "Remove me from the waitlist",
         "submitting": "Removing…",
         "done_title": "Done",
-        "done": "You're off the waitlist and won't be emailed about this session.",
+        "done": "You're off the waitlist and won't be emailed about this class.",
         "invalid_title": "Link invalid or expired",
         "invalid_body": "This link is no longer valid. If you still receive waitlist emails, contact us.",
         "error_generic": "Something went wrong. Try again in a moment."
@@ -860,10 +860,9 @@
       "order_number": "Order {number}",
       "total": "Total",
       "download": "Download receipt",
-      "download_aria": "Download the receipt for order {number}",
+      "download_for": "for order {number}",
       "preparing": "Receipt being prepared",
       "status": {
-        "paid": "Paid",
         "refunded": "Refunded",
         "partially_refunded": "Partially refunded",
         "cancelled": "Cancelled",

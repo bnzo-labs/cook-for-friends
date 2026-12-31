@@ -35,13 +35,16 @@ const FIELD_ID: Record<ProfileField, string> = {
 }
 
 /**
- * The profile, in the look of the booking form. The form is sent from `onSubmit` (not as a form action), so React
- * never resets it: after an error nothing the person typed is lost.
+ * The profile, in the look of the booking form. The form has the server action as its `action`, so without
+ * JavaScript (or before it has loaded) it posts and saves, and no field ever reaches the address. With
+ * JavaScript `onSubmit` takes over and prevents the default, so React never resets the form: after an error
+ * nothing the person typed is lost.
  */
 export function ProfileForm({ values, savedFlash, action }: ProfileFormProps) {
   const t = useTranslations("portal.profile")
   const [state, formAction, pending] = useActionState<ProfileActionState, FormData>(action, { status: "idle" })
-  // The result is about what was sent: it goes away as soon as the person edits again.
+  // The result is about what was sent: it goes away when the person edits after the answer. Edits made while a
+  // save is running do not count, or a failed save could be hidden.
   const [edited, setEdited] = useState(false)
   const inFlight = useRef(false)
   // A field's error stays until the next answer, so fixing one field does not hide the others.
@@ -76,7 +79,16 @@ export function ProfileForm({ values, savedFlash, action }: ProfileFormProps) {
   const failed = !pending && !edited && state.status === "error"
 
   return (
-    <form onSubmit={onSubmit} onChange={() => setEdited(true)} noValidate aria-busy={pending} className="cls-form acc-profile">
+    <form
+      action={formAction}
+      onSubmit={onSubmit}
+      onChange={() => {
+        if (!inFlight.current) setEdited(true)
+      }}
+      noValidate
+      aria-busy={pending}
+      className="cls-form acc-profile"
+    >
       <FormField look="site" id="profile-email" label={t("email_label")} help={t("email_help")} className="acc-w-lg">
         {(c) => <Input {...c} name="email" type="email" value={values.email} readOnly className="h-12 bg-surface-muted" />}
       </FormField>

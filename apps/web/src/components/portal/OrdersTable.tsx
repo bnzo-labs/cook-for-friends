@@ -39,10 +39,10 @@ export async function OrdersTable({ orders, lines, locale }: OrdersTableProps) {
                     {item.startsAt ? (
                       <>
                         <time dateTime={item.startsAt}>{t("class_on", { date: formatOrderDate(item.startsAt, locale) })}</time>
-                        {" · "}
+                        {item.places != null ? " · " : null}
                       </>
                     ) : null}
-                    {t("places", { count: item.places })}
+                    {item.places != null ? <span className="acc-nobreak">{t("places", { count: item.places })}</span> : null}
                   </p>
                 </div>
               ))}
@@ -51,15 +51,6 @@ export async function OrdersTable({ orders, lines, locale }: OrdersTableProps) {
                   {t(`status.${order.status}`)}
                 </p>
               ) : null}
-              <p className="acc-order-meta">
-                {paidOn ? (
-                  <>
-                    <time dateTime={order.paidAt ?? undefined}>{t("paid_on", { date: paidOn })}</time>
-                    {" · "}
-                  </>
-                ) : null}
-                {t("order_number", { number: order.number })}
-              </p>
             </div>
             <div className="acc-order-side">
               <p className="acc-amount">
@@ -69,12 +60,12 @@ export async function OrdersTable({ orders, lines, locale }: OrdersTableProps) {
               {order.hasReceipt ? (
                 <a
                   href={`/api/orders/${encodeURIComponent(String(order.id))}/receipt`}
-                  aria-label={t("download_aria", { number: order.number })}
                   data-receipt-link
                   className="acc-receipt"
                 >
                   <DownloadSimple aria-hidden="true" size={18} />
                   {t("download")}
+                  <span className="sr-only"> {t("download_for", { number: order.number })}</span>
                 </a>
               ) : EXPECTS_RECEIPT.has(order.status) ? (
                 <span className="acc-receipt-wait" data-receipt-pending>
@@ -82,6 +73,17 @@ export async function OrdersTable({ orders, lines, locale }: OrdersTableProps) {
                 </span>
               ) : null}
             </div>
+            <p className="acc-order-meta">
+              {paidOn ? (
+                <>
+                  <time dateTime={order.paidAt ?? undefined} className="acc-nobreak">
+                    {t("paid_on", { date: paidOn })}
+                  </time>
+                  {" · "}
+                </>
+              ) : null}
+              <span className="acc-nobreak">{t("order_number", { number: order.number })}</span>
+            </p>
           </li>
         )
       })}

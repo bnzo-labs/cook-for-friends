@@ -645,11 +645,11 @@
       "remove": {
         "meta_title": "Quitter la liste d'attente",
         "title": "Quitter la liste d'attente ?",
-        "intro": "Confirmez et nous cesserons de vous écrire au sujet de cette séance.",
+        "intro": "Confirmez et nous cesserons de vous écrire au sujet de ce cours.",
         "submit": "Me retirer de la liste d'attente",
         "submitting": "Retrait en cours…",
         "done_title": "C'est fait",
-        "done": "Vous n'êtes plus sur la liste d'attente et ne recevrez plus de courriel pour cette séance.",
+        "done": "Vous n'êtes plus sur la liste d'attente et ne recevrez plus de courriel pour ce cours.",
         "invalid_title": "Lien invalide ou expiré",
         "invalid_body": "Ce lien n'est plus valide. Si vous recevez encore des courriels de liste d'attente, contactez-nous.",
         "error_generic": "Une erreur est survenue. Réessayez dans un instant."
@@ -860,10 +860,9 @@
       "order_number": "Commande {number}",
       "total": "Total",
       "download": "Télécharger le reçu",
-      "download_aria": "Télécharger le reçu de la commande {number}",
+      "download_for": "de la commande {number}",
       "preparing": "Reçu en préparation",
       "status": {
-        "paid": "Payée",
         "refunded": "Remboursée",
         "partially_refunded": "Remboursée en partie",
         "cancelled": "Annulée",

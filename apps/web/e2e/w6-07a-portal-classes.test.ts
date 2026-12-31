@@ -44,6 +44,8 @@ const w = {} as {
   empty: { id: number }
   same: { buyer: { id: number } }
   real: Record<Loc, { buyer: { id: number }; ana: { id: number }; bo: { id: number }; own: { id: number } }>
+  /** A real order with two guests called the same and two without a name, per language. */
+  dup: Record<Loc, { buyer: { id: number }; alex: [{ id: number }, { id: number }]; none: [{ id: number }, { id: number }] }>
 }
 
 /** A class on its own date, with an address and a map link. */
@@ -149,6 +151,22 @@ test.beforeAll(async () => {
     const anaSeat = await makeSeat(payload, { sessionId: f.session.id, customerId: ana.id, orderId: orderF.id, index: 1, attendeeName: "Ana Uno" })
     const boSeat = await makeSeat(payload, { sessionId: f.session.id, customerId: bo.id, orderId: orderF.id, index: 2, attendeeName: "Bo Dos" })
     w.real[loc] = { buyer: buyerF, ana: anaSeat, bo: boSeat, own: ownF }
+  }
+
+  // Same names, really cancelled: the numbers must stay with their seats.
+  w.dup = {} as typeof w.dup
+  for (const [i, loc] of LOCALES.entries()) {
+    const h = await makeClass(`Gnocchis ${loc}`, 60 + i)
+    const buyerH = await makeNamedCustomer(payload, { firstName: "Hugo", lastName: "Dup" })
+    const orderH = await makePaidOrder(payload, buyerH.id, h.course, { quantity: 5, sessionId: h.session.id })
+    await payload.update({ collection: "orders", id: orderH.id, data: { stripePaymentIntentId: `pi_${uid()}` }, overrideAccess: true })
+    await makeSeat(payload, { sessionId: h.session.id, customerId: buyerH.id, orderId: orderH.id, index: 0 })
+    const seats: { id: number }[] = []
+    for (const [n, attendeeName] of ["Alex Martin", "Alex Martin", undefined, undefined].entries()) {
+      const guest = await makeNamedCustomer(payload, { firstName: `Dup${n}`, lastName: "Guest" })
+      seats.push(await makeSeat(payload, { sessionId: h.session.id, customerId: guest.id, orderId: orderH.id, index: n + 1, attendeeName }))
+    }
+    w.dup[loc] = { buyer: buyerH, alex: [seats[0]!, seats[1]!], none: [seats[2]!, seats[3]!] }
   }
 })
 
@@ -374,9 +392,11 @@ for (const locale of LOCALES) {
       expect(names).toContain(NO_SPACE_GUEST)
       expect(new Set(names).size).toBe(names.length)
       await expect(row).not.toContainText("@")
-      const triggers = row.locator("[data-cancel-trigger]")
-      const accessible = await triggers.evaluateAll((els) => els.map((el) => el.textContent ?? ""))
-      expect(new Set(accessible).size).toBe(accessible.length)
+      // What a screen reader says: each button names its own person, with the number.
+      const triggerOf = (who: string) => row.locator("[data-seat-row]", { hasText: who }).locator("[data-cancel-trigger]")
+      for (const who of ["Alex Martin (1)", "Alex Martin (2)", `${guest} (1)`, `${guest} (2)`]) {
+        await expect(triggerOf(who)).toHaveAccessibleName(new RegExp(who.replace(/[()]/g, "\\$&")))
+      }
       await row.locator("[data-seat-row]", { hasText: "Alex Martin (2)" }).locator("[data-cancel-trigger]").click()
       const dialog = page.locator("[data-cancel-dialog]")
       await expect(dialog.getByRole("heading")).toContainText(locale === "fr" ? "Annuler la place de Alex Martin (2)" : "Cancel Alex Martin (2)")
@@ -403,6 +423,39 @@ for (const locale of LOCALES) {
         return rects.filter((r) => r.bottom >= bottom - 1).reduce((sum, r) => sum + r.width, 0)
       })
       expect(lastLine).toBeGreaterThan(40)
+    })
+
+    test("cancelling guest (1) of two with the same name, or none: the numbers stay with their seats", async ({ page }) => {
+      const wd = w.dup[locale]
+      await signIn(page, wd.buyer.id, locale, P.account[locale])
+      const guest = locale === "fr" ? "Invité·e" : "Guest"
+      const line = (id: number) => page.locator(`[data-seat-row][data-enrollment-id="${id}"]`)
+      const who = (id: number) => line(id).locator(".acc-seat-who")
+      // Before: numbered in booking order.
+      await expect(who(wd.alex[0].id)).toContainText("Alex Martin (1)")
+      await expect(who(wd.alex[1].id)).toContainText("Alex Martin (2)")
+      await expect(who(wd.none[0].id)).toContainText(`${guest} (1)`)
+      await expect(who(wd.none[1].id)).toContainText(`${guest} (2)`)
+      for (const [first, second, label] of [
+        [wd.alex[0], wd.alex[1], "Alex Martin"],
+        [wd.none[0], wd.none[1], guest],
+      ] as const) {
+        await line(first.id).locator("[data-cancel-trigger]").click()
+        const dialog = page.locator("[data-cancel-dialog]")
+        await expect(dialog.getByRole("heading")).toContainText(`${label} (1)`)
+        const response = page.waitForResponse((r) => r.request().method() === "POST" && r.url().endsWith(`/api/enrollments/${first.id}/cancel`))
+        await dialog.locator("[data-cancel-confirm]").click()
+        expect((await response).status()).toBe(200)
+        await dialog.locator(".acc-btn.quiet").click()
+        await expect(dialog).toBeHidden()
+        // After: the cancelled seat is still (1), the other still (2).
+        await expect(line(first.id)).toHaveAttribute("data-status", "cancelled")
+        await expect(who(first.id)).toContainText(`${label} (1)`)
+        await expect(who(first.id)).toContainText(t.cancelled)
+        await expect(who(second.id)).toContainText(`${label} (2)`)
+        await expect(who(second.id)).not.toContainText(t.cancelled)
+        await expect(line(second.id).locator("[data-cancel-trigger]")).toHaveAccessibleName(new RegExp(`${label} \\(2\\)`))
+      }
     })
 
     test("cancelling one of two guests: only that line changes, and focus lands on it", async ({ page }) => {
