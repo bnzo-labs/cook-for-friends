@@ -70,7 +70,7 @@ export const logFailure = (what: string) => (e: unknown): null => {
 }
 
 /** The class panel for the open class, or nothing when no class is open. */
-export async function panelFor(r: Ready, closeHref: string, backLabel: string): Promise<ReactNode> {
+export async function panelFor(r: Ready, closeHref: string, backLabel: string, entry?: number | null): Promise<ReactNode> {
   if (r.openId === null) return null
   let data: PanelData | null = null
   let failed = false
@@ -82,6 +82,7 @@ export async function panelFor(r: Ready, closeHref: string, backLabel: string): 
   }
   return (
     <ClassPanel
+      entry={entry}
       data={data}
       loadFailed={failed}
       classId={r.openId}

@@ -4,7 +4,7 @@ import { monthDay, weekdayShort } from "../home/format"
 import type { Lang } from "../frame/strings"
 import { DataTable, type Column } from "./DataTable"
 import { isDrawer, logFailure, panelFor, payloadDrawerList, readyFor, type ListProps } from "./list-context"
-import { listHref, parseFilter, type ListState } from "./list-params"
+import { listHref, parseRecordId, parseFilter, type ListState } from "./list-params"
 import { ListScreen } from "./ListScreen"
 import { listWords } from "./strings"
 import { loadWaitlist, WAITLIST_FILTERS, type WaitlistRow } from "./waitlist-data"
@@ -49,16 +49,17 @@ export async function WaitlistListView(props: ListProps) {
   const r = await readyFor(props)
   const filter = parseFilter(r.rawFilter, WAITLIST_FILTERS)
   const base = `${r.admin}/collections/waitlist-entries`
+  const entry = r.openId && parseRecordId(props.searchParams?.entry)
   const state: ListState = { filter, page: r.page, openId: r.openId }
   const hrefWith = (patch: Partial<ListState>) => listHref(base, { ...state, ...patch }, WAITLIST_FILTERS[0])
 
   const [loaded, panel] = await Promise.all([
     loadWaitlist(props.payload, r.req, { filter, page: r.page, lang: r.lang }).catch(logFailure("waitlist.list.failed")),
-    panelFor(r, hrefWith({ openId: null }), r.w.waitlistTitle),
+    panelFor(r, hrefWith({ openId: null }), r.w.waitlistTitle, entry),
   ])
   return (
     <ListScreen
-      address={hrefWith({ page: loaded?.paging.page ?? r.page })}
+      address={hrefWith({ page: loaded?.paging.page ?? r.page }) + (entry ? `&entry=${entry}` : "")}
       title={r.w.waitlistTitle}
       filtersLabel={r.w.filtersLabel}
       filters={WAITLIST_FILTERS.map((key) => ({ key, label: r.w.waitFilter[key], count: loaded?.counts[key] ?? 0, href: hrefWith({ filter: key, page: 1, openId: null }) }))}
@@ -74,9 +75,9 @@ export async function WaitlistListView(props: ListProps) {
             rows={loaded.rows}
             columns={columns(r.lang, r.w, r.admin)}
             rowKey={(x) => String(x.id)}
-            hrefOf={(x) => hrefWith({ openId: x.classId })}
+            hrefOf={(x) => hrefWith({ openId: x.classId }) + `&entry=${x.id}`}
             idOf={(x) => x.classId}
-            isOpen={(x) => x.classId === r.openId}
+            isOpen={(x) => x.classId === r.openId && (!entry || entry === x.id)}
             card={(x) => ({
               title: personOf(x),
               right: r.w.entryStatus[x.status],

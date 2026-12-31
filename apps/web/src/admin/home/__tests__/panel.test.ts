@@ -38,11 +38,11 @@ describe("toComing", () => {
       row({ phone: "514 555 0100", dietaryNotes: "No nuts" }),
       row({ enrollmentStatus: "cancelled", email: "gone@example.com" }),
       row({ enrollmentStatus: "refunded", email: "refunded@example.com" }),
-      row({ firstName: "", lastName: "", email: "only@example.com" }),
+      row({ enrollmentId: 9, attendance: "absent", firstName: "", lastName: "", email: "only@example.com" }),
     ])
     expect(people).toEqual([
-      { name: "Ana Ruiz", email: "ana@example.com", phone: "514 555 0100", dietary: "No nuts" },
-      { name: "only@example.com", email: "only@example.com", phone: "", dietary: "" },
+      { enrollmentId: 1, attendance: "unknown", name: "Ana Ruiz", email: "ana@example.com", phone: "514 555 0100", dietary: "No nuts" },
+      { enrollmentId: 9, attendance: "absent", name: "only@example.com", email: "only@example.com", phone: "", dietary: "" },
     ])
   })
 })

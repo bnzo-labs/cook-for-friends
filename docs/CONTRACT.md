@@ -454,6 +454,7 @@ Unless `SHOP_ENABLED=1`, POST to `/api/dessert-checkout` and `/api/cake-requests
 | `POST /api/waitlist` | scheduling | public, Origin check, 5/IP/h + 3/email/h | `{ sessionId, email, locale }` → `200 { ok: true }` always on valid input |
 | `POST /api/enrollments/:id/cancel` | scheduling | customer (**buyer** of the seat's order) or staff, Origin check | → `{ outcome, amount }` \| `403/404` \| `409 CONFLICT` \| `502 UPSTREAM` (retryable) |
 | `POST /api/enrollments/:id/attendance` | scheduling | staff, Origin check | `{ attendance }` → `200` \| `409` — CCR-W3-5 |
+| `POST /api/admin-class` | admin | staff, Origin check | `{ id, action: "preview" }` → `{ seats, total, waiting }` (cents), `"cancel"` with matching `preview` → queues session cancellation, `"email"` → `{ sent }` newly notified entries. 409 if unavailable or stale. |
 | `GET /api/video/playback?lessonId=` | video | customer + entitlement (preview: any customer) | → `{ url, posterUrl?, expiresAt }` \| `401` \| `403` \| `503` (none); `private, no-store`; 120/customer/h |
 | `POST /api/video/webhook` | video | provider signature (`MUX_WEBHOOK_SECRET`; absent → 503) | raw body → `200` (also on replay/unknown lesson) — CCR-W3-7 |
 | `POST /api/video/uploads` | video | staff, Origin check | `{ lessonId }` → `{ uploadUrl, uploadId }` — CCR-W3-7 |

@@ -5,9 +5,11 @@
  */
 import type { PayloadRequest } from "payload"
 
-import { getSeatSummary, listAttendees, type AttendeeRow } from "@/modules/commerce"
+import { getEnrollmentView, getSeatCancellationCap, getSeatSummary, listAttendees, type AttendeeRow } from "@/modules/commerce"
 
+import { upcoming } from "../actions/rules"
 import { contentLocale, courseTitleOf, fallbackLocaleOf, type SessionDoc } from "./calendar-data"
+import { isPendingRefund } from "./needs"
 import { dayKeyOf } from "./week"
 
 export type PanelData = {
@@ -16,11 +18,13 @@ export type PanelData = {
   startsAt: string
   day: string
   cancelled: boolean
+  refundsPending: boolean
+  upcoming: boolean
   capacity: number
   confirmed: number
   left: number
-  waiting: { email: string; since: string }[]
-  coming: { name: string; email: string; phone: string; dietary: string }[]
+  waiting: { notified: boolean; email: string; since: string }[]
+  coming: { enrollmentId: AttendeeRow["enrollmentId"]; attendance: AttendeeRow["attendance"]; name: string; email: string; phone: string; dietary: string }[]
 }
 
 /** The `class` value of the URL: digits only, anything else is no class. */
@@ -34,6 +38,8 @@ export function toComing(rows: AttendeeRow[]): PanelData["coming"] {
   return rows
     .filter((r) => r.enrollmentStatus === "confirmed")
     .map((r) => ({
+      enrollmentId: r.enrollmentId,
+      attendance: r.attendance,
       name: [r.firstName, r.lastName].filter(Boolean).join(" ") || r.email,
       email: r.email,
       phone: r.phone ?? "",
@@ -46,6 +52,23 @@ export function isNotFound(e: unknown): boolean {
   if (typeof e !== "object" || e === null) return false
   const { status, name } = e as { status?: unknown; name?: unknown }
   return status === 404 || status === 403 || name === "NotFound" || name === "Forbidden"
+}
+
+// Before the job runs, only seats with a positive balance need a refund.
+// Once cancelled, the order's linked refunds tell us when the payment arrived.
+async function hasPendingRefunds(rows: AttendeeRow[]) {
+  for (const { enrollmentId, enrollmentStatus } of rows) {
+    if (enrollmentStatus === "confirmed") {
+      const result = await getSeatCancellationCap(enrollmentId)
+      if (!result.ok) throw new Error("Seat balance unavailable")
+      if (result.data.cap > 0) return true
+    } else if (enrollmentStatus === "cancelled") {
+      const seat = await getEnrollmentView(enrollmentId)
+      if (!seat) throw new Error("Seat unavailable")
+      if (isPendingRefund(seat)) return true
+    }
+  }
+  return false
 }
 
 export async function loadClassPanel(req: PayloadRequest, id: number, lang: string): Promise<PanelData | null> {
@@ -73,7 +96,7 @@ export async function loadClassPanel(req: PayloadRequest, id: number, lang: stri
     req.payload.find({
       collection: "waitlist-entries",
       where: { and: [{ session: { equals: id } }, { status: { in: ["waiting", "notified"] } }] },
-      select: { email: true, createdAt: true },
+      select: { status: true, email: true, createdAt: true },
       sort: "createdAt",
       depth: 0,
       pagination: false,
@@ -81,7 +104,7 @@ export async function loadClassPanel(req: PayloadRequest, id: number, lang: stri
       req,
     }),
   ])
-  if (!summary) return null
+  if (!summary) throw new Error("Seat summary unavailable")
 
   return {
     id,
@@ -89,10 +112,13 @@ export async function loadClassPanel(req: PayloadRequest, id: number, lang: stri
     startsAt: doc.startsAt,
     day: dayKeyOf(doc.startsAt),
     cancelled: doc.status === "cancelled",
+    refundsPending: doc.status === "cancelled" && await hasPendingRefunds(attendees),
+    upcoming: upcoming(doc.status, doc.startsAt),
     capacity: summary.capacity,
     confirmed: summary.confirmed,
     left: Math.max(0, summary.available),
-    waiting: (waiting.docs as unknown as { email?: string | null; createdAt: string }[]).map((w) => ({
+    waiting: waiting.docs.map((w) => ({
+      notified: w.status === "notified",
       email: w.email ?? "",
       since: dayKeyOf(w.createdAt),
     })),

@@ -9,14 +9,15 @@ import { useEffect } from "react"
  * `kind` is what the record is (`class`, `order`, `customer`): its rows carry `data-<kind>-id`.
  * Renders nothing.
  */
-export function PanelFocus({ recordId, kind = "class", headingId }: { recordId: number; kind?: string; headingId: string }) {
+export function PanelFocus({ recordId, kind = "class", entry, headingId }: { recordId: number; kind?: string; entry?: number | null; headingId: string }) {
   useEffect(() => {
     document.getElementById(headingId)?.focus({ preventScroll: true })
     return () => {
       const rows = document.querySelectorAll<HTMLElement>(`[data-${kind}-id="${recordId}"]`)
-      const visible = Array.from(rows).find((el) => el.getClientRects().length > 0)
+      const links = Array.from(rows).filter((el) => el.getClientRects().length > 0)
+      const visible = links.find(el => entry && el.getAttribute("href")?.endsWith(`&entry=${entry}`)) ?? links[0]
       visible?.focus({ preventScroll: true })
     }
-  }, [recordId, kind, headingId])
+  }, [recordId, kind, entry, headingId])
   return null
 }
