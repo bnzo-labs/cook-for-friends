@@ -26,7 +26,7 @@ test.describe("W4-17 owner dashboard", () => {
     // W6-02: the quick-action tiles are gone. "Add class" sits in the top bar on every screen,
     // and courses are reached from the Teaching group of the menu. Allow 20s for RSC streaming in CI.
     await expect(page.getByRole("link", { name: /^(Add class|Añadir clase)$/ })).toBeVisible({ timeout: 20000 })
-    await expect(page.locator("a[href='/admin/collections/sessions/create']").first()).toBeVisible()
+    await expect(page.locator("a[href='/admin?add=1']").first()).toBeVisible()
     await expect(page.locator("nav.cff-nav a[href='/admin/collections/courses']")).toBeVisible()
   })
 

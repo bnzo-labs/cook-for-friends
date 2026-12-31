@@ -134,7 +134,7 @@ export function PanelActions({ id, title, lang, settling, children }: {
           {seat && <>
             {!seat.retry && <label><input type="radio" name="mode" value="full" defaultChecked /> {t.full} · {money(seat.full.amount)}</label>}
             <label><input type="radio" name="mode" value="policy" defaultChecked={seat.retry} />
-              {" "}{seat.retry ? t.retry : t.policy} · {t[seat.policy.outcome]} {money(seat.policy.amount)} ({seat.policy.percent}{lang === "es" ? " %" : "%"})
+              {" "}{seat.policy.outcome === "none" ? t.none : <>{seat.retry ? t.retry : t.policy} · {t[seat.policy.outcome]} {money(seat.policy.amount)} ({seat.policy.percent}{lang === "es" ? " %" : "%"})</>}
             </label>
             <p>{t.buyer}</p>
           </>}

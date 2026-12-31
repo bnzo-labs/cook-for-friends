@@ -42,7 +42,7 @@ export async function RevenueView(view: AdminViewServerProps) {
 
   let stats: RevenueStats | null = null
   try {
-    stats = await fetchRevenueStats(req.payload, true)
+    stats = await fetchRevenueStats(req.payload, true, new Date(), req)
   } catch (e) {
     console.error("revenue.failed", e instanceof Error ? e.name : "unknown")
   }

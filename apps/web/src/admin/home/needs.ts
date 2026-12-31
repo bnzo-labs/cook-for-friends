@@ -5,6 +5,7 @@
  * Each source is read on its own and with the signed-in person's permissions: a source
  * they cannot read, or one that fails, is left out and never hides the others.
  */
+import { sql } from "@payloadcms/db-postgres/drizzle"
 import type { PayloadRequest } from "payload"
 
 import {
@@ -61,9 +62,19 @@ export function refundedFor(order: EnrollmentDoc["order"], enrollmentId: number)
 }
 
 async function refundItems(payload: Finder, req: PayloadRequest): Promise<NeedItem[]> {
+  // Refunds belong to an order, but only refunds linked to this particular seat settle it.
+  // Limit the access-controlled Payload read to outstanding IDs, including older cancellations.
+  const { rows } = await req.payload.db.drizzle.execute(sql`
+    SELECT e.id FROM enrollments e
+    WHERE e.status = 'cancelled' AND e.cancellation_outcome = 'refund'
+      AND (e.cancellation_amount IS NULL OR e.cancellation_amount > 0)
+      AND COALESCE((SELECT SUM(r.amount) FROM orders_refunds r
+        WHERE r._parent_id = e.order_id AND r.enrollment_id = e.id), 0) = 0
+  `)
+  if (!rows.length) return []
   const { docs } = await payload.find({
     collection: "enrollments",
-    where: { and: [{ status: { equals: "cancelled" } }, { cancellationOutcome: { equals: "refund" } }] },
+    where: { and: [{ id: { in: rows.map(row => Number(row.id)) } }, { status: { equals: "cancelled" } }, { cancellationOutcome: { equals: "refund" } }] },
     select: { status: true, cancellationOutcome: true, cancellationAmount: true, order: true },
     populate: { orders: { number: true, refunds: true } },
     depth: 1,
@@ -84,7 +95,11 @@ async function waitlistItems(payload: Finder, req: PayloadRequest, lang: string,
   const waiting = await payload.find({
     collection: "waitlist-entries",
     // People already emailed ("notified") are left out: nothing more is asked of the owner.
-    where: { status: { equals: "waiting" } },
+    where: {
+      status: { equals: "waiting" },
+      "session.startsAt": { greater_than_equal: now.toISOString() },
+      "session.status": { equals: "scheduled" },
+    },
     select: { session: true },
     depth: 0,
     pagination: false,

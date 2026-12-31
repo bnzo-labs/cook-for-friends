@@ -4,7 +4,7 @@ import type { PayloadRequest } from "payload"
 import type { Finder } from "../calendar-data"
 import { condenseNeeds, fetchNeeds, isPendingRefund, refundedFor, type NeedItem } from "../needs"
 
-const req = {} as PayloadRequest
+const req = { payload: { db: { drizzle: { execute: async () => ({ rows: [{ id: 1 }] }) } } } } as unknown as PayloadRequest
 const now = new Date("2027-01-12T15:00:00Z")
 
 type Query = { collection: string; where?: Record<string, unknown> }
@@ -66,6 +66,24 @@ describe("condenseNeeds", () => {
 })
 
 describe("fetchNeeds", () => {
+  it("restricts reads to outstanding refunds and upcoming scheduled waitlists", async () => {
+    const payload = source({})
+    await fetchNeeds(payload, req, "en", now)
+    expect(payload.find).toHaveBeenCalledWith(expect.objectContaining({
+      collection: "waitlist-entries",
+      where: {
+        status: { equals: "waiting" },
+        "session.startsAt": { greater_than_equal: now.toISOString() },
+        "session.status": { equals: "scheduled" },
+      },
+    }))
+    expect(payload.find).toHaveBeenCalledWith(expect.objectContaining({
+      collection: "enrollments",
+      where: { and: expect.arrayContaining([{ id: { in: [1] } }]) },
+      overrideAccess: false,
+    }))
+  })
+
   it("is empty when nothing applies", async () => {
     expect(await fetchNeeds(source({}), req, "es", now)).toEqual({ items: [], failed: false })
   })

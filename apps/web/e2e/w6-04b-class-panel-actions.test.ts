@@ -124,7 +124,9 @@ for (const lang of ["en", "es"] as const) {
         else {
           await expect(dialog.getByRole("radio")).toHaveCount(2)
           await expect(dialog).toContainText(/guest|invitado/)
-          await expect(dialog).toContainText(/\d+\s?%/)
+          const policy = dialog.locator("label").filter({ has: page.locator('input[value="policy"]') })
+          await expect(policy).toHaveText(lang === "en" ? "No refund or credit" : "Sin reembolso ni crédito")
+          await expect(policy).not.toContainText(/%|\$/)
         }
         await capture(name)
         if (name === "class") {

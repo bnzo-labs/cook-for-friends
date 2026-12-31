@@ -3,7 +3,7 @@
  * Uses Payload local API (no HTTP round-trip). Montréal calendar periods.
  * The calendar and "Needs you" on Home read their own data in `admin/home/`.
  */
-import type { BasePayload } from "payload"
+import type { BasePayload, PayloadRequest } from "payload"
 
 export type RevenueStats = {
   classesOnly: boolean
@@ -58,6 +58,7 @@ export async function fetchRevenueStats(
   payload: Pick<BasePayload, "find">,
   staff: boolean,
   now = new Date(),
+  req?: PayloadRequest,
 ): Promise<RevenueStats> {
   // Use UTC fields for calendar arithmetic, then resolve each local midnight separately.
   const today = new Date(calendar.format(now))
@@ -72,14 +73,13 @@ export async function fetchRevenueStats(
   const ordersRes = await payload.find({
     collection: "orders",
     where: {
-      or: [
-        { status: { equals: "paid" } },
-        { status: { equals: "partially_refunded" } },
-      ],
+      status: { in: ["paid", "partially_refunded"] },
+      paidAt: { greater_than_equal: startOfPrevMonth.toISOString(), less_than_equal: now.toISOString() },
     },
-    limit: 500,
+    select: { status: true, paidAt: true, total: true, refunds: { amount: true } },
+    req,
     depth: 0,
-    overrideAccess: true,
+    overrideAccess: !req,
     pagination: false,
   })
 
@@ -90,7 +90,8 @@ export async function fetchRevenueStats(
       const statuses = ["paid", "ready", "completed"]
       const { docs } = await payload.find({
         collection: "dessert-orders",
-        overrideAccess: true,
+        req,
+        overrideAccess: !req,
         depth: 0,
         pagination: false,
         select: { status: true, createdAt: true, total: true, refunds: { amount: true } },

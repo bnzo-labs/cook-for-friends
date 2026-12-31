@@ -1,3 +1,4 @@
+import { AddPanel } from "../add-class/AddPanel"
 import Link from "next/link"
 import { redirect } from "next/navigation"
 import type { AdminViewServerProps } from "payload"
@@ -23,7 +24,8 @@ export async function HomeView({ initPageResult, searchParams }: AdminViewServer
   const lang = langOf(req.i18n.language)
   const t = strings(lang)
   const weeks = resolveWeeks(searchParams?.week)
-  const classId = parseClassId(searchParams?.class)
+  const adding = searchParams?.add === "1"
+  const classId = adding ? null : parseClassId(searchParams?.class)
 
   // The week and the open class live in the URL, so Back and links work.
   const href = (week: string | null, id: number | null) => {
@@ -43,7 +45,7 @@ export async function HomeView({ initPageResult, searchParams }: AdminViewServer
   const noNeeds: NeedsResult = { items: [], failed: false }
   const [loaded, needs, panelResult]: [CalendarClass[] | null, NeedsResult, { data: PanelData | null; failed: boolean }] = await Promise.all([
     fetchCalendarClasses(req.payload, weeks, lang, req).catch(logged("home.calendar.failed")),
-    classId === null ? fetchNeeds(req.payload, req, lang) : Promise.resolve(noNeeds),
+    !adding && classId === null ? fetchNeeds(req.payload, req, lang) : Promise.resolve(noNeeds),
     classId === null
       ? Promise.resolve({ data: null, failed: false })
       : loadClassPanel(req, classId, lang).then(
@@ -61,13 +63,13 @@ export async function HomeView({ initPageResult, searchParams }: AdminViewServer
   const lines = needLines(needs.items, admin, t, lang, classHref)
   const closeHref = href(weekParam, null)
   const last = weeks.days[weeks.days.length - 1] ?? weeks.start
-  const open = classId !== null
+  const open = adding || classId !== null
 
   return (
     <main className={`cff-view cff-home${open ? " has-panel" : ""}`}>
       <h1 className="cff-vh">{t.homeTitle}</h1>
       <aside className="cff-home__side" aria-label={open ? t.panel : t.needsYou}>
-        {open ? (
+        {adding ? <AddPanel req={req} lang={lang} closeHref={closeHref} /> : classId !== null ? (
           <ClassPanel data={panelResult.data} loadFailed={panelResult.failed} classId={classId} closeHref={closeHref} admin={admin} lang={lang} t={t} />
         ) : (
           <NeedsYou lines={lines} failed={needs.failed} t={t} />

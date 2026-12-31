@@ -1,3 +1,5 @@
+import { AddPanel } from "../add-class/AddPanel"
+import type { Ready } from "./list-context"
 import Link from "next/link"
 import type { ReactNode } from "react"
 
@@ -8,6 +10,7 @@ import type { Paging } from "./list-params"
 export type FilterLink = { key: string; label: string; count: number; href: string }
 
 type Props = {
+  adding?: Ready
   /** The address of exactly what is shown: filter, page and open class. */
   address: string
   title: string
@@ -35,10 +38,11 @@ type Props = {
  * paging, and the class panel at the right when a class is open. Orders and Customers reuse it.
  */
 export function ListScreen(p: Props) {
-  const open = p.panel !== null
+  const open = !!p.adding || p.panel !== null
+  const address = p.adding ? p.address + (p.address.includes("?") ? "&" : "?") + "add=1" : p.address
   return (
     <main className={`cff-view cff-home cff-list${open ? " has-panel" : ""}`}>
-      <ListAddress href={p.address} />
+      <ListAddress href={address} />
       <div className="cff-home__main cff-list__main">
         <h1>{p.title}</h1>
         {p.error ? (
@@ -72,7 +76,7 @@ export function ListScreen(p: Props) {
       </div>
       {open ? (
         <aside className="cff-home__side" aria-label={p.panelLabel}>
-          {p.panel}
+          {p.adding ? <AddPanel req={p.adding.req} lang={p.adding.lang} closeHref={p.address} /> : p.panel}
         </aside>
       ) : null}
     </main>
