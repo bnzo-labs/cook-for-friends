@@ -72,6 +72,7 @@ export async function ClassesListView(props: ListProps) {
   const label = r.w.classFilter[filter]
   return (
     <ListScreen
+      adding={props.searchParams?.add === "1" ? r : undefined}
       address={hrefWith({ page: loaded?.paging.page ?? r.page })}
       title={r.w.classesTitle}
       filtersLabel={r.w.filtersLabel}

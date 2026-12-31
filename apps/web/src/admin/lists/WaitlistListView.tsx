@@ -59,6 +59,7 @@ export async function WaitlistListView(props: ListProps) {
   ])
   return (
     <ListScreen
+      adding={props.searchParams?.add === "1" ? r : undefined}
       address={hrefWith({ page: loaded?.paging.page ?? r.page }) + (entry ? `&entry=${entry}` : "")}
       title={r.w.waitlistTitle}
       filtersLabel={r.w.filtersLabel}

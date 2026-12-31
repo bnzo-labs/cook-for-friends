@@ -59,6 +59,7 @@ export async function CustomersListView(props: ListProps) {
   ])
   return (
     <ListScreen
+      adding={props.searchParams?.add === "1" ? r : undefined}
       address={hrefWith({ page: loaded?.paging.page ?? r.page })}
       title={w.customersTitle}
       filtersLabel={r.w.filtersLabel}

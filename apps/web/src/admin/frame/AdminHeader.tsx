@@ -2,7 +2,7 @@ import { SearchBox } from "../search/SearchBox"
 import "./frame.css"
 import "./pages.css"
 import { canCreate, type FrameProps } from "./frame-data"
-import { NavLink } from "./NavLink"
+import { AddLink } from "../add-class/AddLink"
 import { langOf, strings } from "./strings"
 
 const LOGO = { src: "/brand/logo-horizontal-color.png", width: 640, height: 280 }
@@ -24,9 +24,9 @@ export function AdminHeader(props: FrameProps) {
       </a>
       <SearchBox lang={lang} />
       {addClass ? (
-        <NavLink item={{ href: `${adminRoute}/collections/sessions/create` }} className="cff-add" onlyExact>
+        <AddLink admin={adminRoute}>
           {t.addClass}
-        </NavLink>
+        </AddLink>
       ) : null}
     </header>
   )

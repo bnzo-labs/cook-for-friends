@@ -1,0 +1,34 @@
+.cff-create fieldset {
+  display: grid;
+  gap: 12px;
+  margin: 18px 0 12px;
+  border: 0;
+  padding: 0;
+  min-width: 0;
+}
+.cff-create__pair {
+  display: grid;
+  grid-template-columns: minmax(0, 1.25fr) minmax(0, 1fr);
+  gap: 12px;
+}
+.cff-create div { min-width: 0; }
+.cff-create div:empty { display: none; }
+.cff-create label { display: block; margin-bottom: 4px; font-weight: 600; }
+.cff-create :is(input, select) {
+  box-sizing: border-box;
+  width: 100%;
+  min-width: 0;
+  min-height: var(--cf-ctl);
+  padding: 6px 8px;
+  background: white;
+  color: var(--cf-ink);
+  border: 1px solid var(--cf-edge);
+  border-radius: 5px;
+  font: inherit;
+}
+.cff-create :focus-visible { outline: 2px solid var(--cf-brand); outline-offset: 2px; }
+.cff-create [aria-invalid=true] { border-color: var(--cf-red); }
+.cff-create summary { color: var(--cf-brand); cursor: pointer; overflow-wrap: anywhere; }
+.cff-create details > div { margin-top: 10px; }
+.cff-create .cff-btn { justify-self: start; }
+.cff-create :disabled { opacity: .7; }
