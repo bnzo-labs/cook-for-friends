@@ -15,6 +15,29 @@ export type ClassGroup = {
   allOff: boolean
 }
 
+/**
+ * A number for each person who cannot be told apart by name on one class: two guests called the same,
+ * or two with no name. Everyone else has none. Keys are enrollment ids. Never uses an email.
+ */
+export function seatOrdinals(seats: readonly SeatRow[]): Record<string, number> {
+  const key = (s: SeatRow): string | null => (s.isOwnSeat ? null : (s.guestName ?? "").trim().toLocaleLowerCase())
+  const total = new Map<string, number>()
+  for (const s of seats) {
+    const k = key(s)
+    if (k !== null) total.set(k, (total.get(k) ?? 0) + 1)
+  }
+  const seen = new Map<string, number>()
+  const out: Record<string, number> = {}
+  for (const s of seats) {
+    const k = key(s)
+    if (k === null || (total.get(k) ?? 0) < 2) continue
+    const n = (seen.get(k) ?? 0) + 1
+    seen.set(k, n)
+    out[String(s.enrollmentId)] = n
+  }
+  return out
+}
+
 function compareSeats(a: SeatRow, b: SeatRow): number {
   const off = Number(a.status !== "confirmed") - Number(b.status !== "confirmed")
   if (off !== 0) return off

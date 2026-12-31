@@ -16,7 +16,9 @@ test.skip(!process.env.TEST_DATABASE_URL, "needs a throwaway DB branch (local / 
 const HOUR = 3_600_000
 const LONG_CLASS = "Les grands classiques de la pâtisserie française, niveau avancé !"
 const LONG_GUEST = "Bartholomew-Alexandrine Featherstonehaugh"
-const LONG_EMAIL = `a-very-long-address-for-a-layout-check-${"x".repeat(24)}@example.com`
+/** 60 characters and no space: it has to wrap inside the cancel dialog. */
+const NO_SPACE_GUEST = "Abcdefghij".repeat(6)
+const LONG_EMAIL =`a-very-long-address-for-a-layout-check-${"x".repeat(24)}@example.com`
 
 type Loc = "fr" | "en"
 const LOCALES: Loc[] = ["fr", "en"]
@@ -40,6 +42,7 @@ const w = {} as {
   cancelled: { buyer: { id: number }; guestSeat: { id: number } }
   past: { buyer: { id: number } }
   empty: { id: number }
+  same: { buyer: { id: number } }
   real: Record<Loc, { buyer: { id: number }; ana: { id: number }; bo: { id: number }; own: { id: number } }>
 }
 
@@ -118,6 +121,18 @@ test.beforeAll(async () => {
   w.past = { buyer: buyerE }
 
   w.empty = await makeNamedCustomer(payload, { locale: "en" })
+
+  // Guests who look alike: a name with no space, two called the same, two with no name.
+  const g = await makeClass("Salades", 80)
+  const buyerG = await makeNamedCustomer(payload, { firstName: "Gwen", lastName: "Many" })
+  const orderG = await makePaidOrder(payload, buyerG.id, g.course, { quantity: 6, sessionId: g.session.id })
+  const guestNames = [NO_SPACE_GUEST, "Alex Martin", "Alex Martin", undefined, undefined]
+  await makeSeat(payload, { sessionId: g.session.id, customerId: buyerG.id, orderId: orderG.id, index: 0 })
+  for (const [i, attendeeName] of guestNames.entries()) {
+    const guest = await makeNamedCustomer(payload, { firstName: `Same${i}`, lastName: "Guest" })
+    await makeSeat(payload, { sessionId: g.session.id, customerId: guest.id, orderId: orderG.id, index: i + 1, attendeeName })
+  }
+  w.same = { buyer: buyerG }
 
   // A real cancellation: a buyer with two guests, 48 h out (the credit tier). The order needs a payment
   // intent id, or the cancel route answers 409.
@@ -313,6 +328,10 @@ for (const locale of LOCALES) {
       expect(labels[0]).toContain(locale === "fr" ? "votre place" : "your seat")
       expect(labels[1]).toContain(LONG_GUEST)
       expect(labels[2]).toContain("Gia Guest")
+      // What a screen reader says: each button has its own name, with the person in it.
+      await expect(triggers.nth(0)).toHaveAccessibleName(locale === "fr" ? /votre place/ : /your seat/)
+      await expect(triggers.nth(1)).toHaveAccessibleName(new RegExp(LONG_GUEST))
+      await expect(triggers.nth(2)).toHaveAccessibleName(/Gia Guest/)
       // A guest's dialog names them, and its safe button is not "my seat".
       await triggers.nth(2).click()
       const dialog = page.locator("[data-cancel-dialog]")
@@ -323,6 +342,67 @@ for (const locale of LOCALES) {
       await triggers.first().click()
       await expect(dialog.getByRole("heading")).toHaveText(locale === "fr" ? "Annuler votre place ?" : "Cancel your seat?")
       await expect(dialog.getByRole("button", { name: locale === "fr" ? "Garder ma place" : "Keep my seat" })).toBeFocused()
+    })
+
+    test("a 60-character guest name with no space wraps inside the dialog and keeps the buttons reachable", async ({ page }) => {
+      await signIn(page, w.same.buyer.id, locale, P.account[locale])
+      const trigger = rows(page).first().locator("[data-cancel-trigger]").filter({ has: page.locator(`text=${NO_SPACE_GUEST}`) })
+      await trigger.click()
+      const dialog = page.locator("[data-cancel-dialog]")
+      await expect(dialog.getByRole("heading")).toContainText(NO_SPACE_GUEST)
+      for (const width of [320, 390, 1440]) {
+        await page.setViewportSize({ width, height: 900 })
+        const fits = await dialog.evaluate((el) => ({ content: el.scrollWidth, box: el.clientWidth }))
+        expect(fits.content, `dialog content wider than the dialog at ${width}`).toBeLessThanOrEqual(fits.box)
+        const box = (await dialog.boundingBox())!
+        const confirm = (await dialog.locator("[data-cancel-confirm]").boundingBox())!
+        expect(confirm.x, `confirm button cut off at ${width}`).toBeGreaterThanOrEqual(box.x)
+        expect(confirm.x + confirm.width, `confirm button cut off at ${width}`).toBeLessThanOrEqual(box.x + box.width + 1)
+        await noSidewaysScroll(page, `dialog ${width}`)
+      }
+    })
+
+    test("guests with the same name, or none, are told apart by a number and never by an email", async ({ page }) => {
+      await signIn(page, w.same.buyer.id, locale, P.account[locale])
+      const row = rows(page).first()
+      const names = await row.locator(".acc-seat-who").allTextContents()
+      const guest = locale === "fr" ? "Invité·e" : "Guest"
+      expect(names).toContain("Alex Martin (1)")
+      expect(names).toContain("Alex Martin (2)")
+      expect(names).toContain(`${guest} (1)`)
+      expect(names).toContain(`${guest} (2)`)
+      expect(names).toContain(NO_SPACE_GUEST)
+      expect(new Set(names).size).toBe(names.length)
+      await expect(row).not.toContainText("@")
+      const triggers = row.locator("[data-cancel-trigger]")
+      const accessible = await triggers.evaluateAll((els) => els.map((el) => el.textContent ?? ""))
+      expect(new Set(accessible).size).toBe(accessible.length)
+      await row.locator("[data-seat-row]", { hasText: "Alex Martin (2)" }).locator("[data-cancel-trigger]").click()
+      const dialog = page.locator("[data-cancel-dialog]")
+      await expect(dialog.getByRole("heading")).toContainText(locale === "fr" ? "Annuler la place de Alex Martin (2)" : "Cancel Alex Martin (2)")
+      await expect(dialog).not.toContainText("@")
+      await page.keyboard.press("Escape")
+      await row.locator("[data-seat-row]", { hasText: `${guest} (2)` }).locator("[data-cancel-trigger]").click()
+      await expect(dialog.getByRole("heading")).toContainText("(2)")
+      await expect(dialog).not.toContainText("@")
+    })
+
+    test("the French question mark never sits alone: no-break space before it", async ({ page }) => {
+      test.skip(locale !== "fr", "French typography")
+      await page.setViewportSize({ width: 390, height: 844 })
+      await signIn(page, w.three.buyer.id, locale, P.account[locale])
+      await rows(page).first().locator("[data-seat-row]", { hasText: "Gia Guest" }).locator("[data-cancel-trigger]").click()
+      const title = page.locator("[data-cancel-dialog]").getByRole("heading")
+      expect(await title.evaluate((el) => el.textContent)).toBe("Annuler la place de Gia Guest ?")
+      // The question mark shares its line with the name: the title's last line holds more than the mark.
+      const lastLine = await title.evaluate((el) => {
+        const range = document.createRange()
+        range.selectNodeContents(el)
+        const rects = [...range.getClientRects()].filter((r) => r.width > 0)
+        const bottom = Math.max(...rects.map((r) => r.bottom))
+        return rects.filter((r) => r.bottom >= bottom - 1).reduce((sum, r) => sum + r.width, 0)
+      })
+      expect(lastLine).toBeGreaterThan(40)
     })
 
     test("cancelling one of two guests: only that line changes, and focus lands on it", async ({ page }) => {
@@ -354,30 +434,38 @@ for (const locale of LOCALES) {
 
 test.describe("real redirects", () => {
   for (const locale of LOCALES) {
-    test(`signed out, the account and receipts answer with a redirect to sign in (${locale})`, async ({ request }) => {
+    test(`signed out, the account and receipts answer with a redirect to sign in (${locale})`, async ({ request, baseURL }) => {
       const login = locale === "fr" ? "/fr/connexion" : "/en/auth/login"
       const receipts = locale === "fr" ? "/fr/compte/recus" : "/en/account/receipts"
+      const origin = new URL(baseURL!).origin
       for (const url of [P.account[locale], receipts]) {
         const res = await request.get(url, { maxRedirects: 0 })
         expect(res.status(), url).toBeGreaterThanOrEqual(300)
         expect(res.status(), url).toBeLessThan(400)
-        expect(res.headers().location, url).toContain(login)
+        const to = new URL(res.headers().location!, origin)
+        expect(to.origin, url).toBe(origin)
+        expect(to.pathname, url).toBe(login)
       }
       // /account/sessions goes to /account first, which then goes to sign in.
       const first = await request.get(P.sessions[locale], { maxRedirects: 0 })
       expect(first.status()).toBeGreaterThanOrEqual(300)
       expect(first.status()).toBeLessThan(400)
-      expect(new URL(first.headers().location!, "http://x").pathname).toBe(P.account[locale])
+      const firstTo = new URL(first.headers().location!, origin)
+      expect(firstTo.origin).toBe(origin)
+      expect(firstTo.pathname).toBe(P.account[locale])
       const followed = await request.get(P.sessions[locale])
-      expect(new URL(followed.url()).pathname).toContain(login)
+      expect(new URL(followed.url()).origin).toBe(origin)
+      expect(new URL(followed.url()).pathname).toBe(login)
     })
 
-    test(`signed in, /account/sessions answers with a redirect to the account (${locale})`, async ({ page }) => {
+    test(`signed in, /account/sessions answers with a redirect to the account (${locale})`, async ({ page, baseURL }) => {
       await signIn(page, w.one.buyer.id, locale, P.account[locale])
       const res = await page.request.get(P.sessions[locale], { maxRedirects: 0 })
       expect(res.status()).toBeGreaterThanOrEqual(300)
       expect(res.status()).toBeLessThan(400)
-      expect(new URL(res.headers().location!, "http://x").pathname).toBe(P.account[locale])
+      const to = new URL(res.headers().location!, baseURL!)
+      expect(to.origin).toBe(new URL(baseURL!).origin)
+      expect(to.pathname).toBe(P.account[locale])
     })
   }
 })
@@ -413,6 +501,17 @@ test.describe("sign in", () => {
       await page.getByRole("button", { name: locale === "fr" ? "Utiliser une autre adresse" : "Use a different address" }).click()
       await expect(email).toBeFocused()
       await expect(email).toHaveValue("")
+    })
+
+    test(`verify ${locale}: an expired link has one h1 and the focus is on it`, async ({ page }) => {
+      await page.route("**/api/auth/magic-link/verify", (r) => r.fulfill({ status: 400, contentType: "application/json", body: "{}" }))
+      await page.goto(`${P.verify[locale]}?token=expired-token`)
+      await page.locator("[data-verify-submit]").click()
+      await expect(page.locator("[data-verify-invalid]")).toHaveAttribute("data-reason", "invalid")
+      await expect(page.getByRole("heading", { level: 1 })).toHaveCount(1)
+      await expect(page.getByRole("heading", { level: 1 })).toHaveText(locale === "fr" ? "Lien invalide ou expiré" : "Link invalid or expired")
+      await expect(page.getByRole("heading", { level: 1 })).toBeFocused()
+      await expect(page.locator("main")).not.toContainText(locale === "fr" ? "Un clic" : "One click")
     })
 
     test(`verify ${locale}: the title is no heavier than 500, a link without a token is its own state`, async ({ page }) => {
@@ -481,7 +580,10 @@ for (const locale of LOCALES) {
     await snap("home-three-seats-online")
     await page.locator("[data-cancel-trigger]").first().click()
     await expect(page.locator("[data-cancel-dialog]")).toBeVisible()
-    await snap("cancel-dialog")
+    // After the opening animation (overlay and dialog), so the picture shows the settled dialog.
+    const settled = () => page.evaluate(() => Promise.all(document.getAnimations().map((a) => a.finished.catch(() => undefined))).then(() => undefined))
+    await settled()
+    await snap("cancel-dialog", settled)
     await go(w.cancelled.buyer.id, P.account[locale])
     await snap("home-cancelled")
     await go(w.empty.id, P.account[locale])

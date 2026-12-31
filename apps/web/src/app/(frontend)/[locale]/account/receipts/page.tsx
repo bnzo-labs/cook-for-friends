@@ -1,7 +1,9 @@
 import { getTranslations } from "next-intl/server"
 
-import { EmptyState, OrdersTable, PageHeader, requirePortalCustomer } from "@/components/portal"
+import { OrdersTable, PageHeader, requirePortalCustomer } from "@/components/portal"
 import { loadOrders } from "@/components/portal/data"
+import { loadReceiptLines } from "@/components/portal/receipt-lines"
+import { Link } from "@/i18n/navigation"
 import { assertLocale } from "@/i18n/locale"
 import type { Metadata } from "next"
 
@@ -17,15 +19,21 @@ export default async function AccountReceiptsPage({ params }: { params: Promise<
   const locale = assertLocale((await params).locale)
   const customer = await requirePortalCustomer(locale, "/account/receipts")
   const [t, orders] = await Promise.all([getTranslations({ locale, namespace: "portal.receipts" }), loadOrders(customer.id)])
+  const lines = await loadReceiptLines(orders, locale)
 
   return (
-    <>
-      <PageHeader title={t("title")} intro={t("intro")} />
+    <div className="flex flex-col">
+      <PageHeader title={t("title")} flush />
       {orders.length > 0 ? (
-        <OrdersTable orders={orders} locale={locale} />
+        <OrdersTable orders={orders} lines={lines} locale={locale} />
       ) : (
-        <EmptyState title={t("empty_title")} body={t("empty_body")} ctaLabel={t("empty_cta")} ctaHref="/courses" />
+        <div data-empty-state>
+          <p className="acc-line">{t("empty")}</p>
+          <Link href="/courses" className="cls-cta">
+            {t("empty_cta")}
+          </Link>
+        </div>
       )}
-    </>
+    </div>
   )
 }

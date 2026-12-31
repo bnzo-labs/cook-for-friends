@@ -8,6 +8,8 @@ import type { CancelContext } from "../sessions/types"
 
 export interface SeatLineProps {
   seat: SeatRow
+  /** 1, 2… when another person on this class has the same name (or none); null otherwise. */
+  ordinal?: number | null
   locale: Locale
   /** Cancel data for upcoming seats; absent on past classes. */
   cancel?: CancelContext
@@ -24,11 +26,12 @@ export function seatStateKey(seat: SeatRow): "cancelled" | "refunded" | "present
  * One person on one class: their name, what became of the seat, and the cancel action (or why there is none).
  * `[data-cancel-slot]` on upcoming confirmed seats holds the cancel button, or the reason it is unavailable.
  */
-export async function SeatLine({ seat, locale, cancel }: SeatLineProps) {
+export async function SeatLine({ seat, ordinal = null, locale, cancel }: SeatLineProps) {
   const t = await getTranslations({ locale, namespace: "portal.classes" })
   const state = seatStateKey(seat)
   const slot = seat.upcoming && seat.status === "confirmed"
-  const name = seat.isOwnSeat ? t("you") : (seat.guestName ?? t("guest_unnamed"))
+  const base = seat.isOwnSeat ? t("you") : (seat.guestName ?? t("guest_unnamed"))
+  const name = ordinal ? `${base} (${ordinal})` : base
   return (
     <li
       data-seat-row
@@ -44,7 +47,7 @@ export async function SeatLine({ seat, locale, cancel }: SeatLineProps) {
       </p>
       {slot ? (
         <div data-cancel-slot data-enrollment-id={seat.enrollmentId} data-booked-by-me={seat.bookedByMe ? "true" : "false"} className="acc-slot">
-          {cancel ? <SeatCancel seat={seat} locale={locale} context={cancel} /> : null}
+          {cancel ? <SeatCancel seat={seat} ordinal={ordinal} locale={locale} context={cancel} /> : null}
         </div>
       ) : null}
     </li>

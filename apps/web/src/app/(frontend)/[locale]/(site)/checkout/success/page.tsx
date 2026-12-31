@@ -32,6 +32,15 @@ export default async function CheckoutSuccessPage({
         <Link href="/courses" className="cls-cta">
           {t("success_back")}
         </Link>
+        <p>
+          <Link
+            href="/account"
+            data-after-payment-account
+            className="inline-flex min-h-11 items-center text-fg-muted underline decoration-border underline-offset-4 hover:text-fg hover:decoration-current focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-focus"
+          >
+            {t("success_account")}
+          </Link>
+        </p>
       </div>
     </Container>
   )
