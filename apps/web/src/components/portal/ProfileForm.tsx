@@ -1,15 +1,13 @@
 "use client"
 
-import { useActionState } from "react"
+import { startTransition, useActionState, useEffect, useRef, useState, type FormEvent } from "react"
 import { useTranslations } from "next-intl"
 
-import { Button } from "@/components/ui/button"
 import { Input } from "@/components/ui/input"
-import { cn } from "@/lib/utils"
 
 import { FormField } from "./FormField"
 import type { ProfileActionState } from "./profile-state"
-import type { ProfileField, ProfileFieldError } from "./profile-validation"
+import { PROFILE_FIELDS, type ProfileField, type ProfileFieldError } from "./profile-validation"
 
 export type ProfileFormValues = {
   email: string
@@ -28,100 +26,121 @@ export interface ProfileFormProps {
   action: (prev: ProfileActionState, data: FormData) => Promise<ProfileActionState>
 }
 
-const areaClass = cn(
-  "min-h-24 w-full rounded-control border border-border bg-surface px-3 py-2 text-base text-fg",
-  "transition-[border-color,box-shadow] duration-(--duration-fast) ease-out hover:border-fg-subtle",
-  "focus-visible:border-focus focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-focus",
-  "aria-invalid:border-danger aria-invalid:focus-visible:outline-danger",
-)
-const selectClass = cn(
-  "h-11 w-full rounded-control border border-border bg-surface px-3 text-base text-fg",
-  "hover:border-fg-subtle focus-visible:border-focus focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-focus",
-)
+const FIELD_ID: Record<ProfileField, string> = {
+  firstName: "profile-first",
+  lastName: "profile-last",
+  phone: "profile-phone",
+  dietaryNotes: "profile-dietary",
+  preferredLocale: "profile-language",
+}
 
+/**
+ * The profile, in the look of the booking form. The form has the server action as its `action`, so without
+ * JavaScript (or before it has loaded) it posts and saves, and no field ever reaches the address. With
+ * JavaScript `onSubmit` takes over and prevents the default, so React never resets the form: after an error
+ * nothing the person typed is lost.
+ */
 export function ProfileForm({ values, savedFlash, action }: ProfileFormProps) {
   const t = useTranslations("portal.profile")
   const [state, formAction, pending] = useActionState<ProfileActionState, FormData>(action, { status: "idle" })
+  // The result is about what was sent: it goes away when the person edits after the answer. Edits made while a
+  // save is running do not count, or a failed save could be hidden.
+  const [edited, setEdited] = useState(false)
+  // Edits made while a save runs: the answer then describes older values, so a success must not say "saved".
+  const [editedDuringSave, setEditedDuringSave] = useState(false)
+  const inFlight = useRef(false)
+  // A field's error stays until the next answer, so fixing one field does not hide the others.
   const errors = state.status === "error" ? (state.errors ?? {}) : {}
+
+  useEffect(() => {
+    if (!pending) inFlight.current = false
+  }, [pending])
+
+  // Focus the first field with an error, once per answer.
+  useEffect(() => {
+    if (state.status !== "error" || !state.errors) return
+    const first = PROFILE_FIELDS.find((f) => state.errors?.[f])
+    if (first) document.getElementById(FIELD_ID[first])?.focus()
+  }, [state])
+
+  function onSubmit(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault()
+    if (inFlight.current) return
+    inFlight.current = true
+    setEdited(false)
+    setEditedDuringSave(false)
+    const data = new FormData(event.currentTarget)
+    startTransition(() => formAction(data))
+  }
 
   const err = (field: ProfileField): string | undefined => {
     const e: ProfileFieldError | undefined = errors[field]
     if (!e) return undefined
     return e.code === "too_long" ? t("errors.too_long", { max: e.max }) : t(`errors.${e.code}`)
   }
-  const saved = state.status === "saved" || (state.status === "idle" && savedFlash)
+  const saved = !pending && !edited && !editedDuringSave && (state.status === "saved" || (state.status === "idle" && savedFlash))
+  const failed = !pending && !edited && state.status === "error"
 
   return (
-    <form action={formAction} noValidate className="flex flex-col">
-      <FormSection title={t("section_contact")}>
-      <FormField id="profile-email" label={t("email_label")} help={t("email_help")}>
-        {(c) => <Input {...c} name="email" type="email" value={values.email} readOnly className="bg-surface-muted" />}
+    <form
+      action={formAction}
+      onSubmit={onSubmit}
+      onChange={() => {
+        if (inFlight.current) setEditedDuringSave(true)
+        else setEdited(true)
+      }}
+      noValidate
+      aria-busy={pending}
+      className="cls-form acc-profile"
+    >
+      <FormField look="site" id="profile-email" label={t("email_label")} help={t("email_help")} className="acc-w-lg">
+        {(c) => <Input {...c} name="email" type="email" value={values.email} readOnly className="h-12 bg-surface-muted" />}
       </FormField>
-      <div className="grid gap-5 sm:grid-cols-2">
-        <FormField id="profile-first" label={t("first_name")} error={err("firstName")}>
-          {(c) => <Input {...c} name="firstName" autoComplete="given-name" defaultValue={values.firstName} />}
+      <div className="acc-pair">
+        <FormField look="site" id="profile-first" label={t("first_name")} error={err("firstName")}>
+          {(c) => <Input {...c} name="firstName" autoComplete="given-name" defaultValue={values.firstName} className="h-12" />}
         </FormField>
-        <FormField id="profile-last" label={t("last_name")} error={err("lastName")}>
-          {(c) => <Input {...c} name="lastName" autoComplete="family-name" defaultValue={values.lastName} />}
+        <FormField look="site" id="profile-last" label={t("last_name")} error={err("lastName")}>
+          {(c) => <Input {...c} name="lastName" autoComplete="family-name" defaultValue={values.lastName} className="h-12" />}
         </FormField>
       </div>
-      <FormField id="profile-phone" label={t("phone")} help={t("phone_help")} error={err("phone")}>
-        {(c) => <Input {...c} name="phone" type="tel" inputMode="tel" autoComplete="tel" defaultValue={values.phone} />}
+      <FormField look="site" id="profile-phone" label={t("phone")} help={t("phone_help")} error={err("phone")} className="acc-w-md">
+        {(c) => <Input {...c} name="phone" type="tel" inputMode="tel" autoComplete="tel" defaultValue={values.phone} className="h-12" />}
       </FormField>
-      </FormSection>
-      <FormSection title={t("section_classes")}>
-      <FormField id="profile-dietary" label={t("dietary")} help={t("dietary_help")} error={err("dietaryNotes")}>
-        {(c) => <textarea {...c} name="dietaryNotes" rows={3} defaultValue={values.dietaryNotes} className={areaClass} />}
+      <FormField look="site" id="profile-dietary" label={t("dietary")} help={t("dietary_help")} error={err("dietaryNotes")} className="acc-w-lg">
+        {(c) => <textarea {...c} name="dietaryNotes" rows={4} defaultValue={values.dietaryNotes} className="acc-area" />}
       </FormField>
-      </FormSection>
-      <FormSection title={t("section_preferences")}>
-      <FormField id="profile-language" label={t("language")} help={t("language_help")} error={err("preferredLocale")}>
+      <FormField look="site" id="profile-language" label={t("language")} help={t("language_help")} error={err("preferredLocale")} className="acc-w-sm">
         {(c) => (
-          <select {...c} name="preferredLocale" defaultValue={values.preferredLocale} className={selectClass}>
+          <select {...c} name="preferredLocale" defaultValue={values.preferredLocale} className="acc-select">
             <option value="fr">{t("lang_fr")}</option>
             <option value="en">{t("lang_en")}</option>
           </select>
         )}
       </FormField>
-      <div className="flex items-start gap-3">
-        <input
-          id="profile-consent"
-          type="checkbox"
-          name="marketingConsent"
-          defaultChecked={values.marketingConsent}
-          aria-describedby="profile-consent-help"
-          className="mt-1 size-5 shrink-0 accent-primary focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-focus"
-        />
-        <div className="flex flex-col gap-1">
-          <label htmlFor="profile-consent" className="text-fg">
-            {t("consent")}
-          </label>
-          <p id="profile-consent-help" className="text-sm text-fg-muted">
-            {t("consent_help")}
-          </p>
-        </div>
+      <div className="cls-field acc-w-lg">
+        <label htmlFor="profile-consent" className="acc-check">
+          <input id="profile-consent" type="checkbox" name="marketingConsent" defaultChecked={values.marketingConsent} aria-describedby="profile-consent-help" />
+          <span>{t("consent")}</span>
+        </label>
+        <p id="profile-consent-help" className="cls-hint acc-check-help">
+          {t("consent_help")}
+        </p>
       </div>
-      </FormSection>
-      <div className="flex flex-col items-start gap-3 border-t border-border pt-6 lg:pl-[calc(12rem+2.5rem)]">
-        <div aria-live="polite" className="empty:hidden">
-          {state.status === "error" && !state.errors ? <p className="font-medium text-danger">{t("error_generic")}</p> : null}
-          {state.status === "error" && state.errors ? <p className="font-medium text-danger">{t("error_summary")}</p> : null}
-          {saved ? <p data-profile-saved className="font-medium text-seats-ok-fg">{t("saved")}</p> : null}
-        </div>
-        <Button type="submit" loading={pending}>
+      <div className="acc-save">
+        <button type="submit" className="acc-btn" disabled={pending} aria-busy={pending}>
           {pending ? t("saving") : t("save")}
-        </Button>
+        </button>
+        <div aria-live="polite" className="acc-result empty:hidden">
+          {failed && state.status === "error" && !state.errors ? <p className="cls-error">{t("error_generic")}</p> : null}
+          {failed && state.status === "error" && state.errors ? <p className="cls-error">{t("error_summary")}</p> : null}
+          {saved ? (
+            <p data-profile-saved className="acc-saved">
+              {t("saved")}
+            </p>
+          ) : null}
+        </div>
       </div>
     </form>
-  )
-}
-
-/** Heading on the left, fields on the right from `lg`; stacked below. */
-function FormSection({ title, children }: { title: string; children: React.ReactNode }) {
-  return (
-    <section className="grid gap-5 border-t border-border py-8 lg:grid-cols-[12rem_minmax(0,32rem)] lg:gap-10">
-      <h2 className="font-display text-lg font-medium leading-tight text-fg">{title}</h2>
-      <div className="flex flex-col gap-5">{children}</div>
-    </section>
   )
 }

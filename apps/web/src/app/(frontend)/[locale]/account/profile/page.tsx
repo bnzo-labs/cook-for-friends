@@ -28,7 +28,7 @@ export default async function AccountProfilePage({
 
   return (
     <>
-      <PageHeader title={t("title")} intro={t("intro")} />
+      <PageHeader title={t("title")} flush />
       <ClientMessages locale={locale} scope="profile">
         <ProfileForm
           savedFlash={sp.saved === "1"}

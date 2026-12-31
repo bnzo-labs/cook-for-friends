@@ -28,6 +28,7 @@ async function ClassRow({ group, locale, cancel }: { group: ClassGroup; locale: 
   const t = await getTranslations({ locale, namespace: "portal.classes" })
   const d = dateParts(group.startsAt, locale)
   const place = accountPlaceLine(group.place)
+  const ordinals = group.ordinals
   return (
     <li className={group.allOff ? "acc-class off" : "acc-class"} data-class-row data-session-id={group.sessionId}>
       <span className="acc-date" aria-hidden="true">
@@ -68,7 +69,7 @@ async function ClassRow({ group, locale, cancel }: { group: ClassGroup; locale: 
         {needsSeatLines(group) ? (
           <ul className="acc-seats" aria-label={t("seats_label")}>
             {group.seats.map((seat) => (
-              <SeatLine key={String(seat.enrollmentId)} seat={seat} locale={locale} cancel={cancel} />
+              <SeatLine key={String(seat.enrollmentId)} seat={seat} ordinal={ordinals[String(seat.enrollmentId)] ?? null} locale={locale} cancel={cancel} />
             ))}
           </ul>
         ) : null}

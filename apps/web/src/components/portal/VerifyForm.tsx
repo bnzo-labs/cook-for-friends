@@ -1,6 +1,6 @@
 "use client"
 
-import { useState } from "react"
+import { useEffect, useRef, useState } from "react"
 import { useTranslations } from "next-intl"
 
 import { Link } from "@/i18n/navigation"
@@ -20,7 +20,15 @@ export function VerifyForm({ token }: VerifyFormProps) {
   const t = useTranslations("auth.verify")
   const [phase, setPhase] = useState<Phase>(token ? "idle" : "missing")
 
+  // After a click turns out to be an expired link, the new title takes the focus (the button it replaced is gone).
+  const invalidTitle = useRef<HTMLHeadingElement>(null)
+  const clicked = useRef(false)
+  useEffect(() => {
+    if (phase === "invalid" && clicked.current) invalidTitle.current?.focus()
+  }, [phase])
+
   async function confirm() {
+    clicked.current = true
     if (!token || phase === "submitting") return
     setPhase("submitting")
     // Strip the token from the address bar and history right away.
@@ -45,7 +53,7 @@ export function VerifyForm({ token }: VerifyFormProps) {
   if (phase === "invalid" || phase === "missing") {
     return (
       <>
-        <h1 id="verify-heading" className="acc-title">
+        <h1 id="verify-heading" ref={invalidTitle} tabIndex={-1} className="acc-title">
           {t(phase === "missing" ? "missing_title" : "invalid_title")}
         </h1>
         <div className="acc-auth">

@@ -9,12 +9,14 @@ import type { CancelContext } from "./types"
 
 export interface SeatCancelProps {
   seat: SeatRow
+  /** Number that tells two same-named guests apart; null when the name is enough. */
+  ordinal?: number | null
   locale: Locale
   context: CancelContext
 }
 
 /** Cancel button (buyer, policy allows) or the reason it is not available. Guests never get a button (Q11). */
-export async function SeatCancel({ seat, locale, context }: SeatCancelProps) {
+export async function SeatCancel({ seat, ordinal = null, locale, context }: SeatCancelProps) {
   const info = context.byEnrollment[String(seat.enrollmentId)]
   if (!info) return null
   const t = await getTranslations({ locale, namespace: "portal.sessions.cancel" })
@@ -27,7 +29,7 @@ export async function SeatCancel({ seat, locale, context }: SeatCancelProps) {
         dateLabel={formatSessionDate(seat.startsAt, locale)}
         preview={info.preview}
         policyHref={context.policyHref}
-        seatOf={seat.isOwnSeat ? { own: true } : { own: false, name: seat.guestName }}
+        seatOf={seat.isOwnSeat ? { own: true } : { own: false, name: seat.guestName, ordinal }}
       />
     )
   }

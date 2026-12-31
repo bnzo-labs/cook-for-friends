@@ -75,3 +75,22 @@ describe("groupSeatsByClass", () => {
     expect(groupSeatsByClass([])).toEqual({ upcoming: [], past: [] })
   })
 })
+
+describe("groupSeatsByClass ordinals", () => {
+  it("keeps each same-name guest's number after one of them is cancelled", () => {
+    const before = groupSeatsByClass([guest("33", "Alex Martin"), guest("34", "Alex Martin")]).upcoming[0]!
+    expect(before.ordinals).toEqual({ "33": 1, "34": 2 })
+    const cancelled = seat({ enrollmentId: "33", isOwnSeat: false, isGuestSeat: true, guestName: "Alex Martin", status: "cancelled" })
+    const after = groupSeatsByClass([cancelled, guest("34", "Alex Martin")]).upcoming[0]!
+    // The cancelled seat is listed last, yet nobody is renumbered.
+    expect(after.seats.map((s) => s.enrollmentId)).toEqual(["34", "33"])
+    expect(after.ordinals).toEqual({ "33": 1, "34": 2 })
+  })
+
+  it("does the same for guests without a name, in numeric id order", () => {
+    const none = (id: string, status: SeatRow["status"] = "confirmed") =>
+      seat({ enrollmentId: id, isOwnSeat: false, isGuestSeat: true, guestName: null, status })
+    const g = groupSeatsByClass([none("10"), none("9", "cancelled")]).upcoming[0]!
+    expect(g.ordinals).toEqual({ "9": 1, "10": 2 })
+  })
+})

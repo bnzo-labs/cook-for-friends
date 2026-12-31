@@ -1,83 +1,92 @@
 import { DownloadSimple } from "@phosphor-icons/react/dist/ssr"
 import { getTranslations } from "next-intl/server"
 
-import { Badge } from "@/components/ui/badge"
 import { formatMoney } from "@/lib/storefront/format"
 import type { OrderSummary } from "@/modules/commerce"
 import type { Locale } from "@/modules/_shared"
 
 import { formatOrderDate } from "./format"
-
-const STATUS_VARIANT = {
-  paid: "ok",
-  refunded: "neutral",
-  partially_refunded: "low",
-  cancelled: "danger",
-  pending: "outline",
-} as const
+import type { ReceiptLine } from "./receipt-lines"
 
 export interface OrdersTableProps {
   orders: OrderSummary[]
+  /** What each order bought, by order id. */
+  lines: Record<string, ReceiptLine[]>
   locale: Locale
 }
 
-const cell = "md:table-cell md:px-3 md:py-4 md:first:pl-0 md:last:pr-0"
-const head = "px-3 pb-3 text-sm font-medium first:pl-0 last:pr-0"
+/** A receipt is only expected for an order that was paid. */
+const EXPECTS_RECEIPT = new Set<OrderSummary["status"]>(["paid", "partially_refunded", "refunded"])
 
 /**
- * Receipts table. Below `md` each row folds into two lines instead of scrolling
- * sideways; the explicit roles keep table semantics once `display` changes.
+ * Receipts as rows, newest first: the class and its date first, the total on the right, the order number quiet.
+ * A normal paid order says nothing about its status; every other one says it in words.
  */
-export async function OrdersTable({ orders, locale }: OrdersTableProps) {
+export async function OrdersTable({ orders, lines, locale }: OrdersTableProps) {
   const t = await getTranslations({ locale, namespace: "portal.receipts" })
   return (
-    <table role="table" aria-label={t("title")} className="block w-full border-collapse text-left md:table">
-      <thead role="rowgroup" className="sr-only md:not-sr-only md:table-header-group">
-        <tr role="row" className="border-b border-border text-fg-muted">
-          <th role="columnheader" scope="col" className={head}>{t("col_number")}</th>
-          <th role="columnheader" scope="col" className={head}>{t("col_date")}</th>
-          <th role="columnheader" scope="col" className={head}>{t("col_status")}</th>
-          <th role="columnheader" scope="col" className={`${head} text-right`}>{t("col_total")}</th>
-          <th role="columnheader" scope="col" className={`${head} text-right`}>{t("col_receipt")}</th>
-        </tr>
-      </thead>
-      <tbody role="rowgroup" className="block border-t border-border md:table-row-group md:border-t-0">
-        {orders.map((order) => (
-          <tr
-            role="row"
-            key={String(order.id)}
-            data-order-row
-            data-order-number={order.number}
-            className="grid grid-cols-[minmax(0,1fr)_auto] gap-x-4 gap-y-1 border-b border-border py-4 md:table-row md:py-0"
-          >
-            <th role="rowheader" scope="row" className={`${cell} order-1 break-all text-left font-bold text-fg md:break-normal`}>
-              {order.number}
-            </th>
-            <td role="cell" className={`${cell} order-3 text-fg-muted`}>
-              {order.paidAt ? <time dateTime={order.paidAt}>{formatOrderDate(order.paidAt, locale)}</time> : t("no_date")}
-            </td>
-            <td role="cell" className={`${cell} order-5`}>
-              <Badge variant={STATUS_VARIANT[order.status]}>{t(`status.${order.status}`)}</Badge>
-            </td>
-            <td role="cell" className={`${cell} order-2 text-right font-bold tabular-nums text-fg`}>{formatMoney(order.total, locale)}</td>
-            <td role="cell" className={`${cell} order-4 text-right`}>
+    <ol className="acc-list" aria-label={t("title")}>
+      {orders.map((order) => {
+        const items = lines[String(order.id)] ?? []
+        const paidOn = order.paidAt ? formatOrderDate(order.paidAt, locale) : null
+        return (
+          <li key={String(order.id)} className="acc-order" data-order-row data-order-number={order.number} data-status={order.status}>
+            <div className="acc-order-main">
+              {items.map((item, i) => (
+                <div key={i} className="acc-order-item">
+                  <h2 className="acc-name">{item.title}</h2>
+                  <p className="acc-time">
+                    {item.startsAt ? (
+                      <>
+                        <time dateTime={item.startsAt}>{t("class_on", { date: formatOrderDate(item.startsAt, locale) })}</time>
+                        {item.places != null ? " · " : null}
+                      </>
+                    ) : null}
+                    {item.places != null ? <span className="acc-nobreak">{t("places", { count: item.places })}</span> : null}
+                  </p>
+                </div>
+              ))}
+              {order.status !== "paid" ? (
+                <p className="acc-status" data-order-status={order.status}>
+                  {t(`status.${order.status}`)}
+                </p>
+              ) : null}
+            </div>
+            <div className="acc-order-side">
+              <p className="acc-amount">
+                <span className="sr-only">{t("total")} : </span>
+                {formatMoney(order.total, locale)}
+              </p>
               {order.hasReceipt ? (
                 <a
                   href={`/api/orders/${encodeURIComponent(String(order.id))}/receipt`}
-                  aria-label={t("download_aria", { number: order.number })}
                   data-receipt-link
-                  className="inline-flex min-h-6 items-center gap-1.5 rounded-sm font-medium text-primary underline decoration-primary/40 underline-offset-4 hover:decoration-primary"
+                  className="acc-receipt"
                 >
                   <DownloadSimple aria-hidden="true" size={18} />
                   {t("download")}
+                  <span className="sr-only"> {t("download_for", { number: order.number })}</span>
                 </a>
-              ) : (
-                <span className="text-sm text-fg-muted" data-receipt-pending>{t("preparing")}</span>
-              )}
-            </td>
-          </tr>
-        ))}
-      </tbody>
-    </table>
+              ) : EXPECTS_RECEIPT.has(order.status) ? (
+                <span className="acc-receipt-wait" data-receipt-pending>
+                  {t("preparing")}
+                </span>
+              ) : null}
+            </div>
+            <p className="acc-order-meta">
+              {paidOn ? (
+                <>
+                  <time dateTime={order.paidAt ?? undefined} className="acc-nobreak">
+                    {t("paid_on", { date: paidOn })}
+                  </time>
+                  {" · "}
+                </>
+              ) : null}
+              <span className="acc-nobreak">{t("order_number", { number: order.number })}</span>
+            </p>
+          </li>
+        )
+      })}
+    </ol>
   )
 }

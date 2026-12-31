@@ -27,7 +27,7 @@ export interface CancelSeatDialogProps {
   preview: CancelPreviewData
   policyHref: string | null
   /** Whose seat this is: the viewer's own, or a guest the viewer booked (name may be missing). */
-  seatOf: { own: true } | { own: false; name: string | null }
+  seatOf: { own: true } | { own: false; name: string | null; ordinal?: number | null }
 }
 
 type Failure = "conflict" | "upstream" | "generic"
@@ -89,7 +89,10 @@ export function CancelSeatDialog({ enrollmentId, courseTitle, dateLabel, preview
     hours: hoursLeftCeil(preview.hoursBefore),
   }
   const who = seatOf.own ? "own" : seatOf.name ? "guest" : "guest_unnamed"
-  const name = seatOf.own ? "" : (seatOf.name ?? "")
+  // "Alex Martin (2)": guests with the same name, or none, are told apart by a number, never by an email.
+  const ordinal = seatOf.own ? null : (seatOf.ordinal ?? null)
+  const name = seatOf.own ? "" : ordinal && seatOf.name ? `${seatOf.name} (${ordinal})` : (seatOf.name ?? "")
+  const unnamedNumber = ordinal && !seatOf.own && !seatOf.name ? ` (${ordinal})` : ""
 
   async function confirm() {
     if (inFlight.current) return
@@ -144,7 +147,7 @@ export function CancelSeatDialog({ enrollmentId, courseTitle, dateLabel, preview
       <DialogTrigger asChild>
         <button type="button" className="acc-textbtn" data-cancel-trigger>
           {t("trigger")}
-          <span className="sr-only"> {t(`trigger_aria_${who}`, { name, course: courseTitle, date: dateLabel })}</span>
+          <span className="sr-only"> {t(`trigger_aria_${who}`, { name, course: courseTitle, date: dateLabel, number: unnamedNumber })}</span>
         </button>
       </DialogTrigger>
       <DialogContent
@@ -186,7 +189,7 @@ export function CancelSeatDialog({ enrollmentId, courseTitle, dateLabel, preview
         ) : (
           <>
             <DialogHeader>
-              <DialogTitle>{t(`title_${who}`, { name })}</DialogTitle>
+              <DialogTitle>{t(`title_${who}`, { name, number: unnamedNumber })}</DialogTitle>
               <DialogDescription>
                 {courseTitle} · {dateLabel}
               </DialogDescription>

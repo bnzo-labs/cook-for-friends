@@ -440,8 +440,10 @@ test.describe("pages after payment", () => {
           await expect(page.getByRole("heading", { level: 1 })).toHaveCount(1)
           const main = page.getByRole("main")
           await expect(main.locator("h1.cls-title")).toHaveCount(1)
-          await expect(main.getByRole("link")).toHaveCount(1)
+          // After payment there is a second, quieter link to the account; the main button stays the only a.cls-cta.
+          await expect(main.getByRole("link")).toHaveCount(kind === "success" ? 2 : 1)
           await expect(main.locator("a.cls-cta")).toHaveAttribute("href", locale === "fr" ? "/fr/cours" : "/en/courses")
+          if (kind === "success") await expect(main.locator("[data-after-payment-account]")).toHaveAttribute("href", locale === "fr" ? "/fr/compte" : "/en/account")
           await expect(main.locator("svg, img, canvas, button")).toHaveCount(0)
           if (kind === "cancelled") await expect(main.getByRole("status")).toContainText(locale === "fr" ? /libérées/ : /released/)
 
