@@ -21,7 +21,7 @@ describe.skipIf(!hasTestDb)("portal data loaders (integration)", () => {
 
   it("buyer of a 3-seat order sees 3 seat rows, 2 badged as guest seats", async () => {
     const { upcoming, past } = await loadSeats(w.buyer.id, "en")
-    const mine = upcoming.filter((s) => s.orderNumber === w.seatsOrder.number)
+    const mine = upcoming.filter((s) => String(s.sessionId) === String(w.session.id))
     expect(mine).toHaveLength(3)
     expect(past).toHaveLength(0)
     expect(mine.filter((s) => s.isGuestSeat).map((s) => s.guestName).sort()).toEqual(["Gia Guest", "Gus Guest"])

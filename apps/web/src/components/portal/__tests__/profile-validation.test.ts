@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest"
 
 import { parseProfileForm } from "../profile-validation"
-import { greetingName, safeExternalUrl } from "../format"
+import { safeExternalUrl } from "../format"
 
 const form = (entries: Record<string, string>) => {
   const f = new FormData()
@@ -43,10 +43,5 @@ describe("portal format helpers", () => {
     expect(safeExternalUrl("  ")).toBeNull()
     expect(safeExternalUrl(null)).toBeNull()
     expect(safeExternalUrl("not a url")).toBeNull()
-  })
-  it("greetingName", () => {
-    expect(greetingName(" Ada ")).toBe("Ada")
-    expect(greetingName("  ")).toBeNull()
-    expect(greetingName(null)).toBeNull()
   })
 })

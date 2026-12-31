@@ -3,20 +3,24 @@ import { getSessionView, listCoursesByIds, getSiteSettings, type CourseCard } fr
 import { listCustomerEnrollments, listCustomerOrders, type EnrollmentView, type OrderSummary } from "@/modules/commerce"
 import type { ID, Locale } from "@/modules/_shared"
 
+import type { AccountPlace } from "./classes/place"
+
 import { safeExternalUrl } from "./format"
 
 /** One seat row, ready to render. No PII beyond what the page shows. */
 export type SeatRow = {
   enrollmentId: ID
-  orderNumber: string
+  sessionId: ID
   courseTitle: string
   startsAt: string
   endsAt: string
-  locationName: string | null
+  place: AccountPlace
   status: EnrollmentView["status"]
   attendance: EnrollmentView["attendance"]
   /** Seat held by a guest whom the viewer booked (not the viewer's own seat). */
   isGuestSeat: boolean
+  /** The viewer's own seat: a buyer's own, or the seat a guest holds. */
+  isOwnSeat: boolean
   guestName: string | null
   bookedByMe: boolean
   buyerCustomerId: ID
@@ -47,14 +51,21 @@ export async function loadSeats(customerId: ID, locale: Locale, now: Date = new 
     if (!session) continue
     rows.push({
       enrollmentId: e.id,
-      orderNumber: e.orderNumber,
+      sessionId: e.sessionId,
       courseTitle: session.courseTitle,
       startsAt: session.startsAt,
       endsAt: session.endsAt,
-      locationName: session.location.name ?? session.location.city ?? null,
+      place: {
+        name: session.location.name,
+        address: session.location.address,
+        city: session.location.city,
+        postalCode: session.location.postalCode,
+        mapsUrl: session.location.mapsUrl,
+      },
       status: e.status,
       attendance: e.attendance,
       isGuestSeat: !e.isOwnSeat && e.bookedByMe,
+      isOwnSeat: e.isOwnSeat,
       guestName: e.attendeeName?.trim() || null,
       bookedByMe: e.bookedByMe,
       buyerCustomerId: e.buyerCustomerId,

@@ -484,7 +484,8 @@ Unless `SHOP_ENABLED=1`, `/produits` / `/products`, `/desserts` and all their de
 | `/desserts/merci` / `/desserts/thank-you` (`?session_id=`, Stripe's return address; order details only when the session matches and the cart cookie matches the order's digest; dynamic, not indexed; the dessert cart is emptied only for a paid order) | storefront |
 | `/certificats/verifier/[code]` / `/certificates/verify/[code]` | storefront |
 | `/connexion` / `/auth/login`, `/connexion/verifier` / `/auth/verify` | portal |
-| `/compte` / `/account` (dashboard), `/compte/cours/[slug]` (player), `/compte/cours/[slug]/[lesson]`, `/compte/sessions`, `/compte/historique`, `/compte/recus`, `/compte/profil` | portal |
+| `/compte` / `/account` (the customer's upcoming classes, then owned online courses), `/compte/cours/[slug]` (player), `/compte/cours/[slug]/[lesson]`, `/compte/historique` (past classes), `/compte/recus`, `/compte/profil` | portal |
+| `/compte/sessions` / `/account/sessions` | portal: redirects to `/compte` / `/account` (old links keep working) |
 | `/admin/**` | Payload (platform) + admin-ext custom views |
 
 ### 5.3 Stripe ↔ Payload sync (one-way: Payload → Stripe)
@@ -550,3 +551,4 @@ Internal jobs (Payload Jobs Queue, task slugs): `stripe-sync-course`, `stripe-sy
 | 2026-12-23 | 1.5 | W5-10 adds quotes collections, settings, submission route and notification job, two email templates and optional replyTo (§1, §3, §4, §5.1). | backend-engineer |
 | 2026-12-23 | 1.5 | W5-10 adds the localized cake form view, field errors and Spanish event display (§4, §5.1). | backend-engineer |
 | 2026-12-28 | 1.5 | W5-23 adds `site-settings.chargeTaxes` (§3.1) and checks Stripe Tax readiness before enabling collection. | backend |
+| 2026-12-31 | 1.5 | W6-07a: `/account/sessions` redirects to `/account`, which now lists the upcoming classes (§5.2). Approved by Erick. | frontend |

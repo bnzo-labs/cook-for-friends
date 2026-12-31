@@ -6,7 +6,6 @@ import type { Locale } from "@/modules/_shared"
 
 export type PortalHref =
   | "/account"
-  | "/account/sessions"
   | "/account/history"
   | "/account/receipts"
   | "/account/profile"

@@ -1,12 +1,9 @@
 "use client"
 
-import { useState, type FormEvent } from "react"
+import { useEffect, useRef, useState, type FormEvent } from "react"
 import { useTranslations } from "next-intl"
 
-import { Button } from "@/components/ui/button"
 import { Input } from "@/components/ui/input"
-
-import { FormField } from "./FormField"
 
 type Phase = "idle" | "sending" | "sent"
 type ErrorKey = "error_email" | "error_rate" | "error_generic" | null
@@ -27,7 +24,20 @@ export function LoginForm({ locale, next }: LoginFormProps) {
   const t = useTranslations("auth.login")
   const [phase, setPhase] = useState<Phase>("idle")
   const [email, setEmail] = useState("")
+  const [sentTo, setSentTo] = useState("")
   const [error, setError] = useState<ErrorKey>(null)
+  const sentRef = useRef<HTMLHeadingElement>(null)
+  const inputRef = useRef<HTMLInputElement>(null)
+  const retyping = useRef(false)
+
+  // Say the new state to screen readers and keep the keyboard where the person is.
+  useEffect(() => {
+    if (phase === "sent") sentRef.current?.focus()
+    else if (retyping.current) {
+      retyping.current = false
+      inputRef.current?.focus()
+    }
+  }, [phase])
 
   async function onSubmit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault()
@@ -46,6 +56,7 @@ export function LoginForm({ locale, next }: LoginFormProps) {
         body: JSON.stringify({ email: value, locale, ...(next ? { next } : {}) }),
       })
       if (res.ok) {
+        setSentTo(value)
         setPhase("sent")
         return
       }
@@ -58,52 +69,82 @@ export function LoginForm({ locale, next }: LoginFormProps) {
 
   if (phase === "sent") {
     return (
-      <div role="status" data-login-sent className="flex flex-col gap-3 rounded-card border border-border bg-surface p-6 shadow-card">
-        <h2 className="font-display text-xl font-semibold text-fg">{t("sent_title")}</h2>
-        <p className="text-fg">{t("sent_body", { email: email.trim() })}</p>
-        <p className="text-sm text-fg-muted">{t("sent_hint")}</p>
-        <Button
-          variant="secondary"
-          className="self-start"
-          onClick={() => {
-            setPhase("idle")
-            setEmail("")
-          }}
-        >
-          {t("use_other")}
-        </Button>
-      </div>
+      <>
+        <h1 id="login-heading" ref={sentRef} tabIndex={-1} className="acc-title">
+          {t("sent_title")}
+        </h1>
+        <div className="acc-auth">
+          <div role="status" data-login-sent className="acc-sent">
+            <p className="acc-address" data-login-address>
+              {sentTo}
+            </p>
+            <p>{t("sent_body")}</p>
+            <p className="acc-quiet">{t("sent_hint")}</p>
+            <button
+              type="button"
+              className="acc-btn quiet"
+              onClick={() => {
+                retyping.current = true
+                setPhase("idle")
+                setEmail("")
+              }}
+            >
+              {t("use_other")}
+            </button>
+          </div>
+        </div>
+      </>
     )
   }
 
+  const sending = phase === "sending"
   return (
-    <form onSubmit={onSubmit} noValidate className="flex flex-col gap-5 rounded-card border border-border bg-surface p-6 shadow-card">
-      <FormField id="login-email" label={t("email_label")} error={error === "error_email" ? t("error_email") : undefined}>
-        {(control) => (
-          <Input
-            {...control}
-            name="email"
-            type="email"
-            inputMode="email"
-            autoComplete="email"
-            autoCapitalize="none"
-            spellCheck={false}
-            required
-            placeholder={t("email_placeholder")}
-            value={email}
-            onChange={(e) => setEmail(e.target.value)}
-          />
-        )}
-      </FormField>
+    <>
+    <h1 id="login-heading" className="acc-title">
+      {t("title")}
+    </h1>
+    <p className="cls-lead">{t("intro")}</p>
+    <div className="acc-auth">
+    <form onSubmit={onSubmit} noValidate className="cls-form">
+      <div className="cls-field">
+        <label htmlFor="login-email">{t("email_label")}</label>
+        <Input
+          ref={inputRef}
+          id="login-email"
+          name="email"
+          type="email"
+          inputMode="email"
+          autoComplete="email"
+          autoCapitalize="none"
+          spellCheck={false}
+          required
+          className="h-12"
+          placeholder={t("email_placeholder")}
+          value={email}
+          invalid={error === "error_email"}
+          aria-describedby={error === "error_email" ? "login-email-error" : undefined}
+          disabled={sending}
+          onChange={(e) => setEmail(e.target.value)}
+        />
+        {error === "error_email" ? (
+          <p id="login-email-error" className="cls-error">
+            {t("error_email")}
+          </p>
+        ) : null}
+      </div>
       {error === "error_rate" || error === "error_generic" ? (
-        <p role="alert" className="text-sm font-medium text-danger">
+        <p role="alert" className="cls-banner error">
           {t(error)}
         </p>
       ) : null}
-      <Button type="submit" loading={phase === "sending"} className="sm:self-start">
-        {phase === "sending" ? t("sending") : t("submit")}
-      </Button>
-      <p className="text-sm text-fg-muted">{t("no_account_note")}</p>
+      <div className="cls-send">
+        <button type="submit" className="cls-submit" disabled={sending} aria-busy={sending}>
+          {sending ? t("sending") : t("submit")}
+        </button>
+        <p className="cls-note">{t("no_account_note")}</p>
+      </div>
     </form>
+    </div>
+    </>
   )
 }

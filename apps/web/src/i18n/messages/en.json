@@ -722,8 +722,8 @@
       "submit": "Email me a sign-in link",
       "sending": "Sending…",
       "sent_title": "Check your inbox",
-      "sent_body": "If {email} can receive a link, it will arrive within a few minutes. It expires in 15 minutes and works once.",
-      "sent_hint": "Nothing yet? Check your spam folder.",
+      "sent_body": "If this address can receive a link, it will arrive within a few minutes. It expires in 15 minutes and works once.",
+      "sent_hint": "Nothing yet? Check your spam folder, or try a different address.",
       "use_other": "Use a different address",
       "error_email": "Enter a valid email address.",
       "error_rate": "Too many requests. Try again later.",
@@ -738,36 +738,41 @@
       "submitting": "Signing in…",
       "invalid_title": "Link invalid or expired",
       "invalid_body": "This sign-in link is no longer valid. Request a new one.",
+      "missing_title": "Incomplete link",
+      "missing_body": "This link has no sign-in code. Open it from the email you received, or request a new one.",
       "request_new": "Send me a new link",
       "error_generic": "We couldn't sign you in right now. Please try again."
     }
   },
   "portal": {
     "meta_title": "My account",
-    "skip_label": "Customer area",
-    "greeting_named": "Hello {name}",
-    "greeting": "Hello",
     "nav": {
       "label": "Account menu",
-      "dashboard": "Dashboard",
-      "courses": "My courses",
-      "sessions": "My sessions",
-      "history": "History",
+      "classes": "My classes",
+      "online": "Online",
+      "history": "Past classes",
       "receipts": "Receipts",
       "profile": "Profile",
-      "logout": "Sign out",
-      "group_learning": "Learning",
-      "group_account": "Account"
+      "logout": "Sign out"
+    },
+    "classes": {
+      "title": "My classes",
+      "empty": "You have no upcoming classes.",
+      "empty_cta": "See the classes",
+      "seats_label": "People booked",
+      "place_label": "Place",
+      "map": "Map",
+      "new_tab": "(opens in a new tab)",
+      "you": "You",
+      "guest_unnamed": "Guest",
+      "state": {
+        "cancelled": "Cancelled",
+        "refunded": "Refunded",
+        "present": "Attended",
+        "absent": "Absent"
+      }
     },
     "dashboard": {
-      "title": "Dashboard",
-      "intro": "Your sessions, online courses and receipts, all in one place.",
-      "next_sessions": "Upcoming sessions",
-      "no_sessions": "No upcoming sessions",
-      "all_sessions": "All my sessions",
-      "my_courses": "My online courses",
-      "no_courses": "No online courses",
-      "all_courses": "See my courses",
       "progress": {
         "summary": "{completed} of {total} lessons",
         "bar_label": "Progress: {course}",
@@ -778,40 +783,19 @@
       }
     },
     "courses": {
-      "title": "My courses",
-      "intro": "The online courses you have access to.",
       "open": "Open course",
-      "format_online": "Online",
-      "empty_title": "No online courses yet",
-      "empty_body": "Your online courses will show up here once you buy one.",
       "empty_cta": "Browse courses"
     },
     "sessions": {
-      "title": "My sessions",
-      "intro": "The in-person sessions you booked, for yourself or for your guests.",
-      "empty_title": "No upcoming sessions",
-      "empty_body": "Book an in-person session and it will show up here.",
-      "empty_cta": "Browse courses",
-      "see_history": "See past sessions",
-      "order_label": "Order {number}",
-      "guest_badge": "Guest: {name}",
-      "guest_badge_unnamed": "Guest",
-      "booked_by_me": "Booked by you",
-      "location_label": "Location",
-      "status": {
-        "confirmed": "Confirmed",
-        "cancelled": "Cancelled",
-        "refunded": "Refunded"
-      },
-      "attendance": {
-        "present": "Attended",
-        "absent": "Absent"
-      },
       "cancel": {
         "trigger": "Cancel this seat",
-        "trigger_aria": "Cancel this seat: {course}, {date}",
+        "trigger_aria_own": "(your seat): {course}, {date}",
+        "trigger_aria_guest": "({name}’s seat): {course}, {date}",
+        "trigger_aria_guest_unnamed": "(a guest’s seat): {course}, {date}",
         "close": "Close",
-        "title": "Cancel this seat?",
+        "title_own": "Cancel your seat?",
+        "title_guest": "Cancel {name}’s seat?",
+        "title_guest_unnamed": "Cancel the seat of a guest?",
         "outcome": {
           "refund": "You will be refunded {amount} ({percent}) to your payment method.",
           "credit": "You will receive a credit of {amount} ({percent}) to use on a future booking.",
@@ -824,12 +808,14 @@
         "copied": "Code copied",
         "copy_failed": "Couldn’t copy. Select the code and copy it manually.",
         "credit_terms": "Keep this code private: whoever holds it can use it. It is valid once, for 12 months. If your next order costs less than the credit, the unused balance is lost.",
-        "none_hint": "There are less than {hours} h left before the session. You can still cancel to free the seat.",
-        "deadline": "This outcome applies until {date}.",
+        "none_hint": "There are less than {hours} h left before the class. You can still cancel to free the seat.",
+        "deadline": "Until {date}, this outcome stays the same.",
         "policy_link": "Read the cancellation policy",
-        "keep": "Keep my seat",
+        "keep_own": "Keep my seat",
+        "keep_guest": "Keep the seat",
         "confirm": "Confirm cancellation",
         "retry": "Try again",
+        "confirming": "Cancelling…",
         "success": {
           "refund": "Seat cancelled. Your refund of {amount} is on its way.",
           "credit": "Seat cancelled. The credit code is sent to you by email.",
@@ -843,26 +829,22 @@
         "blocked": {
           "not_buyer": "This seat was booked by {name}. Contact them to cancel it.",
           "not_buyer_unnamed": "This seat was booked by someone else. Contact them to cancel it.",
-          "session_started": "This session has started: cancellation is no longer possible.",
+          "session_started": "This class has started: cancellation is no longer possible.",
           "self_cancel_disabled": "Cancellations are handled by our team. Write to us:",
           "self_cancel_disabled_no_email": "Cancellations are handled by our team. Contact us."
         }
       }
     },
     "history": {
-      "title": "History",
-      "intro": "Your past sessions.",
-      "empty_title": "No past sessions",
-      "empty_body": "Your completed sessions will appear here.",
-      "empty_cta": "Browse courses",
-      "past_sessions": "Past sessions",
+      "title": "Past classes",
+      "empty": "You haven't taken a class yet.",
+      "empty_cta": "See the classes",
       "certificates_label": "Certificates",
       "certificates": {
         "issued_on": "Issued on {date}",
         "code_label": "Verification code:",
         "download": "Download PDF",
-        "download_aria": "Download PDF of the certificate: {course}",
-        "empty": "Your certificates will appear here when you complete an online course."
+        "download_aria": "Download PDF of the certificate: {course}"
       }
     },
     "receipts": {
@@ -896,9 +878,9 @@
       "first_name": "First name",
       "last_name": "Last name",
       "phone": "Phone",
-      "phone_help": "Optional. Only used to reach attendees before a session.",
+      "phone_help": "Optional. Only used to reach attendees before a class.",
       "dietary": "Dietary restrictions and allergies",
-      "dietary_help": "Optional. Shared with the team for your in-person sessions. Leave blank to keep your current notes.",
+      "dietary_help": "Optional. Shared with the team for your in-person classes. Leave blank to keep your current notes.",
       "language": "Preferred language",
       "language_help": "Language of your emails and your account.",
       "lang_fr": "Français",
@@ -920,12 +902,9 @@
       "section_preferences": "Preferences"
     },
     "community": {
-      "title": "Join the community",
-      "body": "Chat with other Cook for Friends cooks.",
-      "cta": "Open the community",
+      "link": "Join the community",
       "new_tab": "(opens in a new tab)"
     },
-    "loading": "Loading your account…",
     "error": {
       "title": "We couldn't show this page",
       "body": "Something went wrong. Please try again in a moment.",

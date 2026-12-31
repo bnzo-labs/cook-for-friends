@@ -27,6 +27,7 @@ export async function SeatCancel({ seat, locale, context }: SeatCancelProps) {
         dateLabel={formatSessionDate(seat.startsAt, locale)}
         preview={info.preview}
         policyHref={context.policyHref}
+        seatOf={seat.isOwnSeat ? { own: true } : { own: false, name: seat.guestName }}
       />
     )
   }
@@ -34,7 +35,7 @@ export async function SeatCancel({ seat, locale, context }: SeatCancelProps) {
   if (info.reason === "NOT_CONFIRMED") return null
   const mail = context.contactEmail
   return (
-    <p data-cancel-blocked={info.reason} className="max-w-xs text-sm text-fg-muted sm:text-right">
+    <p data-cancel-blocked={info.reason} className="acc-note">
       {info.reason === "NOT_BUYER"
         ? info.buyerFirstName
           ? t("blocked.not_buyer", { name: info.buyerFirstName })
@@ -47,9 +48,7 @@ export async function SeatCancel({ seat, locale, context }: SeatCancelProps) {
       {info.reason === "SELF_CANCEL_DISABLED" && mail ? (
         <>
           {" "}
-          <a href={`mailto:${mail}`} className="rounded-sm font-medium text-primary underline underline-offset-4">
-            {mail}
-          </a>
+          <a href={`mailto:${mail}`}>{mail}</a>
         </>
       ) : null}
     </p>
