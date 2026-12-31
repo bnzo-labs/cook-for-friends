@@ -1,3 +1,4 @@
+import { makeCourse, makeSession } from "../test/fixtures"
 import { getTestPayload, uid } from "../test/integration"
 import { expect, test as base, type Page } from "./fixtures"
 
@@ -85,6 +86,13 @@ test("saving empty shows each class error in words with a red border, at 390 and
     await page.setViewportSize({ width, height: 900 })
     await page.goto(CREATE)
     await page.locator("#action-save").click()
+    // The pop-up must exist, and is measured right now, before anything scrolls.
+    const toast = page.locator("[data-sonner-toast]").first()
+    await expect(toast, `pop-up at ${width}`).toBeVisible()
+    const toastBox = await toast.boundingBox()
+    expect(toastBox).not.toBeNull()
+    if (width <= 820) expect(toastBox!.y, "pop-up at the top on a phone").toBeLessThan(120)
+    else expect(toastBox!.y, "pop-up in Payload's place, bottom right").toBeGreaterThan(450)
     // Course, Start, End and Capacity, one by one.
     const fields = [
       { name: "Course", field: page.locator(".field-type.relationship").first(), control: ".rs__control" },
@@ -92,21 +100,28 @@ test("saving empty shows each class error in words with a red border, at 390 and
       { name: "End", field: page.locator(".field-type.date-time-field").nth(1), control: ".react-datepicker__input-container input" },
       { name: "Capacity", field: page.locator(".field-type.number").first(), control: "input" },
     ]
+    // One measurement of all four messages against the pop-up, taken before any scrolling.
+    const overlaps = await page.evaluate(() => {
+      const toasts = [...document.querySelectorAll("[data-sonner-toast]")].map((t) => t.getBoundingClientRect())
+      return [...document.querySelectorAll(".field-error.tooltip--show")].map((n) => {
+        const box = n.getBoundingClientRect()
+        return toasts.some((t) => t.left < box.right && t.right > box.left && t.top < box.bottom && t.bottom > box.top)
+      })
+    })
+    expect(overlaps.length, `error messages found at ${width}`).toBeGreaterThanOrEqual(4)
+    expect(overlaps.some(Boolean), `no message under the pop-up at ${width}`).toBe(false)
     for (const { name, field, control } of fields) {
       const message = field.locator(".field-error.tooltip--show")
       await expect(message, `${name} message at ${width}`).toBeVisible()
       await expect(message).not.toHaveText("")
       await expect(field.locator(control).first(), `${name} border at ${width}`).toHaveCSS("border-top-color", RED)
-      await message.evaluate((n) => n.scrollIntoView({ block: "center" }))
       const covered = await message.evaluate((n) => {
+        n.scrollIntoView({ block: "center" })
         const box = n.getBoundingClientRect()
         const top = document.elementFromPoint(box.left + Math.min(box.width / 2, 40), box.top + box.height / 2)
-        const toasts = [...document.querySelectorAll("[data-sonner-toast]")].map((t) => t.getBoundingClientRect())
-        const overlap = toasts.some((t) => t.left < box.right && t.right > box.left && t.top < box.bottom && t.bottom > box.top)
-        return { onTop: !!top && n.contains(top), overlap, inside: box.left >= 0 && box.right <= window.innerWidth }
+        return { onTop: !!top && n.contains(top), inside: box.left >= 0 && box.right <= window.innerWidth }
       })
       expect(covered.onTop, `${name} message is not covered at ${width}`).toBe(true)
-      expect(covered.overlap, `${name} message is clear of the pop-up at ${width}`).toBe(false)
       expect(covered.inside, `${name} message inside the viewport at ${width}`).toBe(true)
     }
   }
@@ -142,16 +157,21 @@ test("field widths: numbers 200, dates 300, selects and relationships 480, text 
         .filter((n) => (n as HTMLElement).offsetParent !== null)
         .map((n) => Math.round(n.getBoundingClientRect().width))
     return {
-      number: w(".field-type.number"),
-      date: w(".field-type.date-time-field"),
-      select: w(".field-type.select"),
-      relationship: w(".field-type.relationship"),
+      number: w(".field-type.number .field-type__wrap input"),
+      date: w(".field-type.date-time-field .date-time-picker"),
+      select: w(".field-type.select .react-select"),
+      relationship: w(".field-type.relationship .relationship__wrap"),
+      // The field itself keeps the whole column, so help and error text do not wrap in short lines.
+      numberField: w(".field-type.number"),
+      dateField: w(".field-type.date-time-field"),
     }
   })
+  for (const [kind, list] of Object.entries(widths)) expect(list.length, `a ${kind} was found`).toBeGreaterThan(0)
   for (const n of widths.number) expect(n).toBe(200)
   for (const n of widths.date) expect(n).toBe(300)
   for (const n of widths.select) expect(n).toBe(480)
   for (const n of widths.relationship) expect(n).toBe(480)
+  for (const n of [...widths.numberField, ...widths.dateField]) expect(n).toBeGreaterThan(480)
   // Text fields and text areas, inside a group or not, end on the same line.
   const rights = await page.evaluate(() =>
     [...document.querySelectorAll(".field-type.text, .field-type.textarea")]
@@ -162,18 +182,92 @@ test("field widths: numbers 200, dates 300, selects and relationships 480, text 
   expect(Math.max(...rights) - Math.min(...rights)).toBeLessThanOrEqual(1)
 })
 
-test("a field that is only disabled for a moment keeps its border and size", async ({ page, baseURL, staff }) => {
+test("fields keep their border and size while a class is saving", async ({ page, baseURL, staff }) => {
+  test.setTimeout(120000)
+  const payload = await getTestPayload()
+  const course = await makeCourse(payload, "in_person")
+  const session = await makeSession(payload, course.id)
+  try {
+    await signIn(page, baseURL!, staff)
+    await page.setViewportSize({ width: 1440, height: 900 })
+    await page.goto(`/admin/collections/sessions/${session.id}`)
+    const form = page.locator('form[data-form-ready="true"]').first()
+    await expect(form).toBeVisible()
+    const input = page.locator(".field-type.number input").first()
+    await expect(input).toHaveCSS("border-top-color", EDGE)
+    await input.fill("7")
+    // Hold the save request: Payload now marks every field read-only and disabled.
+    let release: () => void = () => {}
+    const gate = new Promise<void>((resolve) => (release = resolve))
+    await page.route(/\/api\/sessions\/\d+/, async (route) => {
+      if (route.request().method() === "PATCH") await gate
+      await route.continue()
+    })
+    await page.locator("#action-save").click()
+    try {
+      await expect(page.locator('form[data-form-ready="false"]').first()).toBeAttached()
+      await expect(input).toHaveCSS("border-top-color", EDGE)
+      await expect(input).toHaveCSS("height", "40px")
+      await expect(input).toHaveCSS("background-color", "rgb(255, 255, 255)")
+      const select = page.locator(".field-type.select .rs__control").first()
+      await expect(select).toHaveCSS("border-top-color", EDGE)
+    } finally {
+      release()
+    }
+    await expect(page.locator('form[data-form-ready="true"]').first()).toBeAttached()
+  } finally {
+    await payload.delete({ collection: "sessions", id: session.id })
+    await payload.delete({ collection: "courses", id: course.id })
+  }
+})
+
+test("Publish row on a published course fits at 320 and 390", async ({ page, baseURL, staff }) => {
+  test.setTimeout(120000)
+  const payload = await getTestPayload()
+  const course = await makeCourse(payload, "in_person")
+  try {
+    await signIn(page, baseURL!, staff)
+    for (const width of [320, 390]) {
+      await page.setViewportSize({ width, height: 800 })
+      await page.goto(`/admin/collections/courses/${course.id}`)
+      await expect(page.locator("#action-save, #action-save-draft").first()).toBeVisible()
+      const boxes = await page
+        .locator(".doc-controls__controls .btn, .doc-controls__controls .popup-button")
+        .evaluateAll((nodes) =>
+          nodes
+            .filter((n) => (n as HTMLElement).offsetParent !== null)
+            .map((n) => {
+              const b = n.getBoundingClientRect()
+              return { left: b.left, right: b.right, width: b.width }
+            }),
+        )
+      // Save draft, Publish, its arrow and the three-dot menu.
+      expect(boxes.length, `controls at ${width}`).toBeGreaterThanOrEqual(3)
+      for (const b of boxes) {
+        expect(b.width).toBeGreaterThan(0)
+        expect(b.left, `left edge at ${width}`).toBeGreaterThanOrEqual(0)
+        expect(b.right, `right edge at ${width}`).toBeLessThanOrEqual(width)
+      }
+    }
+  } finally {
+    await payload.delete({ collection: "courses", id: course.id })
+  }
+})
+
+test("the chosen day stays purple under the mouse", async ({ page, baseURL, staff }) => {
   test.setTimeout(120000)
   await signIn(page, baseURL!, staff)
   await page.setViewportSize({ width: 1440, height: 900 })
   await page.goto(CREATE)
-  const input = page.locator(".field-type.text:not(.read-only) input").first()
-  await expect(input).toBeVisible()
-  // Payload sets `disabled` on every field while a form loads or saves.
-  await input.evaluate((n) => ((n as HTMLInputElement).disabled = true))
-  await expect(input).toHaveCSS("border-top-color", EDGE)
-  await expect(input).toHaveCSS("height", "40px")
-  await expect(input).toHaveCSS("background-color", "rgb(255, 255, 255)")
+  const date = page.locator(".field-type.date-time-field input").first()
+  await date.click()
+  await page.locator(".react-datepicker__day:not(.react-datepicker__day--disabled):not(.react-datepicker__day--outside-month)").nth(14).click()
+  await date.click()
+  const chosen = page.locator(".react-datepicker__day--selected").first()
+  await expect(chosen).toBeVisible()
+  await chosen.hover()
+  await expect(chosen).toHaveCSS("color", "rgb(255, 255, 255)")
+  await expect.poll(async () => chosen.evaluate((n) => getComputedStyle(n).backgroundColor)).toMatch(/^rgb\((115, 64, 141|91, 48, 113)\)$/)
 })
 
 test('"Create" on a Payload list is the main button, centred with the title', async ({ page, baseURL, staff }) => {
@@ -202,26 +296,41 @@ test("a block's name box shows a long name whole, and its hint is centred on the
   await page.locator(".drawer .thumbnail-card, .drawer button").filter({ hasText: /banner|hero/i }).first().click()
   const input = page.locator(".section-title__input").first()
   await expect(input).toBeVisible()
-  const hint = await page.locator(".section-title").first().evaluate((n) => {
+  const section = page.locator(".section-title").first()
+  const hint = await section.evaluate((n) => {
     const style = getComputedStyle(n, "::before")
     const box = n.getBoundingClientRect()
     const pill = n.closest(".blocks-field__block-header")?.querySelector(".blocks-field__block-pill")?.getBoundingClientRect()
     return {
       content: style.content,
-      transform: style.transform,
-      top: parseFloat(style.top),
-      height: box.height,
+      display: style.display,
+      alignItems: style.alignItems,
+      hintHeight: parseFloat(style.height),
+      hintTop: parseFloat(style.top),
       boxCentre: box.top + box.height / 2,
       pillCentre: pill ? pill.top + pill.height / 2 : null,
     }
   })
   expect(hint.content).toMatch(/Add a name/)
-  expect(hint.transform).not.toBe("none")
-  expect(Math.abs(hint.top - hint.height / 2), "hint is centred in its box").toBeLessThanOrEqual(1)
+  // The hint fills the 30px box and centres its line, so it sits where a typed name sits.
+  expect(hint.display).toBe("flex")
+  expect(hint.alignItems).toBe("center")
+  expect(hint.hintTop).toBe(0)
+  expect(hint.hintHeight).toBe(30)
   expect(hint.pillCentre).not.toBeNull()
   expect(Math.abs(hint.boxCentre - hint.pillCentre!), "box is centred on the block type").toBeLessThanOrEqual(1)
+  const inputHeight = () => input.evaluate((n) => Math.round(n.getBoundingClientRect().height))
+  const boxHeight = () => section.evaluate((n) => Math.round(n.getBoundingClientRect().height))
+  expect(await boxHeight(), "empty").toBe(30)
+  await input.hover()
+  expect(await boxHeight(), "empty and hovered").toBe(30)
+  expect(await inputHeight(), "input empty and hovered").toBe(30)
+  await input.focus()
+  expect(await boxHeight(), "empty and focused").toBe(30)
   const name = "Autumn banner for the front page" // 32 characters
   await input.fill(name.slice(0, 30))
+  expect(await boxHeight(), "with a name").toBe(30)
+  expect(await inputHeight(), "input with a name").toBe(30)
   const fits = await input.evaluate((n) => (n as HTMLInputElement).scrollWidth <= (n as HTMLInputElement).clientWidth)
   expect(fits).toBe(true)
 })

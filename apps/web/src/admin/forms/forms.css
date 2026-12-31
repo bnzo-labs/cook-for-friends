@@ -542,20 +542,28 @@ label.field-label:not(.unstyled) .localized {
         .json,
         .point,
         .radio-group,
-        .row
+        .row,
+        .number,
+        .date-time-field,
+        .select,
+        .relationship,
+        .array-field,
+        .blocks-field
       )
   ) {
   max-width: 720px;
 }
-.field-type.number,
-.field-type.text:has(input[id*="postal" i], input[id*="zip" i], input[id*="seats" i]) {
+/* The box that holds the value is short; the field itself, with its help and error text,
+   keeps the full column so that text does not wrap into short lines. */
+.field-type.number .field-type__wrap input,
+.field-type.text:has(input[id*="postal" i], input[id*="zip" i], input[id*="seats" i]) input {
   max-width: 200px;
 }
-.field-type.date-time-field {
+.field-type.date-time-field .date-time-picker {
   max-width: 300px;
 }
-.field-type.select,
-.field-type.relationship {
+.field-type.select .react-select,
+.field-type.relationship .relationship__wrap {
   max-width: 480px;
 }
 
@@ -608,13 +616,18 @@ label.field-label:not(.unstyled) .localized {
 .react-datepicker .react-datepicker__day--keyboard-selected:not(.react-datepicker__day--selected) {
   box-shadow: inset 0 0 0 2px var(--cf-brand);
 }
-.react-datepicker .react-datepicker__day--selected,
-.react-datepicker .react-datepicker__day--selected:hover {
+/* The chosen day stays purple with white text under the mouse and at the keyboard position. */
+html .react-datepicker .react-datepicker__month .react-datepicker__day.react-datepicker__day--selected,
+html .react-datepicker .react-datepicker__month .react-datepicker__day.react-datepicker__day--selected:hover,
+html .react-datepicker .react-datepicker__month .react-datepicker__day.react-datepicker__day--selected.react-datepicker__day--keyboard-selected,
+html .react-datepicker .react-datepicker__month .react-datepicker__day.react-datepicker__day--selected.react-datepicker__day--keyboard-selected:hover {
   background: var(--cf-brand);
   color: #fff;
   font-weight: 600;
+  box-shadow: none;
 }
-.react-datepicker .react-datepicker__day--selected:hover {
+html .react-datepicker .react-datepicker__month .react-datepicker__day.react-datepicker__day--selected:hover,
+html .react-datepicker .react-datepicker__month .react-datepicker__day.react-datepicker__day--selected.react-datepicker__day--keyboard-selected:hover {
   background: var(--cf-brand-dark);
 }
 .react-datepicker .react-datepicker__day--disabled,
@@ -662,11 +675,13 @@ label.field-label:not(.unstyled) .localized {
   align-items: center;
   flex: 0 1 auto;
   min-width: 140px;
+  height: 30px; /* the same box empty, hovered, focused or with a name */
   overflow: visible; /* the focus ring is outside the box */
 }
 .section-title::after,
 .section-title__input {
   box-sizing: border-box;
+  height: 30px;
   padding: 4px 8px;
   border: 1px solid transparent;
   font: 500 14px/20px "Source Sans 3", system-ui, sans-serif;
@@ -699,14 +714,16 @@ label.field-label:not(.unstyled) .localized {
 .section-title:has(.section-title__input:placeholder-shown)::before {
   content: var(--cf-name-hint, "Añade un nombre");
   position: absolute;
-  /* Centered on the box itself, so it sits where a typed name sits. */
-  top: 50%;
+  /* Fills the 30px box and centers its line, so it sits where a typed name sits. */
+  top: 0;
+  bottom: 0;
   left: 0;
   right: 0;
   z-index: 1;
+  display: flex;
+  align-items: center;
   box-sizing: border-box;
   padding: 0 9px;
-  transform: translateY(-50%);
   overflow: hidden;
   text-overflow: ellipsis;
   color: var(--cf-soft);
@@ -758,7 +775,7 @@ html[lang|="fr"] {
 }
 /* Simple fields: the input or select control itself. Containers that hold other fields
    (upload, rich text, array, blocks) are handled below, so their inner fields stay normal. */
-.field-type:is(.text, .textarea, .number, .email, .password, .select, .relationship, .point).error
+.field-type:is(.text, .textarea, .number, .email, .password, .confirm-password, .select, .relationship, .point).error
   :is(input, textarea):not([aria-autocomplete], .section-title__input),
 .field-type:is(.select, .relationship, .point).error .rs__control,
 .react-select--error .rs__control,
@@ -767,7 +784,7 @@ html[lang|="fr"] {
   border-color: var(--cf-red);
   background-color: var(--cf-red-tint);
 }
-.field-type:is(.text, .textarea, .number, .email, .password).error
+.field-type:is(.text, .textarea, .number, .email, .password, .confirm-password).error
   :is(input, textarea):not([aria-autocomplete], .section-title__input):focus,
 .field-type:is(.select, .relationship).error .rs__control--is-focused,
 .field-type.date-time-field.date-time-field--has-error .react-datepicker__input-container input:focus {
@@ -787,17 +804,18 @@ html .field-type.rich-text-lexical.error > .rich-text-lexical__wrap {
 
 /* ── Read-only values look like plain information ─────────────────────── */
 /* Payload marks a read-only field with .read-only (.relationship--read-only,
-   .rich-text-lexical--read-only). The native :disabled is not used: Payload disables every
-   field for a moment while a form loads or saves, and those keep their box. */
-.field-type.read-only :is(input, textarea):not([aria-autocomplete], .section-title__input),
-.field-type.read-only .textarea-outer,
-.field-type.read-only .rs__control,
-.relationship--read-only .rs__control,
-.field-type.read-only .rs__control:hover,
-.relationship--read-only .rs__control:hover,
-.field-type.read-only :is(input, textarea):not([aria-autocomplete], .section-title__input):hover,
-html .field-type.rich-text-lexical.rich-text-lexical--read-only > .rich-text-lexical__wrap,
-html .field-type.rich-text-lexical.rich-text-lexical--read-only > .rich-text-lexical__wrap:hover {
+   .rich-text-lexical--read-only), but it adds the same classes to every field while a form loads
+   or saves. So the plain look only applies once the form is ready (data-form-ready="true").
+   Orders are always read-only: they keep the plain look at all times and never flash. */
+:is(form[data-form-ready="true"], .collection-edit--orders) .field-type.read-only :is(input, textarea):not([aria-autocomplete], .section-title__input),
+:is(form[data-form-ready="true"], .collection-edit--orders) .field-type.read-only .textarea-outer,
+:is(form[data-form-ready="true"], .collection-edit--orders) .field-type.read-only .rs__control,
+:is(form[data-form-ready="true"], .collection-edit--orders) .relationship--read-only .rs__control,
+:is(form[data-form-ready="true"], .collection-edit--orders) .field-type.read-only .rs__control:hover,
+:is(form[data-form-ready="true"], .collection-edit--orders) .relationship--read-only .rs__control:hover,
+:is(form[data-form-ready="true"], .collection-edit--orders) .field-type.read-only :is(input, textarea):not([aria-autocomplete], .section-title__input):hover,
+html :is(form[data-form-ready="true"], .collection-edit--orders) .field-type.rich-text-lexical.rich-text-lexical--read-only > .rich-text-lexical__wrap,
+html :is(form[data-form-ready="true"], .collection-edit--orders) .field-type.rich-text-lexical.rich-text-lexical--read-only > .rich-text-lexical__wrap:hover {
   border-color: transparent;
   background: transparent;
   box-shadow: none;
@@ -808,34 +826,38 @@ html .field-type.rich-text-lexical.rich-text-lexical--read-only > .rich-text-lex
   padding-right: 0;
   cursor: default;
 }
-.field-type.read-only .rs__single-value,
-.field-type.read-only .rs__multi-value__label,
-.relationship--read-only .rs__single-value,
-.relationship--read-only .rs__multi-value__label {
+/* Read-only dates keep no room for the hidden icons. */
+:is(form[data-form-ready="true"], .collection-edit--orders) .field-type.date-time-field.read-only .date-time-picker .react-datepicker__input-container input {
+  padding-right: 0;
+}
+:is(form[data-form-ready="true"], .collection-edit--orders) .field-type.read-only .rs__single-value,
+:is(form[data-form-ready="true"], .collection-edit--orders) .field-type.read-only .rs__multi-value__label,
+:is(form[data-form-ready="true"], .collection-edit--orders) .relationship--read-only .rs__single-value,
+:is(form[data-form-ready="true"], .collection-edit--orders) .relationship--read-only .rs__multi-value__label {
   color: var(--cf-ink);
 }
-.field-type.read-only .rs__indicators,
-.relationship--read-only .rs__indicators,
-.field-type.read-only .rs__multi-value__remove,
-.relationship--read-only .rs__multi-value__remove,
-.field-type.read-only .date-time-picker__clear-button,
-.field-type.read-only .date-time-picker .icon--calendar,
-.field-type.read-only label.field-label .required,
-.relationship--read-only label.field-label .required {
+:is(form[data-form-ready="true"], .collection-edit--orders) .field-type.read-only .rs__indicators,
+:is(form[data-form-ready="true"], .collection-edit--orders) .relationship--read-only .rs__indicators,
+:is(form[data-form-ready="true"], .collection-edit--orders) .field-type.read-only .rs__multi-value__remove,
+:is(form[data-form-ready="true"], .collection-edit--orders) .relationship--read-only .rs__multi-value__remove,
+:is(form[data-form-ready="true"], .collection-edit--orders) .field-type.read-only .date-time-picker__clear-button,
+:is(form[data-form-ready="true"], .collection-edit--orders) .field-type.read-only .date-time-picker .icon--calendar,
+:is(form[data-form-ready="true"], .collection-edit--orders) .field-type.read-only label.field-label .required,
+:is(form[data-form-ready="true"], .collection-edit--orders) .relationship--read-only label.field-label .required {
   display: none;
 }
 /* An empty read-only value shows a dash (the placeholder is "—" on those text fields). */
-.field-type.read-only ::placeholder {
+:is(form[data-form-ready="true"], .collection-edit--orders) .field-type.read-only ::placeholder {
   color: var(--cf-ink);
   -webkit-text-fill-color: var(--cf-ink);
 }
-.field-type.read-only .rs__placeholder,
-.relationship--read-only .rs__placeholder {
+:is(form[data-form-ready="true"], .collection-edit--orders) .field-type.read-only .rs__placeholder,
+:is(form[data-form-ready="true"], .collection-edit--orders) .relationship--read-only .rs__placeholder {
   visibility: hidden;
   position: relative;
 }
-.field-type.read-only .rs__placeholder::after,
-.relationship--read-only .rs__placeholder::after {
+:is(form[data-form-ready="true"], .collection-edit--orders) .field-type.read-only .rs__placeholder::after,
+:is(form[data-form-ready="true"], .collection-edit--orders) .relationship--read-only .rs__placeholder::after {
   content: "—";
   position: absolute;
   left: 0;
@@ -886,6 +908,23 @@ html .field-type.rich-text-lexical.error > .rich-text-lexical__wrap:focus-within
 }
 .upload__dropzoneContent__orText {
   line-height: 1;
+}
+
+/* ── Pop-up: Payload's place (bottom right) on wide screens, at the top on phones, where
+   at the bottom it covered the error text under a field. The toaster's own CSS is unlayered,
+   so these rules carry extra weight. ─────────────────────────────────────────────────────── */
+@media (max-width: 820px) {
+  html [data-sonner-toaster][data-y-position="bottom"] {
+    top: var(--mobile-offset-top, 16px);
+    bottom: auto;
+  }
+  html [data-sonner-toaster][data-y-position="bottom"] [data-sonner-toast][data-y-position="bottom"] {
+    top: 0;
+    bottom: auto;
+    --y: translateY(-100%);
+    --lift: 1;
+    --lift-amount: calc(1 * var(--gap));
+  }
 }
 
 @media (prefers-reduced-motion: reduce) {
