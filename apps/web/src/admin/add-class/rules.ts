@@ -30,11 +30,11 @@ export function validate(d: Draft, lang: Lang, now = new Date()) {
   const start = instant(d.date, d.start)
   const end = instant(d.date, d.end)
   if (!/^[1-9]\d*$/.test(d.course) || !Number.isSafeInteger(Number(d.course))) errors.course = t.choose
-  if (!validDay(d.date)) errors.date = t.day
+  if (!validDay(d.date)) errors.date = d.date ? t.day : t.missingDate
   else if (d.date < dayKeyOf(now)) errors.date = t.past
-  if (!validTime(d.start) || (!errors.date && !start)) errors.start = t.time
+  if (!validTime(d.start) || (!errors.date && !start)) errors.start = d.start ? t.time : t.missingStart
   else if (!errors.date && start && start <= now.toISOString()) errors.start = t.future
-  if (!validTime(d.end) || (!errors.date && !end)) errors.end = t.time
+  if (!validTime(d.end) || (!errors.date && !end)) errors.end = d.end ? t.time : t.missingEnd
   else if (start && end && end <= start) errors.end = t.later
   if (!/^\d+$/.test(d.capacity) || !Number.isSafeInteger(Number(d.capacity)) || Number(d.capacity) < 1) errors.capacity = t.seats
   if (d.mapsUrl && (!/^https?:\/\//i.test(d.mapsUrl) || !URL.canParse(d.mapsUrl))) errors.mapsUrl = t.url

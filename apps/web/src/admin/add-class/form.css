@@ -1,3 +1,4 @@
+.cff-create { padding-inline: 4px; }
 .cff-create fieldset {
   display: grid;
   gap: 12px;
@@ -30,5 +31,8 @@
 .cff-create [aria-invalid=true] { border-color: var(--cf-red); }
 .cff-create summary { color: var(--cf-brand); cursor: pointer; overflow-wrap: anywhere; }
 .cff-create details > div { margin-top: 10px; }
-.cff-create .cff-btn { justify-self: start; }
+.cff-create .cff-btn { justify-self: start; background: var(--cf-brand); border-color: var(--cf-brand); color: white; font-weight: 600; }
+.cff-create .cff-btn:hover { background: var(--cf-brand-dark); }
+.cff-panel .cff-create-more { display: inline-flex; align-items: center; min-height: 44px; text-decoration: underline; text-underline-offset: 3px; }
+.cff-create-more[aria-disabled=true] { opacity: .7; }
 .cff-create :disabled { opacity: .7; }

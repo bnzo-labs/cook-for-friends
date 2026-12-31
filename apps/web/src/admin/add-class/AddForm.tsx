@@ -2,6 +2,7 @@
 
 import { useEffect, useRef, useState, type FormEvent } from "react"
 import { strings, type Lang } from "../frame/strings"
+import { longDate } from "../home/format"
 import { mondayOf } from "../home/week"
 import { previous, sameDay, saveClass } from "./data"
 import { blank, validDay, validate, type Draft, type Errors } from "./rules"
@@ -49,7 +50,10 @@ export function AddForm({ courses, admin, lang, heading }: { courses: Course[]; 
     let active = true
     const timer = setTimeout(() => {
       sameDay(draft.date, lang).then(items => {
-        if (active) setSchedule(items.length ? t.same + " · " + items.join(", ") : t.empty)
+        if (!active) return
+        const list = new Intl.ListFormat(lang).format(items)
+        const summary = list ? t.same + " " + list + (list.endsWith(".") ? "" : ".") : t.empty
+        setSchedule(longDate(draft.date, lang) + ". " + summary)
       }).catch(() => { if (active) setSchedule(t.failedLoad) })
     }, 250)
     return () => { active = false; clearTimeout(timer) }
@@ -68,7 +72,6 @@ export function AddForm({ courses, admin, lang, heading }: { courses: Course[]; 
   async function submit(event: FormEvent) {
     event.preventDefault()
     if (locked.current || loading) return
-    setNotice("")
     const { errors } = validate(draft, lang)
     if (Object.keys(errors).length) return invalid(errors)
     locked.current = true
@@ -79,6 +82,7 @@ export function AddForm({ courses, admin, lang, heading }: { courses: Course[]; 
         window.location.replace(admin + "?week=" + mondayOf(draft.date) + "&class=" + result.id)
         return
       }
+      setNotice("")
       invalid(result.errors)
     } catch {
       setNotice(t.failed)
@@ -136,11 +140,12 @@ export function AddForm({ courses, admin, lang, heading }: { courses: Course[]; 
         <div aria-live="polite" className={course?.draft || course?.sync ? "cff-amber" : "cff-soft"}>
           {course?.draft && <p>{t.draft}</p>}
           {course?.sync && <p>{t.sync}</p>}
-          {!course?.draft && !course?.sync && t.live}
+          {course && !course.draft && !course.sync && t.live}
         </div>
         {notice && <p role="alert" className="cff-error">{notice}</p>}
-        <button type="submit" className="cff-btn is-lead" disabled={loading || saving}>{saving ? t.saving : strings(lang).addClass}</button>
+        <button type="submit" className="cff-btn" disabled={loading || saving}>{saving ? t.saving : strings(lang).addClass}</button>
       </fieldset>
+      <a className="cff-create-more" aria-disabled={saving} href={saving ? undefined : admin + "/collections/sessions/create"}>{t.more}</a>
     </form>
   )
 }

@@ -13,5 +13,5 @@ export function AddLink({ admin, children }: { admin: string; children: ReactNod
     const value = search.get(key)
     if (value) query.set(key, value)
   }
-  return <Link className="cff-add" href={`${list ? path : admin}?${query}`} prefetch={false}>{children}</Link>
+  return <Link className="cff-add" aria-current={search.get("add") === "1" ? "true" : undefined} href={`${list ? path : admin}?${query}`} prefetch={false}>{children}</Link>
 }

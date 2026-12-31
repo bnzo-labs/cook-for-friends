@@ -23,8 +23,12 @@ export async function AddPanel({ req, lang, closeHref }: { req: PayloadRequest; 
         <AddForm admin={admin} lang={lang} heading={PANEL_HEADING} courses={result.docs.map(c => ({
           id: c.id, title: c.title, price: c.price, draft: c._status !== "published" || c.status !== "published", sync: c.stripeSyncStatus !== "synced" || !c.stripePriceId,
         }))} />
-      ) : <p className="cff-error" role="alert">{labels[lang].failedLoad}</p>}
-      <a href={admin + "/collections/sessions/create"}>{labels[lang].more}</a>
+      ) : (
+        <>
+          <p className="cff-error" role="alert">{labels[lang].failedLoad}</p>
+          <a className="cff-create-more" href={admin + "/collections/sessions/create"}>{labels[lang].more}</a>
+        </>
+      )}
     </section>
   )
 }

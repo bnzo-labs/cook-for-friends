@@ -37,3 +37,13 @@ it("counts every paid order beyond 500 and subtracts partial refunds", async () 
   const stats = await fetchRevenueStats({ find } as unknown as Parameters<typeof fetchRevenueStats>[0], false, new Date(paidAt))
   expect(stats).toMatchObject({ weekOrders: 621, monthOrders: 621, weekTotal: 62070, monthTotal: 62070 })
 })
+
+it.each(["en", "es"] as const)("distinguishes missing dates and times from invalid ones in %s", lang => {
+  const missing = validate(blank, lang).errors
+  const invalid = validate({ ...blank, date: "2027-02-29", start: "25:00", end: "26:00" }, lang).errors
+  for (const field of ["date", "start", "end"] as const) {
+    expect(missing[field]).toBeTruthy()
+    expect(invalid[field]).toBeTruthy()
+    expect(missing[field]).not.toBe(invalid[field])
+  }
+})

@@ -6,6 +6,7 @@ import { getPayload } from "@/lib/payload"
 import { isStaff } from "@/modules/identity"
 import { langOf, type Lang } from "../frame/strings"
 import { contentLocale, courseTitleOf, fallbackLocaleOf } from "../home/calendar-data"
+import { formatTime } from "../home/format"
 import { addDays, startOfDay } from "../home/week"
 import { blank, localTime, validDay, validate, type Draft, type Errors } from "./rules"
 import { labels } from "./strings"
@@ -45,7 +46,7 @@ export async function sameDay(day: string, lang: Lang) {
     },
     select: { startsAt: true, course: true }, populate: { courses: { title: true } },
   })
-  return docs.map(s => localTime(s.startsAt) + " " + courseTitleOf(s.course))
+  return docs.map(s => courseTitleOf(s.course) + " " + labels[langOf(lang)].at + " " + formatTime(s.startsAt, langOf(lang)))
 }
 
 export async function saveClass(input: Draft, language: Lang): Promise<{ id: number } | { errors: Errors }> {
