@@ -1,0 +1,385 @@
+import AxeBuilder from "@axe-core/playwright"
+import type { Payload } from "payload"
+
+import { getTestPayload, uid } from "../test/integration"
+import { makeCourse } from "../test/fixtures"
+import { grantCourse, makeNamedCustomer, makePaidOrder, makeSeat, mintLoginToken } from "../test/portal-fixtures"
+import { expect, test, type Page } from "./fixtures"
+
+/**
+ * W6-07a: sign in and the customer's classes, in the look of the public site.
+ * Same throwaway-database contract as the other portal tests. Pictures land in
+ * test-results/w6-07a/ (CI uploads that folder) at 390 and 1440 px, in French and English.
+ */
+test.skip(!process.env.TEST_DATABASE_URL, "needs a throwaway DB branch (local / CI)")
+
+const HOUR = 3_600_000
+const LONG_CLASS = "Les grands classiques de la pâtisserie française, niveau avancé !"
+const LONG_GUEST = "Bartholomew-Alexandrine Featherstonehaugh"
+const LONG_EMAIL = `a-very-long-address-for-a-layout-check-${"x".repeat(24)}@example.com`
+
+type Loc = "fr" | "en"
+const LOCALES: Loc[] = ["fr", "en"]
+const P = {
+  login: { fr: "/fr/connexion", en: "/en/auth/login" },
+  verify: { fr: "/fr/connexion/verifier", en: "/en/auth/verify" },
+  account: { fr: "/fr/compte", en: "/en/account" },
+  sessions: { fr: "/fr/compte/sessions", en: "/en/account/sessions" },
+  history: { fr: "/fr/compte/historique", en: "/en/account/history" },
+} as const
+const T = {
+  fr: { title: "Mes cours", you: "Vous", cancelled: "Annulée", present: "Présent·e", online: "En ligne", menu: "Menu du compte", out: "Déconnexion" },
+  en: { title: "My classes", you: "You", cancelled: "Cancelled", present: "Attended", online: "Online", menu: "Account menu", out: "Sign out" },
+} as const
+
+let payload: Payload
+const w = {} as {
+  one: { buyer: { id: number }; seat: { id: number } }
+  three: { buyer: { id: number }; guest: { id: number }; seats: { id: number }[]; online: { title: string } }
+  twoOrders: { buyer: { id: number } }
+  cancelled: { buyer: { id: number }; guestSeat: { id: number } }
+  past: { buyer: { id: number } }
+  empty: { id: number }
+}
+
+/** A class on its own date, with an address and a map link. */
+async function makeClass(title: string, hoursAhead: number) {
+  const course = await payload.create({
+    collection: "courses",
+    data: { title, slug: `w607a-${uid()}`, format: "in_person", price: 5000, status: "published", _status: "published" },
+  })
+  const start = new Date(Date.now() + hoursAhead * HOUR)
+  const session = await payload.create({
+    collection: "sessions",
+    data: {
+      course: course.id,
+      startsAt: start.toISOString(),
+      endsAt: new Date(start.getTime() + 3 * HOUR).toISOString(),
+      capacity: 6,
+      status: "scheduled",
+      location: { name: "Studio Test", address: "123 rue de l'Exemple", city: "Laval", mapsUrl: "https://maps.example.com/studio" },
+    },
+  })
+  return { course, session }
+}
+
+test.beforeAll(async () => {
+  test.setTimeout(240_000)
+  payload = await getTestPayload()
+
+  // One buyer, one class, one seat (the long class name).
+  const a = await makeClass(LONG_CLASS, 96)
+  const buyerA = await makeNamedCustomer(payload, { firstName: "Alma", lastName: "Solo" })
+  const orderA = await makePaidOrder(payload, buyerA.id, a.course, { sessionId: a.session.id })
+  const seatA = await makeSeat(payload, { sessionId: a.session.id, customerId: buyerA.id, orderId: orderA.id, index: 0 })
+  w.one = { buyer: buyerA, seat: seatA }
+
+  // A buyer with two guests (one with a very long name) and an online course.
+  const b = await makeClass("Pâtes fraîches", 120)
+  const online = await makeCourse(payload, "online")
+  const buyerB = await makeNamedCustomer(payload, { firstName: "Bea", lastName: "Buyer" })
+  const gus = await makeNamedCustomer(payload, { firstName: "Gus", lastName: "Guest" })
+  const gia = await makeNamedCustomer(payload, { firstName: "Gia", lastName: "Guest" })
+  const orderB = await makePaidOrder(payload, buyerB.id, b.course, { quantity: 3, sessionId: b.session.id })
+  const seatsB = [
+    await makeSeat(payload, { sessionId: b.session.id, customerId: buyerB.id, orderId: orderB.id, index: 0 }),
+    await makeSeat(payload, { sessionId: b.session.id, customerId: gus.id, orderId: orderB.id, index: 1, attendeeName: LONG_GUEST }),
+    await makeSeat(payload, { sessionId: b.session.id, customerId: gia.id, orderId: orderB.id, index: 2, attendeeName: "Gia Guest" }),
+  ]
+  await grantCourse(payload, buyerB.id, online.id)
+  w.three = { buyer: buyerB, guest: gus, seats: seatsB, online }
+
+  // Two orders for the same class: one row, each seat on its own line.
+  const c = await makeClass("Macarons", 150)
+  const buyerC = await makeNamedCustomer(payload, { firstName: "Cleo", lastName: "Twice" })
+  const friend = await makeNamedCustomer(payload, { firstName: "Fay", lastName: "Friend" })
+  const order1 = await makePaidOrder(payload, buyerC.id, c.course, { sessionId: c.session.id })
+  const order2 = await makePaidOrder(payload, buyerC.id, c.course, { sessionId: c.session.id })
+  await makeSeat(payload, { sessionId: c.session.id, customerId: buyerC.id, orderId: order1.id, index: 0 })
+  await makeSeat(payload, { sessionId: c.session.id, customerId: friend.id, orderId: order2.id, index: 1, attendeeName: "Fay Friend" })
+  w.twoOrders = { buyer: buyerC }
+
+  // A cancelled seat beside a confirmed one.
+  const d = await makeClass("Tartes", 200)
+  const buyerD = await makeNamedCustomer(payload, { firstName: "Dana", lastName: "Mixed" })
+  const hal = await makeNamedCustomer(payload, { firstName: "Hal", lastName: "Gone" })
+  const orderD = await makePaidOrder(payload, buyerD.id, d.course, { quantity: 2, sessionId: d.session.id })
+  await makeSeat(payload, { sessionId: d.session.id, customerId: buyerD.id, orderId: orderD.id, index: 0 })
+  const guestSeat = await makeSeat(payload, { sessionId: d.session.id, customerId: hal.id, orderId: orderD.id, index: 1, attendeeName: "Hal Gone", status: "cancelled" })
+  w.cancelled = { buyer: buyerD, guestSeat }
+
+  // A class that is over, attendance known.
+  const e = await makeClass("Brioches", -72)
+  const buyerE = await makeNamedCustomer(payload, { firstName: "Eli", lastName: "Past" })
+  const orderE = await makePaidOrder(payload, buyerE.id, e.course, { sessionId: e.session.id })
+  const seatE = await makeSeat(payload, { sessionId: e.session.id, customerId: buyerE.id, orderId: orderE.id, index: 0 })
+  await payload.update({ collection: "enrollments", id: seatE.id, data: { attendance: "present" }, overrideAccess: true })
+  w.past = { buyer: buyerE }
+
+  w.empty = await makeNamedCustomer(payload, { locale: "en" })
+})
+
+async function signIn(page: Page, customerId: number, locale: Loc, next?: string) {
+  const token = await mintLoginToken(payload, customerId, next)
+  await page.goto(`${P.verify[locale]}?token=${token}`)
+  await page.locator("[data-verify-submit]").click()
+  await page.waitForURL((u) => !u.pathname.includes("verifier") && !u.pathname.includes("verify"))
+}
+
+async function noSidewaysScroll(page: Page, label = "") {
+  const overflow = await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth)
+  expect(overflow, `sideways scroll ${label}`).toBeLessThanOrEqual(0)
+}
+
+async function axe(page: Page) {
+  const result = await new AxeBuilder({ page }).withTags(["wcag2a", "wcag2aa", "wcag21aa", "wcag22aa"]).analyze()
+  const bad = result.violations.filter((v) => v.impact === "serious" || v.impact === "critical")
+  expect(bad.map((v) => `${v.id}: ${v.nodes[0]?.html}`)).toEqual([])
+}
+
+const rows = (page: Page) => page.locator("[data-class-row]")
+
+for (const locale of LOCALES) {
+  const t = T[locale]
+
+  test.describe(`classes ${locale}`, () => {
+    test("sign in lands on the first class, fully visible on a phone", async ({ page }) => {
+      await page.setViewportSize({ width: 390, height: 844 })
+      await signIn(page, w.one.buyer.id, locale, P.account[locale])
+      await expect(page.getByRole("heading", { level: 1 })).toHaveText(t.title)
+      await expect(rows(page)).toHaveCount(1)
+      const row = rows(page).first()
+      await expect(row.getByRole("heading", { level: 2 })).toHaveText(LONG_CLASS)
+      await expect(row.locator("[data-class-when]")).toContainText(/\d.*–.*\d/)
+      await expect(row.locator("[data-class-place]")).toContainText("123 rue de l'Exemple")
+      await expect(row.locator("[data-class-place] a")).toHaveAttribute("href", "https://maps.example.com/studio")
+      // No greeting, no intro, no order number.
+      await expect(page.locator("main")).not.toContainText(/CFF-P|Bonjour|Hello/)
+      // Date, time, name, place, the person's line and the cancel action: all above the fold.
+      const last = await row.locator("[data-cancel-trigger]").boundingBox()
+      expect(last && last.y + last.height).toBeLessThanOrEqual(844)
+      await noSidewaysScroll(page)
+      await axe(page)
+    })
+
+    test("a buyer with two guests: one row, one line each, own cancel action", async ({ page }) => {
+      await signIn(page, w.three.buyer.id, locale, P.account[locale])
+      await expect(rows(page)).toHaveCount(1)
+      const lines = rows(page).first().locator("[data-seat-row]")
+      await expect(lines).toHaveCount(3)
+      await expect(lines.first()).toContainText(t.you)
+      // Guests follow by name.
+      await expect(lines.nth(1)).toContainText(LONG_GUEST)
+      await expect(lines.nth(2)).toContainText("Gia Guest")
+      await expect(rows(page).first().locator("[data-cancel-trigger]")).toHaveCount(3)
+      // Online courses sit under the classes, with their progress.
+      await expect(page.locator("#courses [data-owned-course]")).toHaveCount(1)
+      await expect(page.locator("#courses")).toContainText(w.three.online.title)
+      for (const width of [320, 390, 768, 1024, 1440]) {
+        await page.setViewportSize({ width, height: 900 })
+        await noSidewaysScroll(page, `${width}`)
+      }
+      await axe(page)
+    })
+
+    test("a guest sees their own seat and who to contact", async ({ page }) => {
+      await signIn(page, w.three.guest.id, locale, P.account[locale])
+      await expect(rows(page)).toHaveCount(1)
+      const line = rows(page).first().locator("[data-seat-row]")
+      await expect(line).toHaveCount(1)
+      await expect(line).toContainText(t.you)
+      await expect(line.locator("[data-cancel-trigger]")).toHaveCount(0)
+      await expect(line.locator('[data-cancel-blocked="NOT_BUYER"]')).toContainText("Bea")
+      await expect(line).not.toContainText("Buyer")
+      await expect(page.locator("#courses")).toHaveCount(0)
+      await axe(page)
+    })
+
+    test("two orders for one class share one row", async ({ page }) => {
+      await signIn(page, w.twoOrders.buyer.id, locale, P.account[locale])
+      await expect(rows(page)).toHaveCount(1)
+      await expect(rows(page).first().locator("[data-seat-row]")).toHaveCount(2)
+      await expect(rows(page).first().locator("[data-cancel-trigger]")).toHaveCount(2)
+    })
+
+    test("a cancelled seat says so in words, and has no cancel action", async ({ page }) => {
+      await signIn(page, w.cancelled.buyer.id, locale, P.account[locale])
+      const gone = page.locator(`[data-seat-row][data-enrollment-id="${w.cancelled.guestSeat.id}"]`)
+      await expect(gone).toHaveAttribute("data-status", "cancelled")
+      await expect(gone).toContainText(t.cancelled)
+      await expect(gone.locator("[data-cancel-trigger]")).toHaveCount(0)
+      await expect(rows(page).first().locator("[data-cancel-trigger]")).toHaveCount(1)
+      await axe(page)
+    })
+
+    test("an empty account: one sentence, one button, nothing else", async ({ page }) => {
+      await signIn(page, w.empty.id, locale, P.account[locale])
+      await expect(rows(page)).toHaveCount(0)
+      const empty = page.locator("[data-empty-state]")
+      await expect(empty.locator("p")).toHaveCount(1)
+      await expect(empty.getByRole("link")).toHaveAttribute("href", locale === "fr" ? "/fr/cours" : "/en/courses")
+      await expect(page.locator("#courses")).toHaveCount(0)
+      await expect(page.locator("[data-empty-state] svg")).toHaveCount(0)
+      await axe(page)
+    })
+
+    test("past classes: one row each, attendance in words", async ({ page }) => {
+      await signIn(page, w.past.buyer.id, locale, P.history[locale])
+      await expect(rows(page)).toHaveCount(1)
+      await expect(rows(page).first()).toContainText(t.present)
+      await expect(page.locator("#certificates")).toHaveCount(0)
+      await axe(page)
+    })
+
+    test("/account/sessions redirects to the account", async ({ page }) => {
+      await signIn(page, w.one.buyer.id, locale, P.account[locale])
+      await page.goto(P.sessions[locale])
+      await expect(page).toHaveURL(new RegExp(`${P.account[locale]}$`))
+      await expect(page.getByRole("heading", { level: 1 })).toHaveText(t.title)
+    })
+
+    test("the menu works by keyboard at 390px, with 44px targets and no sideways scroll", async ({ page }) => {
+      await page.setViewportSize({ width: 390, height: 844 })
+      await signIn(page, w.three.buyer.id, locale, P.account[locale])
+      const nav = page.getByRole("navigation", { name: t.menu })
+      const labels = locale === "fr"
+        ? ["Mes cours", "En ligne", "Cours passés", "Reçus", "Profil"]
+        : ["My classes", "Online", "Past classes", "Receipts", "Profile"]
+      await expect(nav.getByRole("listitem")).toHaveCount(labels.length + 1)
+      await expect(nav.getByRole("link", { name: labels[0]! })).toHaveAttribute("aria-current", "page")
+      await nav.getByRole("link", { name: labels[0]! }).focus()
+      for (const label of [...labels.slice(1), t.out]) {
+        await page.keyboard.press("Tab")
+        await expect(nav.getByRole(label === t.out ? "button" : "link", { name: label })).toBeFocused()
+      }
+      for (const item of await nav.locator("a, button").all()) {
+        const b = await item.boundingBox()
+        expect(b && b.height).toBeGreaterThanOrEqual(44)
+        expect(b && b.x + b.width).toBeLessThanOrEqual(390)
+      }
+      await noSidewaysScroll(page)
+      await nav.getByRole("link", { name: labels[3]! }).focus()
+      await page.keyboard.press("Enter")
+      await expect(page).toHaveURL(/recus|receipts/)
+      await expect(page.getByRole("navigation", { name: t.menu }).getByRole("link", { name: labels[3]! })).toHaveAttribute("aria-current", "page")
+    })
+
+    test("online is listed only for someone who owns a course", async ({ page }) => {
+      await signIn(page, w.one.buyer.id, locale, P.account[locale])
+      await expect(page.getByRole("navigation", { name: t.menu }).getByRole("link", { name: t.online })).toHaveCount(0)
+    })
+
+    test("cancel dialog: safe choice first, focus returns to the line, page updates", async ({ page }) => {
+      await signIn(page, w.one.buyer.id, locale, P.account[locale])
+      const line = page.locator(`[data-seat-row][data-enrollment-id="${w.one.seat.id}"]`)
+      await line.locator("[data-cancel-trigger]").click()
+      const dialog = page.locator("[data-cancel-dialog]")
+      await expect(dialog).toBeVisible()
+      await expect(dialog.getByRole("button").first()).toContainText(locale === "fr" ? "Garder ma place" : "Keep my seat")
+      for (const width of [320, 390, 768, 1024, 1440]) {
+        await page.setViewportSize({ width, height: 900 })
+        await noSidewaysScroll(page, `dialog ${width}`)
+      }
+      await axe(page)
+      await page.keyboard.press("Escape")
+      await expect(line.locator("[data-cancel-trigger]")).toBeFocused()
+    })
+  })
+}
+
+test.describe("sign in", () => {
+  for (const locale of LOCALES) {
+    test(`login states ${locale}: wrong email, too many requests, server error, sent with the address`, async ({ page }) => {
+      await page.goto(P.login[locale])
+      const email = page.getByLabel(locale === "fr" ? "Courriel" : "Email")
+      const submit = page.locator("button[type=submit]")
+      await email.fill("not-an-email")
+      await submit.click()
+      await expect(email).toHaveAttribute("aria-invalid", "true")
+      await expect(page.locator("#login-email-error")).toBeVisible()
+      for (const status of [429, 500]) {
+        await page.route("**/api/auth/magic-link/request", (r) => r.fulfill({ status, contentType: "application/json", body: "{}" }))
+        await email.fill("a@example.com")
+        await submit.click()
+        await expect(page.getByRole("alert")).toBeVisible()
+        await page.unroute("**/api/auth/magic-link/request")
+      }
+      await page.route("**/api/auth/magic-link/request", (r) => r.fulfill({ status: 200, contentType: "application/json", body: "{}" }))
+      await email.fill(LONG_EMAIL)
+      await submit.click()
+      await expect(page.locator("[data-login-address]")).toHaveText(LONG_EMAIL)
+      await noSidewaysScroll(page)
+      await page.getByRole("button", { name: locale === "fr" ? "Utiliser une autre adresse" : "Use a different address" }).click()
+      await expect(email).toBeFocused()
+      await expect(email).toHaveValue("")
+    })
+
+    test(`verify ${locale}: the title is no heavier than 500, a link without a token is its own state`, async ({ page }) => {
+      await page.goto(P.verify[locale])
+      await expect(page.locator("[data-verify-invalid]")).toHaveAttribute("data-reason", "missing")
+      const weight = await page.getByRole("heading", { level: 1 }).evaluate((el) => Number(getComputedStyle(el).fontWeight))
+      expect(weight).toBeLessThanOrEqual(500)
+      await axe(page)
+    })
+  }
+})
+
+test("account pages share the header's left edge at 1440 and 1920", async ({ page }) => {
+  await signIn(page, w.one.buyer.id, "fr", P.account.fr)
+  for (const width of [1440, 1920]) {
+    await page.setViewportSize({ width, height: 900 })
+    const title = await page.getByRole("heading", { level: 1 }).boundingBox()
+    const head = await page.locator("header a").first().boundingBox()
+    expect(Math.abs((title?.x ?? -1) - (head?.x ?? -2)), `${width}`).toBeLessThanOrEqual(2)
+  }
+})
+
+// Pictures for review. Each shot is its own state; they run last so a failed check above is reported first.
+for (const locale of LOCALES) {
+  test(`pictures ${locale}`, async ({ page }) => {
+    test.setTimeout(300_000)
+    const snap = async (name: string, ready?: () => Promise<void>) => {
+      for (const width of [390, 1440]) {
+        await page.setViewportSize({ width, height: 900 })
+        if (ready) await ready()
+        await page.addStyleTag({ content: "nextjs-portal { display: none !important; }" })
+        await page.evaluate(() => document.fonts.ready)
+        await page.screenshot({ path: `test-results/w6-07a/${locale}-${name}-${width}.png`, fullPage: true })
+      }
+    }
+    // Signed out: sign in, link sent, expired link.
+    await page.goto(P.login[locale])
+    await snap("sign-in")
+    await page.route("**/api/auth/magic-link/request", (r) => r.fulfill({ status: 200, contentType: "application/json", body: "{}" }))
+    await page.getByLabel(locale === "fr" ? "Courriel" : "Email").fill("friend@example.com")
+    await page.locator("button[type=submit]").click()
+    await expect(page.locator("[data-login-sent]")).toBeVisible()
+    await snap("link-sent")
+    await page.route("**/api/auth/magic-link/verify", (r) => r.fulfill({ status: 400, contentType: "application/json", body: "{}" }))
+    await page.goto(`${P.verify[locale]}?token=expired-token`)
+    await page.locator("[data-verify-submit]").click()
+    await expect(page.locator("[data-verify-invalid]")).toBeVisible()
+    await snap("expired-link")
+    await page.unroute("**/api/auth/magic-link/verify")
+    await page.unroute("**/api/auth/magic-link/request")
+    // Signed in.
+    const go = async (customerId: number, url: string) => {
+      await page.context().clearCookies()
+      await signIn(page, customerId, locale, url)
+      await page.waitForLoadState("load")
+    }
+    await go(w.one.buyer.id, P.account[locale])
+    await snap("home-one-class")
+    await go(w.three.buyer.id, P.account[locale])
+    await snap("home-three-seats-online")
+    await page.locator("[data-cancel-trigger]").first().click()
+    await expect(page.locator("[data-cancel-dialog]")).toBeVisible()
+    await snap("cancel-dialog")
+    await go(w.cancelled.buyer.id, P.account[locale])
+    await snap("home-cancelled")
+    await go(w.empty.id, P.account[locale])
+    await snap("home-empty")
+    await go(w.past.buyer.id, P.history[locale])
+    await snap("past-classes")
+  })
+}

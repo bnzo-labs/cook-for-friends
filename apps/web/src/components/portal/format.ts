@@ -24,12 +24,6 @@ export function safeExternalUrl(value: string | null | undefined): string | null
   }
 }
 
-/** Display name for the greeting: first name, else nothing. */
-export function greetingName(first: string | null): string | null {
-  const name = first?.trim()
-  return name ? name : null
-}
-
 /** Date + time in the studio timezone (no CSS capitalisation: French stays lowercase). */
 export function formatDateTime(iso: string, locale: Locale): string {
   return new Intl.DateTimeFormat(intlLocale(locale), {
@@ -37,17 +31,6 @@ export function formatDateTime(iso: string, locale: Locale): string {
     dateStyle: "long",
     timeStyle: "short",
   }).format(new Date(iso))
-}
-
-/** Pieces of a class date for the calendar-style date column (studio timezone). */
-export function sessionDateParts(iso: string, locale: Locale): { day: string; month: string; weekday: string } {
-  const part = (options: Intl.DateTimeFormatOptions) =>
-    new Intl.DateTimeFormat(intlLocale(locale), { timeZone: "America/Toronto", ...options }).format(new Date(iso))
-  return {
-    day: part({ day: "numeric" }),
-    month: part({ month: "short", year: "numeric" }),
-    weekday: part({ weekday: "long" }),
-  }
 }
 
 /** Percent value (0-100) as a localized string, e.g. "100 %" / "100%". */

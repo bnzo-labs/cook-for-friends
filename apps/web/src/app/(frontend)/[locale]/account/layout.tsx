@@ -3,10 +3,13 @@ import { Toaster } from "@/components/ui/sonner"
 import { getTranslations } from "next-intl/server"
 
 import { AccountNav } from "@/components/portal"
+import { loadOwnedCourses } from "@/components/portal/data"
 import { Container } from "@/components/layout"
 import { assertLocale } from "@/i18n/locale"
 import { getCurrentCustomer } from "@/modules/identity"
 import { headers } from "next/headers"
+import "@/components/storefront/classes/classes.css"
+import "@/components/portal/portal.css"
 
 export const dynamic = "force-dynamic"
 
@@ -32,36 +35,26 @@ export default async function AccountLayout({
     </ClientMessages>
   )
   if (!customer) return content
-  const t = await getTranslations({ locale, namespace: "portal.nav" })
-  const name = [customer.firstName, customer.lastName].filter(Boolean).join(" ").trim()
+  const [t, owned] = await Promise.all([getTranslations({ locale, namespace: "portal.nav" }), loadOwnedCourses(customer.id, locale)])
 
   return (
-    <Container className="py-6 lg:py-12">
-      <div className="grid gap-8 lg:grid-cols-[13rem_minmax(0,1fr)] lg:gap-14">
-        <aside className="min-w-0 lg:sticky lg:top-(--sticky-top) lg:self-start">
-          <div className="mb-3 lg:mb-6 lg:px-3">
-            {name ? <p className="truncate font-display text-lg font-medium leading-tight text-fg">{name}</p> : null}
-            <p className="truncate text-sm text-fg-muted" title={customer.email} data-account-email>
-              {customer.email}
-            </p>
-          </div>
-          <AccountNav
-            labels={{
-              nav: t("label"),
-              learning: t("group_learning"),
-              account: t("group_account"),
-              dashboard: t("dashboard"),
-              courses: t("courses"),
-              sessions: t("sessions"),
-              history: t("history"),
-              receipts: t("receipts"),
-              profile: t("profile"),
-              logout: t("logout"),
-            }}
-          />
-        </aside>
-        <div className="min-w-0">{content}</div>
-      </div>
+    <Container className="acc-page">
+      <p className="acc-email" title={customer.email} data-account-email>
+        {customer.email}
+      </p>
+      <AccountNav
+        showOnline={owned.length > 0}
+        labels={{
+          nav: t("label"),
+          classes: t("classes"),
+          online: t("online"),
+          history: t("history"),
+          receipts: t("receipts"),
+          profile: t("profile"),
+          logout: t("logout"),
+        }}
+      />
+      <div className="acc-body">{content}</div>
     </Container>
   )
 }

@@ -722,8 +722,8 @@
       "submit": "Recevoir mon lien de connexion",
       "sending": "Envoi en cours…",
       "sent_title": "Vérifiez votre boîte de réception",
-      "sent_body": "Si l'adresse {email} peut recevoir un lien, il arrivera dans quelques minutes. Il expire dans 15 minutes et ne sert qu'une fois.",
-      "sent_hint": "Rien reçu? Vérifiez vos courriels indésirables.",
+      "sent_body": "Si cette adresse peut recevoir un lien, il arrivera dans quelques minutes. Il expire dans 15 minutes et ne sert qu'une fois.",
+      "sent_hint": "Rien reçu? Vérifiez vos courriels indésirables, ou essayez une autre adresse.",
       "use_other": "Utiliser une autre adresse",
       "error_email": "Entrez une adresse courriel valide.",
       "error_rate": "Trop de demandes. Réessayez plus tard.",
@@ -738,36 +738,41 @@
       "submitting": "Connexion…",
       "invalid_title": "Lien invalide ou expiré",
       "invalid_body": "Ce lien de connexion n'est plus valide. Demandez-en un nouveau.",
+      "missing_title": "Lien incomplet",
+      "missing_body": "Ce lien ne contient pas de code de connexion. Ouvrez-le depuis le courriel reçu, ou demandez-en un nouveau.",
       "request_new": "Recevoir un nouveau lien",
       "error_generic": "Connexion impossible pour le moment. Réessayez."
     }
   },
   "portal": {
     "meta_title": "Mon compte",
-    "skip_label": "Espace client",
-    "greeting_named": "Bonjour {name}",
-    "greeting": "Bonjour",
     "nav": {
       "label": "Menu du compte",
-      "dashboard": "Tableau de bord",
-      "courses": "Mes cours",
-      "sessions": "Mes séances",
-      "history": "Historique",
+      "classes": "Mes cours",
+      "online": "En ligne",
+      "history": "Cours passés",
       "receipts": "Reçus",
       "profile": "Profil",
-      "logout": "Déconnexion",
-      "group_learning": "Apprentissage",
-      "group_account": "Compte"
+      "logout": "Déconnexion"
+    },
+    "classes": {
+      "title": "Mes cours",
+      "empty": "Vous n'avez aucun cours à venir.",
+      "empty_cta": "Voir les cours",
+      "seats_label": "Personnes inscrites",
+      "place_label": "Lieu",
+      "map": "Plan",
+      "new_tab": "(s'ouvre dans un nouvel onglet)",
+      "you": "Vous",
+      "guest_unnamed": "Invité·e",
+      "state": {
+        "cancelled": "Annulée",
+        "refunded": "Remboursée",
+        "present": "Présent·e",
+        "absent": "Absent·e"
+      }
     },
     "dashboard": {
-      "title": "Tableau de bord",
-      "intro": "Vos séances, vos cours en ligne et vos reçus, au même endroit.",
-      "next_sessions": "Prochaines séances",
-      "no_sessions": "Aucune séance à venir",
-      "all_sessions": "Toutes mes séances",
-      "my_courses": "Mes cours en ligne",
-      "no_courses": "Aucun cours en ligne",
-      "all_courses": "Voir mes cours",
       "progress": {
         "summary": "{completed} sur {total} leçons",
         "bar_label": "Progression : {course}",
@@ -778,35 +783,10 @@
       }
     },
     "courses": {
-      "title": "Mes cours",
-      "intro": "Les cours en ligne auxquels vous avez accès.",
       "open": "Ouvrir le cours",
-      "format_online": "En ligne",
-      "empty_title": "Aucun cours en ligne pour l'instant",
-      "empty_body": "Vos cours en ligne apparaîtront ici dès votre achat.",
       "empty_cta": "Découvrir les cours"
     },
     "sessions": {
-      "title": "Mes séances",
-      "intro": "Les séances en personne que vous avez réservées, pour vous ou pour vos invités.",
-      "empty_title": "Aucune séance à venir",
-      "empty_body": "Réservez une séance en personne pour la retrouver ici.",
-      "empty_cta": "Découvrir les cours",
-      "see_history": "Voir les séances passées",
-      "order_label": "Commande {number}",
-      "guest_badge": "Invité·e : {name}",
-      "guest_badge_unnamed": "Invité·e",
-      "booked_by_me": "Réservé par vous",
-      "location_label": "Lieu",
-      "status": {
-        "confirmed": "Confirmée",
-        "cancelled": "Annulée",
-        "refunded": "Remboursée"
-      },
-      "attendance": {
-        "present": "Présent·e",
-        "absent": "Absent·e"
-      },
       "cancel": {
         "trigger": "Annuler cette place",
         "trigger_aria": "Annuler cette place : {course}, {date}",
@@ -824,12 +804,13 @@
         "copied": "Code copié",
         "copy_failed": "Copie impossible. Sélectionnez le code et copiez-le manuellement.",
         "credit_terms": "Gardez ce code confidentiel : toute personne qui le détient peut l'utiliser. Il est valable une seule fois, pendant 12 mois. Si votre prochaine commande coûte moins que le crédit, le solde non utilisé est perdu.",
-        "none_hint": "Il reste moins de {hours} h avant la séance. Vous pouvez tout de même annuler pour libérer la place.",
+        "none_hint": "Il reste moins de {hours} h avant le cours. Vous pouvez tout de même annuler pour libérer la place.",
         "deadline": "Ce résultat est valable jusqu'au {date}.",
         "policy_link": "Lire la politique d'annulation",
         "keep": "Garder ma place",
         "confirm": "Confirmer l'annulation",
         "retry": "Réessayer",
+        "confirming": "Annulation…",
         "success": {
           "refund": "Place annulée. Remboursement de {amount} en cours.",
           "credit": "Place annulée. Le code de crédit vous est envoyé par courriel.",
@@ -843,26 +824,22 @@
         "blocked": {
           "not_buyer": "Cette place a été réservée par {name}. Contactez cette personne pour l'annuler.",
           "not_buyer_unnamed": "Cette place a été réservée par une autre personne. Contactez-la pour l'annuler.",
-          "session_started": "Cette séance a commencé : l'annulation n'est plus possible.",
+          "session_started": "Ce cours a commencé : l'annulation n'est plus possible.",
           "self_cancel_disabled": "Les annulations se font avec notre équipe. Écrivez-nous :",
           "self_cancel_disabled_no_email": "Les annulations se font avec notre équipe. Contactez-nous."
         }
       }
     },
     "history": {
-      "title": "Historique",
-      "intro": "Vos séances passées.",
-      "empty_title": "Aucune séance passée",
-      "empty_body": "Vos séances terminées s'afficheront ici.",
-      "empty_cta": "Découvrir les cours",
-      "past_sessions": "Séances passées",
+      "title": "Cours passés",
+      "empty": "Vous n'avez encore suivi aucun cours.",
+      "empty_cta": "Voir les cours",
       "certificates_label": "Certificats",
       "certificates": {
         "issued_on": "Délivré le {date}",
         "code_label": "Code de vérification :",
         "download": "Télécharger le PDF",
-        "download_aria": "Télécharger le PDF du certificat : {course}",
-        "empty": "Vos certificats apparaîtront ici quand vous terminerez un cours en ligne."
+        "download_aria": "Télécharger le PDF du certificat : {course}"
       }
     },
     "receipts": {
@@ -920,9 +897,7 @@
       "section_preferences": "Préférences"
     },
     "community": {
-      "title": "Rejoindre la communauté",
-      "body": "Échangez avec les autres cuisinières et cuisiniers de Cook for Friends.",
-      "cta": "Ouvrir la communauté",
+      "link": "Rejoindre la communauté",
       "new_tab": "(s'ouvre dans un nouvel onglet)"
     },
     "loading": "Chargement de votre compte…",

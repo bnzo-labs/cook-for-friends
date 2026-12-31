@@ -3,12 +3,9 @@
 import { useState } from "react"
 import { useTranslations } from "next-intl"
 
-import { Button } from "@/components/ui/button"
 import { Link } from "@/i18n/navigation"
-import { buttonVariants } from "@/components/ui/button"
-import { cn } from "@/lib/utils"
 
-type Phase = "idle" | "submitting" | "invalid" | "error"
+type Phase = "idle" | "submitting" | "invalid" | "missing" | "error"
 
 export interface VerifyFormProps {
   /** Token from the query string, or null when missing. Never logged or sent anywhere but the verify route. */
@@ -21,7 +18,7 @@ export interface VerifyFormProps {
  */
 export function VerifyForm({ token }: VerifyFormProps) {
   const t = useTranslations("auth.verify")
-  const [phase, setPhase] = useState<Phase>(token ? "idle" : "invalid")
+  const [phase, setPhase] = useState<Phase>(token ? "idle" : "missing")
 
   async function confirm() {
     if (!token || phase === "submitting") return
@@ -45,12 +42,12 @@ export function VerifyForm({ token }: VerifyFormProps) {
     }
   }
 
-  if (phase === "invalid") {
+  if (phase === "invalid" || phase === "missing") {
     return (
-      <div role="alert" data-verify-invalid className="flex flex-col gap-3 rounded-card border border-border bg-surface p-6 shadow-card">
-        <h2 className="font-display text-xl font-semibold text-fg">{t("invalid_title")}</h2>
-        <p className="text-fg-muted">{t("invalid_body")}</p>
-        <Link href="/auth/login" className={cn(buttonVariants({ variant: "primary" }), "self-start")}>
+      <div role="alert" data-verify-invalid data-reason={phase} className="acc-sent">
+        <h2 className="acc-h2">{t(phase === "missing" ? "missing_title" : "invalid_title")}</h2>
+        <p className="acc-quiet">{t(phase === "missing" ? "missing_body" : "invalid_body")}</p>
+        <Link href="/auth/login" className="cls-cta">
           {t("request_new")}
         </Link>
       </div>
@@ -58,15 +55,15 @@ export function VerifyForm({ token }: VerifyFormProps) {
   }
 
   return (
-    <div className="flex flex-col gap-4 rounded-card border border-border bg-surface p-6 shadow-card">
-      <Button onClick={confirm} loading={phase === "submitting"} size="lg" className="self-start" data-verify-submit>
-        {phase === "submitting" ? t("submitting") : t("submit")}
-      </Button>
+    <div className="cls-form">
       {phase === "error" ? (
-        <p role="alert" className="text-sm font-medium text-danger">
+        <p role="alert" className="cls-banner error">
           {t("error_generic")}
         </p>
       ) : null}
+      <button type="button" className="cls-submit" onClick={confirm} disabled={phase === "submitting"} aria-busy={phase === "submitting"} data-verify-submit>
+        {phase === "submitting" ? t("submitting") : t("submit")}
+      </button>
     </div>
   )
 }

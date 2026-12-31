@@ -16,14 +16,15 @@ import { loadCancelContext } from "../sessions/cancel-data"
 
 const seat = (over: Partial<SeatRow>): SeatRow => ({
   enrollmentId: 1,
-  orderNumber: "CFF-1",
+  sessionId: 5,
   courseTitle: "Pain",
   startsAt: "2030-01-01T15:00:00.000Z",
   endsAt: "2030-01-01T18:00:00.000Z",
-  locationName: null,
+  place: { name: null, address: null, city: null, mapsUrl: null },
   status: "confirmed",
   attendance: "unknown",
   isGuestSeat: false,
+  isOwnSeat: true,
   guestName: null,
   bookedByMe: true,
   buyerCustomerId: 10,

@@ -1,9 +1,12 @@
 import { getTranslations } from "next-intl/server"
 
-import { EmptyState, PageHeader, SeatList, requirePortalCustomer } from "@/components/portal"
+import { PageHeader, requirePortalCustomer } from "@/components/portal"
+import { ClassRows } from "@/components/portal/classes/ClassRows"
+import { groupSeatsByClass } from "@/components/portal/classes/group-seats"
 import { loadSeats } from "@/components/portal/data"
 import { CertificatesSection } from "@/components/portal/history/CertificatesSection"
 import { assertLocale } from "@/i18n/locale"
+import { Link } from "@/i18n/navigation"
 import type { Metadata } from "next"
 
 export const dynamic = "force-dynamic"
@@ -18,15 +21,21 @@ export default async function AccountHistoryPage({ params }: { params: Promise<{
   const locale = assertLocale((await params).locale)
   const customer = await requirePortalCustomer(locale, "/account/history")
   const [t, seats] = await Promise.all([getTranslations({ locale, namespace: "portal.history" }), loadSeats(customer.id, locale)])
+  const { past } = groupSeatsByClass(seats.past)
 
   return (
-    <div className="flex flex-col gap-12 lg:gap-16">
-      <div>
-        <PageHeader title={t("title")} intro={t("intro")} />
-        {seats.past.length > 0 ? (
-          <SeatList seats={seats.past} locale={locale} label={t("past_sessions")} itemHeading="h2" />
+    <div className="flex flex-col">
+      <PageHeader title={t("title")} flush />
+      <div className="acc-section" data-section="past">
+        {past.length > 0 ? (
+          <ClassRows groups={past} locale={locale} label={t("title")} />
         ) : (
-          <EmptyState title={t("empty_title")} body={t("empty_body")} ctaLabel={t("empty_cta")} ctaHref="/courses" />
+          <div data-empty-state>
+            <p className="acc-line">{t("empty")}</p>
+            <Link href="/courses" className="cls-cta">
+              {t("empty_cta")}
+            </Link>
+          </div>
         )}
       </div>
       <CertificatesSection customerId={customer.id} locale={locale} />

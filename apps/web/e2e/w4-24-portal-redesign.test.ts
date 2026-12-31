@@ -73,7 +73,8 @@ test("header: one logo, opaque, nothing slides under it", async ({ page }) => {
   await page.evaluate(() => window.scrollTo(0, 400))
   await expect.poll(() => page.evaluate(() => window.scrollY)).toBeGreaterThan(300)
   const header = await box(page, "body header")
-  for (const selector of ["[data-account-email]", "#course-aside-heading"]) {
+  // The account menu no longer sticks (W6-07a); the course aside still does.
+  for (const selector of ["#course-aside-heading"]) {
     expect((await box(page, selector)).y, selector).toBeGreaterThanOrEqual(header.y + header.height)
   }
 })
@@ -92,8 +93,8 @@ test("text lesson: content first, quiet list, one clear next step, earned certif
 
   // Problem 5: the account menu shows where you are, also inside a course.
   const menu = page.getByRole("navigation", { name: "Menu du compte" })
-  await expect(menu.locator("[aria-current]")).toHaveText("Mes cours")
-  await expect(menu.getByRole("list")).toHaveCount(3)
+  await expect(menu.locator("[aria-current]")).toHaveText("En ligne")
+  await expect(menu.getByRole("list")).toHaveCount(1)
 
   // Problem 6: no preview chip (lesson 1 is a preview lesson), one current row.
   const list = page.locator("[data-lesson-list]")

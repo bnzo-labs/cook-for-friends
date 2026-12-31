@@ -8,14 +8,14 @@ export interface PageHeaderProps {
   flush?: boolean
 }
 
-/** One h1 per portal page. Focus lands here on route change via main's tabIndex. */
+/** One h1 per portal page, in the size and weight of the public pages. Focus lands here on route change via main's tabIndex. */
 export function PageHeader({ title, intro, id = "portal-heading", flush = false }: PageHeaderProps) {
   return (
-    <header className={cn("flex flex-col gap-2", !flush && "mb-8 lg:mb-10")}>
-      <h1 id={id} className="font-display text-(length:--text-2xl) font-medium leading-(--leading-tight) text-fg">
+    <header className={cn(!flush && "mb-8 lg:mb-10")}>
+      <h1 id={id} className="acc-title">
         {title}
       </h1>
-      {intro ? <p className="max-w-prose text-fg-muted">{intro}</p> : null}
+      {intro ? <p className="cls-lead">{intro}</p> : null}
     </header>
   )
 }

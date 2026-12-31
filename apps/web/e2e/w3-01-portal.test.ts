@@ -68,12 +68,17 @@ async function audit(page: Page) {
 test.describe("guard", () => {
   for (const locale of ["fr", "en"] as const) {
     test(`signed out ${locale}: every portal page redirects to localized login with next`, async ({ page }) => {
-      for (const key of ["account", "sessions", "history", "receipts", "profile"] as const) {
+      for (const key of ["account", "history", "receipts", "profile"] as const) {
         await page.goto(P[key][locale])
         const url = new URL(page.url())
         expect(url.pathname).toBe(P.login[locale])
         expect(url.searchParams.get("next")).toBe(P[key][locale])
       }
+      // The old classes address now leads to the account home (W6-07a).
+      await page.goto(P.sessions[locale])
+      const url = new URL(page.url())
+      expect(url.pathname).toBe(P.login[locale])
+      expect(url.searchParams.get("next")).toBe(P.account[locale])
     })
   }
 
@@ -171,23 +176,20 @@ test.describe("pages", () => {
     test(`buyer ${locale}: dashboard, sessions, history, receipts, profile render + axe`, async ({ page }) => {
       await signIn(page, w.buyer.id, "fr", P.account[locale])
       await page.goto(P.account[locale])
-      await expect(page.getByRole("heading", { level: 1 })).toContainText("Bea")
+      // W6-07a: no greeting; the classes are the page, one row per class, one line per seat.
+      await expect(page.getByRole("heading", { level: 1 })).toHaveText(locale === "fr" ? "Mes cours" : "My classes")
       await expect(page.locator("[data-owned-course]")).toHaveCount(1)
       await expect(page.locator("[data-community]")).toHaveCount(0)
+      await expect(page.locator("[data-class-row]")).toHaveCount(1)
+      await expect(page.locator("[data-seat-row]")).toHaveCount(3)
+      await expect(page.locator('[data-guest-seat="true"]')).toHaveCount(2)
+      await expect(page.locator("[data-cancel-slot]")).toHaveCount(3)
       await audit(page)
       await shot(page, locale, "dashboard")
 
-      await page.goto(P.sessions[locale])
-      await expect(page.locator("[data-seat-row]")).toHaveCount(3)
-      await expect(page.locator("[data-guest-badge]")).toHaveCount(2)
-      await expect(page.locator("[data-cancel-slot]")).toHaveCount(3)
-      await expect(page.locator("[data-guest-badge]").first()).toContainText(/Invité·e|Guest/)
-      await audit(page)
-      await shot(page, locale, "sessions")
-
       await page.goto(P.history[locale])
       await expect(page.locator("[data-empty-state]")).toBeVisible()
-      await expect(page.locator("#certificates")).toBeAttached()
+      await expect(page.locator("#certificates")).toHaveCount(0)
       await audit(page)
       await shot(page, locale, "history")
 
@@ -208,19 +210,19 @@ test.describe("pages", () => {
       await shot(page, locale, "profile")
     })
 
-    test(`guest ${locale}: only own seat, no cards, no guest badge`, async ({ page }) => {
-      await signIn(page, w.guest1.id, "fr", P.sessions[locale])
+    test(`guest ${locale}: only own seat, no online section, not a guest seat`, async ({ page }) => {
+      await signIn(page, w.guest1.id, "fr", P.account[locale])
       await expect(page.locator("[data-seat-row]")).toHaveCount(1)
-      await expect(page.locator("[data-guest-badge]")).toHaveCount(0)
-      await page.goto(P.account[locale])
+      await expect(page.locator('[data-guest-seat="true"]')).toHaveCount(0)
       await expect(page.locator("[data-owned-course]")).toHaveCount(0)
-      await expect(page.locator("#courses [data-empty-state]")).toBeVisible()
+      // No empty "online courses" box for someone who owns none.
+      await expect(page.locator("#courses")).toHaveCount(0)
     })
 
-    test(`empty customer ${locale}: EmptyState + CTA to the catalog on every list`, async ({ page }) => {
+    test(`empty customer ${locale}: one sentence + CTA to the catalog on every list`, async ({ page }) => {
       await signIn(page, w.empty.id, "en", P.account[locale])
       const catalog = locale === "fr" ? "/fr/cours" : "/en/courses"
-      for (const key of ["sessions", "history", "receipts", "account"] as const) {
+      for (const key of ["history", "receipts", "account"] as const) {
         await page.goto(P[key][locale])
         const empty = page.locator("[data-empty-state]").first()
         await expect(empty).toBeVisible()
@@ -283,15 +285,16 @@ test.describe("keyboard", () => {
     await page.setViewportSize({ width: 1280, height: 900 })
     await page.locator("main").focus()
     const nav = page.getByRole("navigation", { name: "Account menu" })
-    const labels = ["Dashboard", "My courses", "My sessions", "History", "Receipts", "Profile", "Sign out"]
-    await nav.getByRole("link", { name: "Dashboard" }).focus()
+    // W6-07a: six entries, no group titles; "Online" shows because the buyer owns an online course.
+    const labels = ["My classes", "Online", "Past classes", "Receipts", "Profile", "Sign out"]
+    await nav.getByRole("link", { name: "My classes" }).focus()
     for (const label of labels.slice(1)) {
       await page.keyboard.press("Tab")
       await expect(nav.getByRole(label === "Sign out" ? "button" : "link", { name: label })).toBeFocused()
     }
-    await nav.getByRole("link", { name: "My sessions" }).focus()
+    await nav.getByRole("link", { name: "Past classes" }).focus()
     await page.keyboard.press("Enter")
-    await expect(page).toHaveURL(/\/en\/account\/sessions$/)
-    await expect(page.getByRole("navigation", { name: "Account menu" }).getByRole("link", { name: "My sessions" })).toHaveAttribute("aria-current", "page")
+    await expect(page).toHaveURL(/\/en\/account\/history$/)
+    await expect(page.getByRole("navigation", { name: "Account menu" }).getByRole("link", { name: "Past classes" })).toHaveAttribute("aria-current", "page")
   })
 })
