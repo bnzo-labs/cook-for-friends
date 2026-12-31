@@ -3,7 +3,7 @@ import { getSessionView, listCoursesByIds, getSiteSettings, type CourseCard } fr
 import { listCustomerEnrollments, listCustomerOrders, type EnrollmentView, type OrderSummary } from "@/modules/commerce"
 import type { ID, Locale } from "@/modules/_shared"
 
-import type { ClassPlace } from "@/components/storefront/classes/class-rows"
+import type { AccountPlace } from "./classes/place"
 
 import { safeExternalUrl } from "./format"
 
@@ -14,7 +14,7 @@ export type SeatRow = {
   courseTitle: string
   startsAt: string
   endsAt: string
-  place: ClassPlace
+  place: AccountPlace
   status: EnrollmentView["status"]
   attendance: EnrollmentView["attendance"]
   /** Seat held by a guest whom the viewer booked (not the viewer's own seat). */
@@ -59,6 +59,7 @@ export async function loadSeats(customerId: ID, locale: Locale, now: Date = new 
         name: session.location.name,
         address: session.location.address,
         city: session.location.city,
+        postalCode: session.location.postalCode,
         mapsUrl: session.location.mapsUrl,
       },
       status: e.status,

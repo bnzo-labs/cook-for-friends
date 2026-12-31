@@ -33,6 +33,11 @@ export function formatDateTime(iso: string, locale: Locale): string {
   }).format(new Date(iso))
 }
 
+/** Hours left, rounded up and never below 1, for "less than {hours} h": 2.5 → 3, 2 → 2, 0.5 → 1. */
+export function hoursLeftCeil(hoursBefore: number): number {
+  return Math.max(1, Math.ceil(hoursBefore))
+}
+
 /** Percent value (0-100) as a localized string, e.g. "100 %" / "100%". */
 export function formatPercent(percent: number, locale: Locale): string {
   return new Intl.NumberFormat(intlLocale(locale), { style: "percent", maximumFractionDigits: 0 }).format(percent / 100)

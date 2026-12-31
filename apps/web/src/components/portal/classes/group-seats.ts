@@ -1,6 +1,5 @@
-import type { ClassPlace } from "@/components/storefront/classes/class-rows"
-
 import type { SeatRow } from "../data"
+import type { AccountPlace } from "./place"
 
 /** Every seat the viewer can see for one dated class, from any order. */
 export type ClassGroup = {
@@ -8,7 +7,7 @@ export type ClassGroup = {
   courseTitle: string
   startsAt: string
   endsAt: string
-  place: ClassPlace
+  place: AccountPlace
   upcoming: boolean
   /** Confirmed seats first (own seat, then guests by name); cancelled and refunded seats last. */
   seats: SeatRow[]

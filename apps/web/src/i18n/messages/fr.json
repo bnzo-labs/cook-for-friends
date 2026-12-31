@@ -789,9 +789,13 @@
     "sessions": {
       "cancel": {
         "trigger": "Annuler cette place",
-        "trigger_aria": "Annuler cette place : {course}, {date}",
+        "trigger_aria_own": "Annuler votre place : {course}, {date}",
+        "trigger_aria_guest": "Annuler la place de {name} : {course}, {date}",
+        "trigger_aria_guest_unnamed": "Annuler la place d'une personne invitée : {course}, {date}",
         "close": "Fermer",
-        "title": "Annuler cette place ?",
+        "title_own": "Annuler votre place ?",
+        "title_guest": "Annuler la place de {name} ?",
+        "title_guest_unnamed": "Annuler la place d'une personne invitée ?",
         "outcome": {
           "refund": "Vous serez remboursé·e de {amount} ({percent}) sur votre moyen de paiement.",
           "credit": "Vous recevrez un crédit de {amount} ({percent}) à utiliser sur une prochaine réservation.",
@@ -805,9 +809,10 @@
         "copy_failed": "Copie impossible. Sélectionnez le code et copiez-le manuellement.",
         "credit_terms": "Gardez ce code confidentiel : toute personne qui le détient peut l'utiliser. Il est valable une seule fois, pendant 12 mois. Si votre prochaine commande coûte moins que le crédit, le solde non utilisé est perdu.",
         "none_hint": "Il reste moins de {hours} h avant le cours. Vous pouvez tout de même annuler pour libérer la place.",
-        "deadline": "Ce résultat est valable jusqu'au {date}.",
+        "deadline": "Jusqu'au {date}, ce résultat reste le même.",
         "policy_link": "Lire la politique d'annulation",
-        "keep": "Garder ma place",
+        "keep_own": "Garder ma place",
+        "keep_guest": "Garder la place",
         "confirm": "Confirmer l'annulation",
         "retry": "Réessayer",
         "confirming": "Annulation…",
@@ -873,9 +878,9 @@
       "first_name": "Prénom",
       "last_name": "Nom",
       "phone": "Téléphone",
-      "phone_help": "Facultatif. Utilisé seulement pour joindre les participants avant une séance.",
+      "phone_help": "Facultatif. Utilisé seulement pour joindre les participants avant un cours.",
       "dietary": "Restrictions alimentaires et allergies",
-      "dietary_help": "Facultatif. Transmis à l'équipe pour vos séances en personne. Laissez vide pour conserver vos notes actuelles.",
+      "dietary_help": "Facultatif. Transmis à l'équipe pour vos cours en personne. Laissez vide pour conserver vos notes actuelles.",
       "language": "Langue préférée",
       "language_help": "Langue de vos courriels et de votre compte.",
       "lang_fr": "Français",
@@ -893,14 +898,13 @@
         "invalid": "Valeur invalide."
       },
       "section_contact": "Coordonnées",
-      "section_classes": "Pour vos séances",
+      "section_classes": "Pour vos cours",
       "section_preferences": "Préférences"
     },
     "community": {
       "link": "Rejoindre la communauté",
       "new_tab": "(s'ouvre dans un nouvel onglet)"
     },
-    "loading": "Chargement de votre compte…",
     "error": {
       "title": "Impossible d'afficher cette page",
       "body": "Une erreur est survenue. Réessayez dans un instant.",

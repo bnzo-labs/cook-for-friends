@@ -40,6 +40,7 @@ const w = {} as {
   cancelled: { buyer: { id: number }; guestSeat: { id: number } }
   past: { buyer: { id: number } }
   empty: { id: number }
+  real: { buyer: { id: number }; ana: { id: number }; bo: { id: number }; own: { id: number } }
 }
 
 /** A class on its own date, with an address and a map link. */
@@ -117,6 +118,19 @@ test.beforeAll(async () => {
   w.past = { buyer: buyerE }
 
   w.empty = await makeNamedCustomer(payload, { locale: "en" })
+
+  // A real cancellation: a buyer with two guests, 48 h out (the credit tier). The order needs a payment
+  // intent id, or the cancel route answers 409.
+  const f = await makeClass("Éclairs", 48)
+  const buyerF = await makeNamedCustomer(payload, { firstName: "Finn", lastName: "Real" })
+  const ana = await makeNamedCustomer(payload, { firstName: "Ana", lastName: "Uno" })
+  const bo = await makeNamedCustomer(payload, { firstName: "Bo", lastName: "Dos" })
+  const orderF = await makePaidOrder(payload, buyerF.id, f.course, { quantity: 3, sessionId: f.session.id })
+  await payload.update({ collection: "orders", id: orderF.id, data: { stripePaymentIntentId: `pi_${uid()}` }, overrideAccess: true })
+  const ownF = await makeSeat(payload, { sessionId: f.session.id, customerId: buyerF.id, orderId: orderF.id, index: 0 })
+  const anaSeat = await makeSeat(payload, { sessionId: f.session.id, customerId: ana.id, orderId: orderF.id, index: 1, attendeeName: "Ana Uno" })
+  const boSeat = await makeSeat(payload, { sessionId: f.session.id, customerId: bo.id, orderId: orderF.id, index: 2, attendeeName: "Bo Dos" })
+  w.real = { buyer: buyerF, ana: anaSeat, bo: boSeat, own: ownF }
 })
 
 async function signIn(page: Page, customerId: number, locale: Loc, next?: string) {
@@ -275,7 +289,9 @@ for (const locale of LOCALES) {
       await line.locator("[data-cancel-trigger]").click()
       const dialog = page.locator("[data-cancel-dialog]")
       await expect(dialog).toBeVisible()
+      // The safe choice is first AND holds the focus when the dialog opens.
       await expect(dialog.getByRole("button").first()).toContainText(locale === "fr" ? "Garder ma place" : "Keep my seat")
+      await expect(dialog.getByRole("button", { name: locale === "fr" ? "Garder ma place" : "Keep my seat" })).toBeFocused()
       for (const width of [320, 390, 768, 1024, 1440]) {
         await page.setViewportSize({ width, height: 900 })
         await noSidewaysScroll(page, `dialog ${width}`)
@@ -284,8 +300,75 @@ for (const locale of LOCALES) {
       await page.keyboard.press("Escape")
       await expect(line.locator("[data-cancel-trigger]")).toBeFocused()
     })
+
+    test("the cancel dialog says whose seat it is: two guests are told apart", async ({ page }) => {
+      await signIn(page, w.three.buyer.id, locale, P.account[locale])
+      const triggers = rows(page).first().locator("[data-cancel-trigger]")
+      const labels = await triggers.evaluateAll((els) => els.map((el) => el.getAttribute("aria-label")))
+      expect(new Set(labels).size).toBe(3)
+      expect(labels[0]).toContain(locale === "fr" ? "votre place" : "your seat")
+      expect(labels[1]).toContain(LONG_GUEST)
+      expect(labels[2]).toContain("Gia Guest")
+      // A guest's dialog names them, and its safe button is not "my seat".
+      await triggers.nth(2).click()
+      const dialog = page.locator("[data-cancel-dialog]")
+      await expect(dialog.getByRole("heading")).toContainText("Gia Guest")
+      await expect(dialog.getByRole("button", { name: locale === "fr" ? "Garder la place" : "Keep the seat" })).toBeFocused()
+      await page.keyboard.press("Escape")
+      // The buyer's own dialog says so.
+      await triggers.first().click()
+      await expect(dialog.getByRole("heading")).toHaveText(locale === "fr" ? "Annuler votre place ?" : "Cancel your seat?")
+      await expect(dialog.getByRole("button", { name: locale === "fr" ? "Garder ma place" : "Keep my seat" })).toBeFocused()
+    })
+
+    test("cancelling one of two guests: only that line changes, and focus lands on it", async ({ page }) => {
+      await signIn(page, w.real.buyer.id, locale, P.account[locale])
+      const line = (id: number) => page.locator(`[data-seat-row][data-enrollment-id="${id}"]`)
+      await line(w.real.ana.id).locator("[data-cancel-trigger]").click()
+      const dialog = page.locator("[data-cancel-dialog]")
+      await expect(dialog.getByRole("heading")).toContainText("Ana Uno")
+      const response = page.waitForResponse((r) => r.request().method() === "POST" && r.url().endsWith(`/api/enrollments/${w.real.ana.id}/cancel`))
+      await dialog.locator("[data-cancel-confirm]").click()
+      expect((await response).status()).toBe(200)
+      // The credit code is shown until the dialog is closed.
+      await expect(dialog.locator("code")).toBeVisible()
+      await dialog.locator(".acc-btn.quiet").click()
+      await expect(dialog).toBeHidden()
+      await expect(line(w.real.ana.id)).toHaveAttribute("data-status", "cancelled")
+      await expect(line(w.real.ana.id)).toContainText(t.cancelled)
+      await expect(line(w.real.ana.id).locator("[data-cancel-trigger]")).toHaveCount(0)
+      await expect(line(w.real.ana.id)).toBeFocused()
+      for (const id of [w.real.bo.id, w.real.own.id]) {
+        await expect(line(id)).toHaveAttribute("data-status", "confirmed")
+        await expect(line(id)).not.toContainText(t.cancelled)
+        await expect(line(id).locator("[data-cancel-trigger]")).toHaveCount(1)
+      }
+    })
   })
 }
+
+test.describe("real redirects", () => {
+  for (const locale of LOCALES) {
+    test(`signed out, the account and receipts answer with a redirect to sign in (${locale})`, async ({ request }) => {
+      const login = locale === "fr" ? "/fr/connexion" : "/en/auth/login"
+      const receipts = locale === "fr" ? "/fr/compte/recus" : "/en/account/receipts"
+      for (const url of [P.account[locale], receipts, P.sessions[locale]]) {
+        const res = await request.get(url, { maxRedirects: 0 })
+        expect(res.status(), url).toBeGreaterThanOrEqual(300)
+        expect(res.status(), url).toBeLessThan(400)
+        expect(res.headers().location, url).toContain(login)
+      }
+    })
+
+    test(`signed in, /account/sessions answers with a redirect to the account (${locale})`, async ({ page }) => {
+      await signIn(page, w.one.buyer.id, locale, P.account[locale])
+      const res = await page.request.get(P.sessions[locale], { maxRedirects: 0 })
+      expect(res.status()).toBeGreaterThanOrEqual(300)
+      expect(res.status()).toBeLessThan(400)
+      expect(new URL(res.headers().location!, "http://x").pathname).toBe(P.account[locale])
+    })
+  }
+})
 
 test.describe("sign in", () => {
   for (const locale of LOCALES) {
@@ -301,13 +384,19 @@ test.describe("sign in", () => {
         await page.route("**/api/auth/magic-link/request", (r) => r.fulfill({ status, contentType: "application/json", body: "{}" }))
         await email.fill("a@example.com")
         await submit.click()
-        await expect(page.getByRole("alert")).toBeVisible()
+        // The form's own alert (Next's route announcer is a role=alert too).
+        await expect(page.locator("form [role=alert]")).toBeVisible()
         await page.unroute("**/api/auth/magic-link/request")
       }
       await page.route("**/api/auth/magic-link/request", (r) => r.fulfill({ status: 200, contentType: "application/json", body: "{}" }))
       await email.fill(LONG_EMAIL)
       await submit.click()
       await expect(page.locator("[data-login-address]")).toHaveText(LONG_EMAIL)
+      // The state's own title is the only h1, it holds the focus, and the first intro is gone.
+      await expect(page.getByRole("heading", { level: 1 })).toHaveCount(1)
+      await expect(page.getByRole("heading", { level: 1 })).toHaveText(locale === "fr" ? "Vérifiez votre boîte de réception" : "Check your inbox")
+      await expect(page.getByRole("heading", { level: 1 })).toBeFocused()
+      await expect(page.locator("main")).not.toContainText(locale === "fr" ? "Entrez votre courriel" : "Enter your email")
       await noSidewaysScroll(page)
       await page.getByRole("button", { name: locale === "fr" ? "Utiliser une autre adresse" : "Use a different address" }).click()
       await expect(email).toBeFocused()
@@ -319,6 +408,10 @@ test.describe("sign in", () => {
       await expect(page.locator("[data-verify-invalid]")).toHaveAttribute("data-reason", "missing")
       const weight = await page.getByRole("heading", { level: 1 }).evaluate((el) => Number(getComputedStyle(el).fontWeight))
       expect(weight).toBeLessThanOrEqual(500)
+      // The state's own title is the only h1; the "one click" intro is gone.
+      await expect(page.getByRole("heading", { level: 1 })).toHaveCount(1)
+      await expect(page.getByRole("heading", { level: 1 })).toHaveText(locale === "fr" ? "Lien incomplet" : "Incomplete link")
+      await expect(page.locator("main")).not.toContainText(locale === "fr" ? "Un clic" : "One click")
       await axe(page)
     })
   }
@@ -367,6 +460,8 @@ for (const locale of LOCALES) {
       await page.context().clearCookies()
       await signIn(page, customerId, locale, url)
       await page.waitForLoadState("load")
+      // Never take a picture of a half-loaded page.
+      await expect(page.locator("[data-class-row], [data-empty-state]").first()).toBeVisible()
     }
     await go(w.one.buyer.id, P.account[locale])
     await snap("home-one-class")

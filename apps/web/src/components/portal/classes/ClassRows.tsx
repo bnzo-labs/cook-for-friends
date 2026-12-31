@@ -2,12 +2,13 @@ import { getTranslations } from "next-intl/server"
 
 import { ClientMessages } from "@/i18n/ClientMessages"
 import { dateParts } from "@/components/storefront/home/format"
-import { longDay, placeLine, timeRange } from "@/components/storefront/classes/class-rows"
+import { longDay, timeRange } from "@/components/storefront/classes/class-rows"
 import type { Locale } from "@/modules/_shared"
 
 import type { SeatRow } from "../data"
 import type { CancelContext } from "../sessions/types"
 import type { ClassGroup } from "./group-seats"
+import { accountPlaceLine } from "./place"
 import { SeatLine, seatStateKey } from "./SeatLine"
 
 export interface ClassRowsProps {
@@ -26,7 +27,7 @@ const needsSeatLines = (g: ClassGroup): boolean =>
 async function ClassRow({ group, locale, cancel }: { group: ClassGroup; locale: Locale; cancel?: CancelContext }) {
   const t = await getTranslations({ locale, namespace: "portal.classes" })
   const d = dateParts(group.startsAt, locale)
-  const place = placeLine(group.place)
+  const place = accountPlaceLine(group.place)
   return (
     <li className={group.allOff ? "acc-class off" : "acc-class"} data-class-row data-session-id={group.sessionId}>
       <span className="acc-date" aria-hidden="true">
@@ -45,13 +46,17 @@ async function ClassRow({ group, locale, cancel }: { group: ClassGroup; locale: 
             {timeRange(group.startsAt, group.endsAt, locale)}
           </time>
         </p>
-        {place ? (
+        {place || group.place.mapsUrl ? (
           <p className="acc-place" data-class-place>
-            <span className="sr-only">{t("place_label")} : </span>
-            {place}
+            {place ? (
+              <>
+                <span className="sr-only">{t("place_label")} : </span>
+                {place}
+              </>
+            ) : null}
             {group.place.mapsUrl ? (
               <>
-                {" · "}
+                {place ? " · " : null}
                 <a href={group.place.mapsUrl} target="_blank" rel="noopener noreferrer">
                   {t("map")}
                   <span className="sr-only"> {t("new_tab")}</span>

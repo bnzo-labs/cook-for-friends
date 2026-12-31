@@ -25,20 +25,14 @@ export default async function VerifyPage({
   searchParams: Promise<Record<string, string | string[] | undefined>>
 }) {
   const locale = assertLocale((await params).locale)
-  const [t, sp] = await Promise.all([getTranslations({ locale, namespace: "auth.verify" }), searchParams])
+  const sp = await searchParams
   const token = typeof sp.token === "string" && sp.token.length > 0 ? sp.token : null
 
   return (
     <Container className="acc-page" aria-labelledby="verify-heading" as="section">
-      <h1 id="verify-heading" className="acc-title">
-        {t("title")}
-      </h1>
-      <p className="cls-lead">{t("intro")}</p>
-      <div className="acc-auth">
-        <ClientMessages locale={locale} scope="verify">
-          <VerifyForm token={token} />
-        </ClientMessages>
-      </div>
+      <ClientMessages locale={locale} scope="verify">
+        <VerifyForm token={token} />
+      </ClientMessages>
     </Container>
   )
 }

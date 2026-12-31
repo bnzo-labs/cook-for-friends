@@ -39,6 +39,7 @@ export default async function AccountLayout({
 
   return (
     <Container className="acc-page">
+      <div className="acc-top">
       <p className="acc-email" title={customer.email} data-account-email>
         {customer.email}
       </p>
@@ -54,6 +55,7 @@ export default async function AccountLayout({
           logout: t("logout"),
         }}
       />
+      </div>
       <div className="acc-body">{content}</div>
     </Container>
   )

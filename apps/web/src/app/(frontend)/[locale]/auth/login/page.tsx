@@ -24,20 +24,14 @@ export default async function LoginPage({
   searchParams: Promise<Record<string, string | string[] | undefined>>
 }) {
   const locale = assertLocale((await params).locale)
-  const [t, sp] = await Promise.all([getTranslations({ locale, namespace: "auth.login" }), searchParams])
+  const sp = await searchParams
   const next = typeof sp.next === "string" ? sp.next : undefined
 
   return (
     <Container className="acc-page" aria-labelledby="login-heading" as="section">
-      <h1 id="login-heading" className="acc-title">
-        {t("title")}
-      </h1>
-      <p className="cls-lead">{t("intro")}</p>
-      <div className="acc-auth">
-        <ClientMessages locale={locale} scope="login">
-          <LoginForm locale={locale} next={next} />
-        </ClientMessages>
-      </div>
+      <ClientMessages locale={locale} scope="login">
+        <LoginForm locale={locale} next={next} />
+      </ClientMessages>
     </Container>
   )
 }

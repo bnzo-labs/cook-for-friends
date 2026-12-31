@@ -17,7 +17,7 @@ import {
 import { formatMoney } from "@/lib/storefront/format"
 import type { Locale } from "@/modules/_shared"
 
-import { formatDateTime, formatOrderDate, formatPercent } from "../format"
+import { formatDateTime, formatOrderDate, formatPercent, hoursLeftCeil } from "../format"
 import type { CancelOutcome, CancelPreviewData } from "./types"
 
 export interface CancelSeatDialogProps {
@@ -26,6 +26,8 @@ export interface CancelSeatDialogProps {
   dateLabel: string
   preview: CancelPreviewData
   policyHref: string | null
+  /** Whose seat this is: the viewer's own, or a guest the viewer booked (name may be missing). */
+  seatOf: { own: true } | { own: false; name: string | null }
 }
 
 type Failure = "conflict" | "upstream" | "generic"
@@ -69,7 +71,7 @@ function focusSeatLine(enrollmentId: string) {
  * `previewCancellation` (refund amount, credit or nothing) before the buyer confirms.
  * "Keep my seat" comes first: it is the safe choice and takes the first focus.
  */
-export function CancelSeatDialog({ enrollmentId, courseTitle, dateLabel, preview, policyHref }: CancelSeatDialogProps) {
+export function CancelSeatDialog({ enrollmentId, courseTitle, dateLabel, preview, policyHref, seatOf }: CancelSeatDialogProps) {
   const t = useTranslations("portal.sessions.cancel")
   const locale = useLocale() as Locale
   const router = useRouter()
@@ -84,8 +86,10 @@ export function CancelSeatDialog({ enrollmentId, courseTitle, dateLabel, preview
   const values = {
     amount: formatMoney(preview.amount, locale),
     percent: formatPercent(preview.percent, locale),
-    hours: Math.max(0, Math.floor(preview.hoursBefore)),
+    hours: hoursLeftCeil(preview.hoursBefore),
   }
+  const who = seatOf.own ? "own" : seatOf.name ? "guest" : "guest_unnamed"
+  const name = seatOf.own ? "" : (seatOf.name ?? "")
 
   async function confirm() {
     if (inFlight.current) return
@@ -138,7 +142,7 @@ export function CancelSeatDialog({ enrollmentId, courseTitle, dateLabel, preview
   return (
     <Dialog open={open} onOpenChange={changeOpen}>
       <DialogTrigger asChild>
-        <button type="button" className="acc-textbtn" data-cancel-trigger aria-label={t("trigger_aria", { course: courseTitle, date: dateLabel })}>
+        <button type="button" className="acc-textbtn" data-cancel-trigger aria-label={t(`trigger_aria_${who}`, { name, course: courseTitle, date: dateLabel })}>
           {t("trigger")}
         </button>
       </DialogTrigger>
@@ -181,7 +185,7 @@ export function CancelSeatDialog({ enrollmentId, courseTitle, dateLabel, preview
         ) : (
           <>
             <DialogHeader>
-              <DialogTitle>{t("title")}</DialogTitle>
+              <DialogTitle>{t(`title_${who}`, { name })}</DialogTitle>
               <DialogDescription>
                 {courseTitle} · {dateLabel}
               </DialogDescription>
@@ -212,7 +216,7 @@ export function CancelSeatDialog({ enrollmentId, courseTitle, dateLabel, preview
             <div className="acc-actions">
               <DialogClose asChild>
                 <button type="button" className="acc-btn" disabled={submitting}>
-                  {t("keep")}
+                  {t(seatOf.own ? "keep_own" : "keep_guest")}
                 </button>
               </DialogClose>
               <button type="button" className="acc-btn quiet" onClick={confirm} disabled={submitting} aria-busy={submitting} data-cancel-confirm>

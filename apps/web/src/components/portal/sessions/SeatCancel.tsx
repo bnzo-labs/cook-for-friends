@@ -27,6 +27,7 @@ export async function SeatCancel({ seat, locale, context }: SeatCancelProps) {
         dateLabel={formatSessionDate(seat.startsAt, locale)}
         preview={info.preview}
         policyHref={context.policyHref}
+        seatOf={seat.isOwnSeat ? { own: true } : { own: false, name: seat.guestName }}
       />
     )
   }

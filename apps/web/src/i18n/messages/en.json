@@ -789,9 +789,13 @@
     "sessions": {
       "cancel": {
         "trigger": "Cancel this seat",
-        "trigger_aria": "Cancel this seat: {course}, {date}",
+        "trigger_aria_own": "Cancel your seat: {course}, {date}",
+        "trigger_aria_guest": "Cancel {name}’s seat: {course}, {date}",
+        "trigger_aria_guest_unnamed": "Cancel the seat of a guest: {course}, {date}",
         "close": "Close",
-        "title": "Cancel this seat?",
+        "title_own": "Cancel your seat?",
+        "title_guest": "Cancel {name}’s seat?",
+        "title_guest_unnamed": "Cancel the seat of a guest?",
         "outcome": {
           "refund": "You will be refunded {amount} ({percent}) to your payment method.",
           "credit": "You will receive a credit of {amount} ({percent}) to use on a future booking.",
@@ -805,9 +809,10 @@
         "copy_failed": "Couldn’t copy. Select the code and copy it manually.",
         "credit_terms": "Keep this code private: whoever holds it can use it. It is valid once, for 12 months. If your next order costs less than the credit, the unused balance is lost.",
         "none_hint": "There are less than {hours} h left before the class. You can still cancel to free the seat.",
-        "deadline": "This outcome applies until {date}.",
+        "deadline": "Until {date}, this outcome stays the same.",
         "policy_link": "Read the cancellation policy",
-        "keep": "Keep my seat",
+        "keep_own": "Keep my seat",
+        "keep_guest": "Keep the seat",
         "confirm": "Confirm cancellation",
         "retry": "Try again",
         "confirming": "Cancelling…",
@@ -873,9 +878,9 @@
       "first_name": "First name",
       "last_name": "Last name",
       "phone": "Phone",
-      "phone_help": "Optional. Only used to reach attendees before a session.",
+      "phone_help": "Optional. Only used to reach attendees before a class.",
       "dietary": "Dietary restrictions and allergies",
-      "dietary_help": "Optional. Shared with the team for your in-person sessions. Leave blank to keep your current notes.",
+      "dietary_help": "Optional. Shared with the team for your in-person classes. Leave blank to keep your current notes.",
       "language": "Preferred language",
       "language_help": "Language of your emails and your account.",
       "lang_fr": "Français",
@@ -900,7 +905,6 @@
       "link": "Join the community",
       "new_tab": "(opens in a new tab)"
     },
-    "loading": "Loading your account…",
     "error": {
       "title": "We couldn't show this page",
       "body": "Something went wrong. Please try again in a moment.",

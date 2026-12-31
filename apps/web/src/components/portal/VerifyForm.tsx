@@ -44,26 +44,40 @@ export function VerifyForm({ token }: VerifyFormProps) {
 
   if (phase === "invalid" || phase === "missing") {
     return (
-      <div role="alert" data-verify-invalid data-reason={phase} className="acc-sent">
-        <h2 className="acc-h2">{t(phase === "missing" ? "missing_title" : "invalid_title")}</h2>
-        <p className="acc-quiet">{t(phase === "missing" ? "missing_body" : "invalid_body")}</p>
-        <Link href="/auth/login" className="cls-cta">
-          {t("request_new")}
-        </Link>
-      </div>
+      <>
+        <h1 id="verify-heading" className="acc-title">
+          {t(phase === "missing" ? "missing_title" : "invalid_title")}
+        </h1>
+        <div className="acc-auth">
+          <div role="alert" data-verify-invalid data-reason={phase} className="acc-sent">
+            <p className="acc-quiet">{t(phase === "missing" ? "missing_body" : "invalid_body")}</p>
+            <Link href="/auth/login" className="cls-cta">
+              {t("request_new")}
+            </Link>
+          </div>
+        </div>
+      </>
     )
   }
 
   return (
-    <div className="cls-form">
-      {phase === "error" ? (
-        <p role="alert" className="cls-banner error">
-          {t("error_generic")}
-        </p>
-      ) : null}
-      <button type="button" className="cls-submit" onClick={confirm} disabled={phase === "submitting"} aria-busy={phase === "submitting"} data-verify-submit>
-        {phase === "submitting" ? t("submitting") : t("submit")}
-      </button>
-    </div>
+    <>
+      <h1 id="verify-heading" className="acc-title">
+        {t("title")}
+      </h1>
+      <p className="cls-lead">{t("intro")}</p>
+      <div className="acc-auth">
+        <div className="cls-form">
+          {phase === "error" ? (
+            <p role="alert" className="cls-banner error">
+              {t("error_generic")}
+            </p>
+          ) : null}
+          <button type="button" className="cls-submit" onClick={confirm} disabled={phase === "submitting"} aria-busy={phase === "submitting"} data-verify-submit>
+            {phase === "submitting" ? t("submitting") : t("submit")}
+          </button>
+        </div>
+      </div>
+    </>
   )
 }

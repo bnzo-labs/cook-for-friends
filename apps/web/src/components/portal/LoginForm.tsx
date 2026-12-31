@@ -26,7 +26,7 @@ export function LoginForm({ locale, next }: LoginFormProps) {
   const [email, setEmail] = useState("")
   const [sentTo, setSentTo] = useState("")
   const [error, setError] = useState<ErrorKey>(null)
-  const sentRef = useRef<HTMLDivElement>(null)
+  const sentRef = useRef<HTMLHeadingElement>(null)
   const inputRef = useRef<HTMLInputElement>(null)
   const retyping = useRef(false)
 
@@ -69,30 +69,42 @@ export function LoginForm({ locale, next }: LoginFormProps) {
 
   if (phase === "sent") {
     return (
-      <div ref={sentRef} tabIndex={-1} role="status" data-login-sent className="acc-sent">
-        <h2 className="acc-h2">{t("sent_title")}</h2>
-        <p className="acc-address" data-login-address>
-          {sentTo}
-        </p>
-        <p>{t("sent_body")}</p>
-        <p className="acc-quiet">{t("sent_hint")}</p>
-        <button
-          type="button"
-          className="acc-btn quiet"
-          onClick={() => {
-            retyping.current = true
-            setPhase("idle")
-            setEmail("")
-          }}
-        >
-          {t("use_other")}
-        </button>
-      </div>
+      <>
+        <h1 id="login-heading" ref={sentRef} tabIndex={-1} className="acc-title">
+          {t("sent_title")}
+        </h1>
+        <div className="acc-auth">
+          <div role="status" data-login-sent className="acc-sent">
+            <p className="acc-address" data-login-address>
+              {sentTo}
+            </p>
+            <p>{t("sent_body")}</p>
+            <p className="acc-quiet">{t("sent_hint")}</p>
+            <button
+              type="button"
+              className="acc-btn quiet"
+              onClick={() => {
+                retyping.current = true
+                setPhase("idle")
+                setEmail("")
+              }}
+            >
+              {t("use_other")}
+            </button>
+          </div>
+        </div>
+      </>
     )
   }
 
   const sending = phase === "sending"
   return (
+    <>
+    <h1 id="login-heading" className="acc-title">
+      {t("title")}
+    </h1>
+    <p className="cls-lead">{t("intro")}</p>
+    <div className="acc-auth">
     <form onSubmit={onSubmit} noValidate className="cls-form">
       <div className="cls-field">
         <label htmlFor="login-email">{t("email_label")}</label>
@@ -132,5 +144,7 @@ export function LoginForm({ locale, next }: LoginFormProps) {
         <p className="cls-note">{t("no_account_note")}</p>
       </div>
     </form>
+    </div>
+    </>
   )
 }

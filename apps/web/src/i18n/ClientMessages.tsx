@@ -16,7 +16,7 @@ const scopes = {
     },
     ui: { close: ui.close },
   }),
-  account: ({ portal }: typeof catalog) => ({ portal: { error: portal.error, loading: portal.loading } }),
+  account: ({ portal }: typeof catalog) => ({ portal: { error: portal.error } }),
   profile: ({ portal }: typeof catalog) => ({ portal: { profile: portal.profile } }),
   lesson: ({ portal }: typeof catalog) => ({ portal: { player: portal.player, comments: portal.comments } }),
   sessions: ({ portal }: typeof catalog) => ({ portal: { sessions: { cancel: portal.sessions.cancel } } }),
