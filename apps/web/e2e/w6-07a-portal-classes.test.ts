@@ -457,7 +457,13 @@ for (const locale of LOCALES) {
         const spoken = (n: number) => (label === guest ? (locale === "fr" ? `place d'une personne invitée (${n})` : `a guest’s seat (${n})`) : `${label} (${n})`)
         await line(first.id).locator("[data-cancel-trigger]").click()
         const dialog = page.locator("[data-cancel-dialog]")
-        await expect(dialog.getByRole("heading")).toContainText(spoken(1))
+        // The title has its own wording: for a guest without a name, the sentence about "a guest's seat".
+        const title = dialog.getByRole("heading")
+        if (label === guest) {
+          await expect(title).toHaveText(locale === "fr" ? "Annuler la place d'une personne invitée (1) ?" : "Cancel the seat of a guest (1)?")
+        } else {
+          await expect(title).toContainText("Alex Martin (1)")
+        }
         const response = page.waitForResponse((r) => r.request().method() === "POST" && r.url().endsWith(`/api/enrollments/${first.id}/cancel`))
         await dialog.locator("[data-cancel-confirm]").click()
         expect((await response).status()).toBe(200)
