@@ -145,6 +145,9 @@ for (const locale of LOCALES) {
       await expect(byIndex(1)).toContainText("Ana Uno")
       await expect(byIndex(2)).toContainText("Bo Dos")
       await expect(row.locator("[data-cancel-trigger]")).toHaveCount(3)
+      // The lines come in the order of the booking: you, Ana, Bo.
+      const ids = await row.locator("[data-seat-row]").evaluateAll((els) => els.map((el) => Number(el.getAttribute("data-enrollment-id"))))
+      expect(ids).toEqual([0, 1, 2].map((i) => seats.find((s) => s.attendeeIndex === i)!.id))
 
       await page.goto(P.receipts[locale])
       const order = page.locator(`[data-order-row][data-order-number="${state.orderNumber}"]`)
@@ -356,6 +359,35 @@ test.describe("receipts, profile, after payment and the waitlist link", () => {
         await noSidewaysScroll(page, `profile ${width}`)
       }
     })
+
+    for (const outcome of ["saved", "failed"] as const) {
+      test(`profile ${locale}: editing while a save runs (${outcome}): no "saved" for older values, an error still shows`, async ({ page }) => {
+        const c = await makeNamedCustomer(payload, { locale })
+        await signIn(page, c.id, locale, P.profile[locale])
+        await page.route(/\/(profil|profile)(\?|$)/, async (route) => {
+          if (route.request().method() !== "POST") return route.fallback()
+          await new Promise((r) => setTimeout(r, 1500))
+          await route.continue()
+        })
+        const phone = page.locator("#profile-phone")
+        await phone.fill(outcome === "saved" ? "+1 514 555 0111" : "not a phone")
+        await page.locator(PROFILE_SAVE).click()
+        await expect(page.locator(PROFILE_SAVE)).toBeDisabled()
+        // Typed while the save runs.
+        await phone.fill("+1 514 555 0122")
+        await expect(page.locator(PROFILE_SAVE)).toBeEnabled({ timeout: 15_000 })
+        if (outcome === "saved") {
+          const stored = await payload.findByID({ collection: "customers", id: c.id, overrideAccess: true })
+          expect(stored.phone).toBe("+1 514 555 0111")
+          await expect(page.locator("[data-profile-saved]")).toHaveCount(0)
+        } else {
+          await expect(page.locator("#profile-phone-error")).toBeVisible()
+          await expect(page.locator("[data-profile-saved]")).toHaveCount(0)
+          await expect(page.locator(".cls-error").first()).toBeVisible()
+        }
+        await expect(phone).toHaveValue("+1 514 555 0122")
+      })
+    }
 
     test(`profile ${locale}: changing the language moves the person to the account in that language`, async ({ page }) => {
       const c = await makeNamedCustomer(payload, { locale })

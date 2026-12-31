@@ -394,16 +394,29 @@ for (const locale of LOCALES) {
       await expect(row).not.toContainText("@")
       // What a screen reader says: each button names its own person, with the number.
       const triggerOf = (who: string) => row.locator("[data-seat-row]", { hasText: who }).locator("[data-cancel-trigger]")
-      for (const who of ["Alex Martin (1)", "Alex Martin (2)", `${guest} (1)`, `${guest} (2)`]) {
-        await expect(triggerOf(who)).toHaveAccessibleName(new RegExp(who.replace(/[()]/g, "\\$&")))
+      const esc = (v: string) => v.replace(/[()]/g, "\\$&")
+      // A guest without a name is "Invité·e (n)" on the line, but "a guest's seat (n)" in names and titles.
+      const unnamed = (n: number) => (locale === "fr" ? `place d'une personne invitée (${n})` : `a guest’s seat (${n})`)
+      const unnamedTitle = (n: number) => (locale === "fr" ? `Annuler la place d'une personne invitée (${n}) ?` : `Cancel the seat of a guest (${n})?`)
+      await expect(triggerOf("Alex Martin (1)")).toHaveAccessibleName(new RegExp(esc("Alex Martin (1)")))
+      await expect(triggerOf("Alex Martin (2)")).toHaveAccessibleName(new RegExp(esc("Alex Martin (2)")))
+      await expect(triggerOf(`${guest} (1)`)).toHaveAccessibleName(new RegExp(esc(unnamed(1))))
+      await expect(triggerOf(`${guest} (2)`)).toHaveAccessibleName(new RegExp(esc(unnamed(2))))
+      // Every cancel button on the page has a different name.
+      const allTriggers = page.locator("[data-cancel-trigger]")
+      const accessibleNames: string[] = []
+      for (let i = 0; i < (await allTriggers.count()); i++) {
+        accessibleNames.push(await allTriggers.nth(i).evaluate((el) => el.getAttribute("aria-label") ?? el.textContent ?? ""))
       }
+      expect(accessibleNames.length).toBeGreaterThanOrEqual(5)
+      expect(new Set(accessibleNames).size).toBe(accessibleNames.length)
       await row.locator("[data-seat-row]", { hasText: "Alex Martin (2)" }).locator("[data-cancel-trigger]").click()
       const dialog = page.locator("[data-cancel-dialog]")
       await expect(dialog.getByRole("heading")).toContainText(locale === "fr" ? "Annuler la place de Alex Martin (2)" : "Cancel Alex Martin (2)")
       await expect(dialog).not.toContainText("@")
       await page.keyboard.press("Escape")
       await row.locator("[data-seat-row]", { hasText: `${guest} (2)` }).locator("[data-cancel-trigger]").click()
-      await expect(dialog.getByRole("heading")).toContainText("(2)")
+      await expect(dialog.getByRole("heading")).toHaveText(unnamedTitle(2))
       await expect(dialog).not.toContainText("@")
     })
 
@@ -440,9 +453,11 @@ for (const locale of LOCALES) {
         [wd.alex[0], wd.alex[1], "Alex Martin"],
         [wd.none[0], wd.none[1], guest],
       ] as const) {
+        // The line says "Invité·e (n)"; button and dialog say "a guest's seat (n)".
+        const spoken = (n: number) => (label === guest ? (locale === "fr" ? `place d'une personne invitée (${n})` : `a guest’s seat (${n})`) : `${label} (${n})`)
         await line(first.id).locator("[data-cancel-trigger]").click()
         const dialog = page.locator("[data-cancel-dialog]")
-        await expect(dialog.getByRole("heading")).toContainText(`${label} (1)`)
+        await expect(dialog.getByRole("heading")).toContainText(spoken(1))
         const response = page.waitForResponse((r) => r.request().method() === "POST" && r.url().endsWith(`/api/enrollments/${first.id}/cancel`))
         await dialog.locator("[data-cancel-confirm]").click()
         expect((await response).status()).toBe(200)
@@ -454,7 +469,7 @@ for (const locale of LOCALES) {
         await expect(who(first.id)).toContainText(t.cancelled)
         await expect(who(second.id)).toContainText(`${label} (2)`)
         await expect(who(second.id)).not.toContainText(t.cancelled)
-        await expect(line(second.id).locator("[data-cancel-trigger]")).toHaveAccessibleName(new RegExp(`${label} \\(2\\)`))
+        await expect(line(second.id).locator("[data-cancel-trigger]")).toHaveAccessibleName(new RegExp(spoken(2).replace(/[()]/g, "\\$&")))
       }
     })
 

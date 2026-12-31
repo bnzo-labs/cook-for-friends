@@ -46,6 +46,8 @@ export function ProfileForm({ values, savedFlash, action }: ProfileFormProps) {
   // The result is about what was sent: it goes away when the person edits after the answer. Edits made while a
   // save is running do not count, or a failed save could be hidden.
   const [edited, setEdited] = useState(false)
+  // Edits made while a save runs: the answer then describes older values, so a success must not say "saved".
+  const [editedDuringSave, setEditedDuringSave] = useState(false)
   const inFlight = useRef(false)
   // A field's error stays until the next answer, so fixing one field does not hide the others.
   const errors = state.status === "error" ? (state.errors ?? {}) : {}
@@ -66,6 +68,7 @@ export function ProfileForm({ values, savedFlash, action }: ProfileFormProps) {
     if (inFlight.current) return
     inFlight.current = true
     setEdited(false)
+    setEditedDuringSave(false)
     const data = new FormData(event.currentTarget)
     startTransition(() => formAction(data))
   }
@@ -75,7 +78,7 @@ export function ProfileForm({ values, savedFlash, action }: ProfileFormProps) {
     if (!e) return undefined
     return e.code === "too_long" ? t("errors.too_long", { max: e.max }) : t(`errors.${e.code}`)
   }
-  const saved = !pending && !edited && (state.status === "saved" || (state.status === "idle" && savedFlash))
+  const saved = !pending && !edited && !editedDuringSave && (state.status === "saved" || (state.status === "idle" && savedFlash))
   const failed = !pending && !edited && state.status === "error"
 
   return (
@@ -83,7 +86,8 @@ export function ProfileForm({ values, savedFlash, action }: ProfileFormProps) {
       action={formAction}
       onSubmit={onSubmit}
       onChange={() => {
-        if (!inFlight.current) setEdited(true)
+        if (inFlight.current) setEditedDuringSave(true)
+        else setEdited(true)
       }}
       noValidate
       aria-busy={pending}
