@@ -39,6 +39,8 @@ export default buildConfig({
     meta: {
       titleSuffix: "— Cook for Friends Admin",
     },
+    // Pop-ups sit at the top: at the bottom of a phone they covered the error text under a field.
+    toast: { position: "top-center" },
     // CFF brand: custom Logo + Icon (W4-17)
     components: {
       graphics: {

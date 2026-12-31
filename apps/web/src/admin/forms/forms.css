@@ -28,7 +28,7 @@
   --hover-bg: var(--cf-brand-dark);
   --hover-btn-border: 1px solid var(--cf-brand-dark);
 }
-.btn--style-primary.btn--disabled {
+.btn--style-primary:is(.btn--disabled, :disabled) {
   --color: var(--cf-soft);
   --bg-color: var(--cf-fill);
   --btn-border: 1px solid var(--cf-line);
@@ -44,7 +44,7 @@
   --hover-bg: var(--cf-fill);
   --hover-btn-border: 1px solid var(--cf-edge);
 }
-.btn--style-secondary.btn--disabled {
+.btn--style-secondary:is(.btn--disabled, :disabled) {
   --color: var(--cf-soft);
   --bg-color: #fff;
   --btn-border: 1px solid var(--cf-line);
@@ -62,7 +62,7 @@
   --hover-bg: var(--cf-fill);
   --hover-btn-border: 1px solid var(--cf-edge);
 }
-.btn--style-pill.btn--disabled {
+.btn--style-pill:is(.btn--disabled, :disabled) {
   --color: var(--cf-soft);
   --btn-border: 1px solid var(--cf-line);
   --hover-bg: #fff;
@@ -76,7 +76,7 @@
   --bg-color: transparent;
   --hover-bg: var(--cf-tint);
 }
-.btn--style-icon-label.btn--disabled {
+.btn--style-icon-label:is(.btn--disabled, :disabled) {
   --color: var(--cf-soft);
   --hover-color: var(--cf-soft);
   --hover-bg: transparent;
@@ -154,26 +154,27 @@
   background: var(--cf-fill);
 }
 /* An open Columns or Filters panel reads as selected. */
-.pill.pill--has-action.pill--style-dark {
+.pill.pill--has-action[aria-expanded="true"],
+.pill.pill--has-action[aria-expanded="true"]:hover {
   background: var(--cf-tint);
   border-color: var(--cf-brand);
   color: var(--cf-brand);
 }
-.pill.pill--has-action.pill--style-dark svg .stroke {
+.pill.pill--has-action[aria-expanded="true"] svg .stroke {
   stroke: var(--cf-brand);
 }
 
 /* Pressed, focus. Payload paints :active with the hover colours, so pressed is set here. */
-.btn.btn--style-primary:active:not(.btn--disabled),
-.btn--style-primary.btn--withPopup > .btn:active:not(:disabled),
-.btn--style-primary.btn--withPopup .popup-button:active {
+.btn.btn--style-primary:active:not(.btn--disabled, :disabled),
+.btn--style-primary.btn--withPopup > .btn:active:not(:disabled, .btn--disabled),
+.btn--style-primary.btn--withPopup .popup-button:active:not(:disabled, .popup-button--disabled) {
   background-color: var(--cf-brand-press);
   border-color: var(--cf-brand-press);
 }
-.btn.btn--style-secondary:active:not(.btn--disabled),
-.btn.btn--style-pill:active:not(.btn--disabled),
-.pill.pill--has-action:active,
-.btn.btn--style-icon-label:active:not(.btn--disabled) {
+.btn.btn--style-secondary:active:not(.btn--disabled, :disabled),
+.btn.btn--style-pill:active:not(.btn--disabled, :disabled),
+.pill.pill--has-action:active:not(:disabled),
+.btn.btn--style-icon-label:active:not(.btn--disabled, :disabled) {
   background-color: var(--cf-press);
 }
 .btn:focus-visible,
@@ -183,7 +184,8 @@
   outline-offset: 2px;
 }
 .btn--disabled,
-.btn:disabled {
+.btn:disabled,
+.pill:disabled {
   cursor: not-allowed;
 }
 
@@ -205,11 +207,38 @@
   background: transparent;
   color: var(--cf-ink);
 }
-.doc-controls__popup .popup-button:hover {
+.doc-controls__popup .popup-button:hover:not(:disabled, .popup-button--disabled) {
   background: var(--cf-fill);
 }
-.doc-controls__popup .popup-button:active {
+.doc-controls__popup .popup-button:active:not(:disabled, .popup-button--disabled) {
   background: var(--cf-press);
+}
+/* A disabled menu or arrow ignores the pointer: no hover, no pressed look. */
+.doc-controls__popup .popup-button:is(:disabled, .popup-button--disabled),
+.btn--withPopup .popup-button:is(:disabled, .popup-button--disabled) {
+  pointer-events: none;
+  cursor: not-allowed;
+  opacity: 0.55;
+}
+/* On a phone Payload scrolls this row and fades its right end, which hid the Publish arrow.
+   Here the buttons wrap instead, so Save draft, Publish with its arrow and the menu all show. */
+@media (max-width: 1024px) {
+  .doc-controls__controls-wrapper {
+    height: auto;
+    min-height: var(--doc-controls-height);
+    padding-block: 4px;
+  }
+  .doc-controls__controls {
+    flex: 1 1 auto;
+    flex-wrap: wrap;
+    min-width: 0;
+    overflow: visible;
+    gap: 8px;
+  }
+  .doc-controls__controls::after {
+    content: none;
+    display: none;
+  }
 }
 .doc-controls__popup .popup-button:focus-visible {
   outline: 2px solid var(--cf-brand);
@@ -231,20 +260,21 @@
   flex-shrink: 0;
   align-items: center;
 }
-.list-header__create-new-button.btn {
+/* Payload draws "Create" as a small pill button; here it is the main button. */
+.list-create-new-doc__create-new-button.btn.btn--style-pill {
   --color: #fff;
   --bg-color: var(--cf-brand);
   --btn-border: 1px solid var(--cf-brand);
   --hover-color: #fff;
   --hover-bg: var(--cf-brand-dark);
   --hover-btn-border: 1px solid var(--cf-brand-dark);
-  font-size: 15px;
-  font-weight: 600;
   min-height: var(--cf-ctl);
   padding: 0 16px;
+  font-weight: 600;
 }
-.list-header__create-new-button.btn:active {
+.list-create-new-doc__create-new-button.btn.btn--style-pill:active {
   background-color: var(--cf-brand-press);
+  border-color: var(--cf-brand-press);
 }
 
 /* ── Tabs ─────────────────────────────────────────────────────────────── */
@@ -496,24 +526,37 @@ label.field-label:not(.unstyled) .localized {
 }
 
 /* ── Widths: as wide as the content needs, column at most 720px ───────── */
-.document-fields__main .render-fields > .field-type {
+/* Only fields that hold a value are capped, never the wrappers (group, tab, array, blocks).
+   A wrapper adds its own padding, so capping it made its fields end before the others.
+   The general cap has no weight (:where), so the specific widths below always win. */
+:where(
+    .template-default
+      .field-type:is(
+        .text,
+        .textarea,
+        .email,
+        .password,
+        .rich-text-lexical,
+        .upload,
+        .code,
+        .json,
+        .point,
+        .radio-group,
+        .row
+      )
+  ) {
   max-width: 720px;
 }
-.field-type.number {
+.field-type.number,
+.field-type.text:has(input[id*="postal" i], input[id*="zip" i], input[id*="seats" i]) {
   max-width: 200px;
 }
-.field-type.date-time-picker {
+.field-type.date-time-field {
   max-width: 300px;
 }
 .field-type.select,
 .field-type.relationship {
   max-width: 480px;
-}
-.field-type.text:has(input[id*="postal" i], input[id*="zip" i], input[id*="seats" i]) {
-  max-width: 200px;
-}
-.field-type.row {
-  max-width: 720px;
 }
 
 /* ── Date picker ──────────────────────────────────────────────────────── */
@@ -523,31 +566,92 @@ label.field-label:not(.unstyled) .localized {
   font-family: "Source Sans 3", system-ui, sans-serif;
   box-shadow: 0 6px 18px rgba(34, 29, 39, 0.12);
 }
-.react-datepicker__header {
-  background: var(--cf-fill);
+.react-datepicker .react-datepicker__header {
+  padding-top: 8px;
+  background: #fff;
   border-bottom: 1px solid var(--cf-line);
 }
-.react-datepicker__day {
-  border-radius: 6px;
-  color: var(--cf-ink);
+.react-datepicker .react-datepicker__day-names {
+  background: none;
+  margin-bottom: 0;
 }
-.react-datepicker__day:hover {
+.react-datepicker .react-datepicker__day-name {
+  width: 32px;
+  margin: 2px;
+  color: var(--cf-soft);
+  font: 500 13px/32px "Source Sans 3", system-ui, sans-serif;
+}
+/* Days: plain 14px numbers, no box. Each state has its own look:
+   today = tint and brand text, chosen = filled brand, outside the month = softer text,
+   not available = struck through and pale, keyboard position = ring. */
+.react-datepicker .react-datepicker__day {
+  box-sizing: border-box;
+  width: 32px;
+  margin: 2px;
+  border-radius: 6px;
+  background: transparent;
+  box-shadow: none;
+  color: var(--cf-ink);
+  font: 400 14px/32px "Source Sans 3", system-ui, sans-serif;
+}
+.react-datepicker .react-datepicker__day:hover:not(.react-datepicker__day--disabled) {
   background: var(--cf-fill);
 }
-.react-datepicker__day--today {
+.react-datepicker .react-datepicker__day--outside-month {
+  color: var(--cf-soft);
+}
+.react-datepicker .react-datepicker__day--today {
+  background: var(--cf-tint);
+  color: var(--cf-brand);
   font-weight: 700;
 }
-.react-datepicker__day--selected,
-.react-datepicker__day--keyboard-selected {
+.react-datepicker .react-datepicker__day--keyboard-selected:not(.react-datepicker__day--selected) {
+  box-shadow: inset 0 0 0 2px var(--cf-brand);
+}
+.react-datepicker .react-datepicker__day--selected,
+.react-datepicker .react-datepicker__day--selected:hover {
   background: var(--cf-brand);
   color: #fff;
+  font-weight: 600;
 }
-.react-datepicker__day--selected:hover {
+.react-datepicker .react-datepicker__day--selected:hover {
   background: var(--cf-brand-dark);
 }
-.react-datepicker__day--disabled {
-  color: var(--cf-soft);
-  opacity: 0.55;
+.react-datepicker .react-datepicker__day--disabled,
+.react-datepicker .react-datepicker__day--disabled:hover {
+  background: transparent;
+  color: #8f8898;
+  text-decoration: line-through;
+  cursor: not-allowed;
+}
+/* Hours */
+.react-datepicker .react-datepicker__time-container .react-datepicker__time .react-datepicker__time-box ul.react-datepicker__time-list li.react-datepicker__time-list-item {
+  height: auto;
+  padding: 6px 10px;
+  color: var(--cf-ink);
+  font: 400 14px/20px "Source Sans 3", system-ui, sans-serif;
+}
+.react-datepicker .react-datepicker__time-container .react-datepicker__time .react-datepicker__time-box ul.react-datepicker__time-list li.react-datepicker__time-list-item:hover {
+  background: var(--cf-fill);
+}
+.react-datepicker .react-datepicker__time-container .react-datepicker__time .react-datepicker__time-box ul.react-datepicker__time-list li.react-datepicker__time-list-item--selected,
+.react-datepicker .react-datepicker__time-container .react-datepicker__time .react-datepicker__time-box ul.react-datepicker__time-list li.react-datepicker__time-list-item--selected:hover {
+  background: var(--cf-brand);
+  color: #fff;
+  font-weight: 600;
+}
+.react-datepicker .react-datepicker__time-container .react-datepicker__time .react-datepicker__time-box ul.react-datepicker__time-list li.react-datepicker__time-list-item--disabled,
+.react-datepicker .react-datepicker__time-container .react-datepicker__time .react-datepicker__time-box ul.react-datepicker__time-list li.react-datepicker__time-list-item--disabled:hover {
+  background: transparent;
+  color: #8f8898;
+  text-decoration: line-through;
+}
+.react-datepicker .react-datepicker__header--time {
+  font: 600 13px/20px "Source Sans 3", system-ui, sans-serif;
+}
+/* The date text keeps room for the clear button and the calendar icon on its right. */
+.field-type.date-time-field .date-time-picker .react-datepicker__input-container input {
+  padding-right: 68px;
 }
 
 /* ── Name box in a block's header: it reads as text you can edit ──────── */
@@ -574,8 +678,10 @@ label.field-label:not(.unstyled) .localized {
   box-shadow: none;
   text-overflow: ellipsis;
 }
+/* The block's header turns grey on hover, so the box needs its own white fill and edge. */
 .section-title__input:hover {
-  background: var(--cf-fill);
+  background: #fff;
+  border-color: var(--cf-edge);
   box-shadow: none;
 }
 .section-title__input:focus,
@@ -593,10 +699,16 @@ label.field-label:not(.unstyled) .localized {
 .section-title:has(.section-title__input:placeholder-shown)::before {
   content: var(--cf-name-hint, "Añade un nombre");
   position: absolute;
-  inset: 0;
+  /* Centered on the box itself, so it sits where a typed name sits. */
+  top: 50%;
+  left: 0;
+  right: 0;
   z-index: 1;
-  padding: 4px 8px;
-  border: 1px solid transparent;
+  box-sizing: border-box;
+  padding: 0 9px;
+  transform: translateY(-50%);
+  overflow: hidden;
+  text-overflow: ellipsis;
   color: var(--cf-soft);
   font: 400 14px/20px "Source Sans 3", system-ui, sans-serif;
   white-space: nowrap;
@@ -644,26 +756,48 @@ html[lang|="fr"] {
   visibility: visible;
   opacity: 1;
 }
-.field-type.error :is(input, textarea):not([aria-autocomplete], .section-title__input),
-.field-type.error .rs__control,
+/* Simple fields: the input or select control itself. Containers that hold other fields
+   (upload, rich text, array, blocks) are handled below, so their inner fields stay normal. */
+.field-type:is(.text, .textarea, .number, .email, .password, .select, .relationship, .point).error
+  :is(input, textarea):not([aria-autocomplete], .section-title__input),
+.field-type:is(.select, .relationship, .point).error .rs__control,
 .react-select--error .rs__control,
-.relationship.error .rs__control,
-.date-time-picker--has-error input,
-.field-type.error .checkbox-input__input {
+.field-type.date-time-field.date-time-field--has-error .react-datepicker__input-container input,
+.field-type.checkbox.error .checkbox-input__input {
   border-color: var(--cf-red);
   background-color: var(--cf-red-tint);
 }
-.field-type.error :is(input, textarea):not([aria-autocomplete], .section-title__input):focus,
-.field-type.error .rs__control--is-focused,
-.date-time-picker--has-error input:focus {
+.field-type:is(.text, .textarea, .number, .email, .password).error
+  :is(input, textarea):not([aria-autocomplete], .section-title__input):focus,
+.field-type:is(.select, .relationship).error .rs__control--is-focused,
+.field-type.date-time-field.date-time-field--has-error .react-datepicker__input-container input:focus {
   box-shadow: 0 0 0 3px var(--cf-red-tint);
+}
+.upload.error > .upload__dropzoneAndUpload,
+.array-field--has-error,
+.blocks-field--has-error {
+  border-radius: 6px;
+  outline: 1px solid var(--cf-red);
+  outline-offset: 6px;
+}
+html .field-type.rich-text-lexical.error > .rich-text-lexical__wrap {
+  border-color: var(--cf-red);
+  background-color: var(--cf-red-tint);
 }
 
 /* ── Read-only values look like plain information ─────────────────────── */
-.field-type
-  :is(input, textarea):is(:disabled, [readonly]):not([aria-autocomplete], .section-title__input),
-.field-type.textarea.read-only .textarea-outer,
-.react-select.rs--is-disabled .rs__control {
+/* Payload marks a read-only field with .read-only (.relationship--read-only,
+   .rich-text-lexical--read-only). The native :disabled is not used: Payload disables every
+   field for a moment while a form loads or saves, and those keep their box. */
+.field-type.read-only :is(input, textarea):not([aria-autocomplete], .section-title__input),
+.field-type.read-only .textarea-outer,
+.field-type.read-only .rs__control,
+.relationship--read-only .rs__control,
+.field-type.read-only .rs__control:hover,
+.relationship--read-only .rs__control:hover,
+.field-type.read-only :is(input, textarea):not([aria-autocomplete], .section-title__input):hover,
+html .field-type.rich-text-lexical.rich-text-lexical--read-only > .rich-text-lexical__wrap,
+html .field-type.rich-text-lexical.rich-text-lexical--read-only > .rich-text-lexical__wrap:hover {
   border-color: transparent;
   background: transparent;
   box-shadow: none;
@@ -671,23 +805,87 @@ html[lang|="fr"] {
   -webkit-text-fill-color: var(--cf-ink);
   opacity: 1;
   padding-left: 0;
+  padding-right: 0;
   cursor: default;
 }
-.react-select.rs--is-disabled .rs__control {
-  padding-right: 0;
-}
-.react-select.rs--is-disabled .rs__single-value,
-.react-select.rs--is-disabled .rs__multi-value__label {
+.field-type.read-only .rs__single-value,
+.field-type.read-only .rs__multi-value__label,
+.relationship--read-only .rs__single-value,
+.relationship--read-only .rs__multi-value__label {
   color: var(--cf-ink);
 }
-.react-select.rs--is-disabled .rs__indicators {
+.field-type.read-only .rs__indicators,
+.relationship--read-only .rs__indicators,
+.field-type.read-only .rs__multi-value__remove,
+.relationship--read-only .rs__multi-value__remove,
+.field-type.read-only .date-time-picker__clear-button,
+.field-type.read-only .date-time-picker .icon--calendar,
+.field-type.read-only label.field-label .required,
+.relationship--read-only label.field-label .required {
   display: none;
 }
-.field-type
-  :is(input, textarea):is(:disabled, [readonly]):not([aria-autocomplete], .section-title__input):hover,
-.react-select.rs--is-disabled .rs__control:hover {
-  border-color: transparent;
-  box-shadow: none;
+/* An empty read-only value shows a dash (the placeholder is "—" on those text fields). */
+.field-type.read-only ::placeholder {
+  color: var(--cf-ink);
+  -webkit-text-fill-color: var(--cf-ink);
+}
+.field-type.read-only .rs__placeholder,
+.relationship--read-only .rs__placeholder {
+  visibility: hidden;
+  position: relative;
+}
+.field-type.read-only .rs__placeholder::after,
+.relationship--read-only .rs__placeholder::after {
+  content: "—";
+  position: absolute;
+  left: 0;
+  visibility: visible;
+  color: var(--cf-ink);
+}
+
+/* ── Rich text: the same box as the other fields ──────────────────────── */
+html .field-type.rich-text-lexical > .rich-text-lexical__wrap {
+  box-sizing: border-box;
+  border: 1px solid var(--cf-edge);
+  border-radius: 6px;
+  background: #fff;
+  transition: border-color 0.12s, box-shadow 0.12s;
+}
+html .field-type.rich-text-lexical > .rich-text-lexical__wrap:hover {
+  border-color: var(--cf-soft);
+}
+html .field-type.rich-text-lexical > .rich-text-lexical__wrap:focus-within {
+  border-color: var(--cf-brand);
+  box-shadow: 0 0 0 3px var(--cf-tint);
+}
+html .field-type.rich-text-lexical.error > .rich-text-lexical__wrap:hover,
+html .field-type.rich-text-lexical.error > .rich-text-lexical__wrap:focus-within {
+  border-color: var(--cf-red);
+}
+html .field-type.rich-text-lexical.error > .rich-text-lexical__wrap:focus-within {
+  box-shadow: 0 0 0 3px var(--cf-red-tint);
+}
+.rich-text-lexical .editor-container,
+.rich-text-lexical .LexicalEditorTheme__paragraph,
+.rich-text-lexical .LexicalEditorTheme__placeholder {
+  font-family: "Source Sans 3", system-ui, sans-serif;
+  font-size: var(--cf-fs);
+  letter-spacing: 0;
+  color: var(--cf-ink);
+}
+.rich-text-lexical .LexicalEditorTheme__placeholder {
+  color: var(--cf-soft);
+}
+.rich-text-lexical .ContentEditable__root {
+  padding-right: 12px;
+}
+
+/* ── Upload field ─────────────────────────────────────────────────────── */
+.upload__dropzoneContent__buttons {
+  align-items: center;
+}
+.upload__dropzoneContent__orText {
+  line-height: 1;
 }
 
 @media (prefers-reduced-motion: reduce) {
