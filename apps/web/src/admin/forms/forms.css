@@ -1,0 +1,699 @@
+/*
+ * Admin forms: buttons, tabs, labels, fields, errors and read-only values (W6-10b).
+ * Values are the approved ones from frame/frame.css (--cf-*): 6px corners, no shadow, no movement
+ * on hover, Source Sans 3. Payload's own CSS sits in a cascade layer, so these unlayered rules win
+ * without !important. Payload builds its buttons from custom properties (--bg-color, --color,
+ * --btn-border, --hover-*), so the colours are set through those and hover/disabled keep working.
+ */
+:root {
+  --cf-press: #eae6ee;
+  --cf-brand-press: #4a2860;
+  --cf-red-tint: #fdf1f0;
+  --cf-fs: 15px;
+  --cf-field: 40px;
+  --spacing-field: 20px;
+}
+@media (max-width: 820px) {
+  :root {
+    --cf-fs: 16px; /* 16px keeps iPhones from zooming into a focused field */
+  }
+}
+
+/* ── Buttons: one main style, one secondary style ─────────────────────── */
+.btn--style-primary {
+  --color: #fff;
+  --bg-color: var(--cf-brand);
+  --btn-border: 1px solid var(--cf-brand);
+  --hover-color: #fff;
+  --hover-bg: var(--cf-brand-dark);
+  --hover-btn-border: 1px solid var(--cf-brand-dark);
+}
+.btn--style-primary.btn--disabled {
+  --color: var(--cf-soft);
+  --bg-color: var(--cf-fill);
+  --btn-border: 1px solid var(--cf-line);
+  --hover-color: var(--cf-soft);
+  --hover-bg: var(--cf-fill);
+  --hover-btn-border: 1px solid var(--cf-line);
+}
+.btn--style-secondary {
+  --color: var(--cf-ink);
+  --bg-color: #fff;
+  --btn-border: 1px solid var(--cf-edge);
+  --hover-color: var(--cf-ink);
+  --hover-bg: var(--cf-fill);
+  --hover-btn-border: 1px solid var(--cf-edge);
+}
+.btn--style-secondary.btn--disabled {
+  --color: var(--cf-soft);
+  --bg-color: #fff;
+  --btn-border: 1px solid var(--cf-line);
+  --hover-color: var(--cf-soft);
+  --hover-bg: #fff;
+  --hover-btn-border: 1px solid var(--cf-line);
+}
+/* Pill buttons (upload actions, Create, Columns, Filters) are secondary buttons. */
+.btn--style-pill,
+.pill--has-action {
+  --color: var(--cf-ink);
+  --bg-color: #fff;
+  --btn-border: 1px solid var(--cf-edge);
+  --hover-color: var(--cf-ink);
+  --hover-bg: var(--cf-fill);
+  --hover-btn-border: 1px solid var(--cf-edge);
+}
+.btn--style-pill.btn--disabled {
+  --color: var(--cf-soft);
+  --btn-border: 1px solid var(--cf-line);
+  --hover-bg: #fff;
+  --hover-color: var(--cf-soft);
+  --hover-btn-border: 1px solid var(--cf-line);
+}
+/* "Add row": text button in the brand colour. */
+.btn--style-icon-label {
+  --color: var(--cf-brand);
+  --hover-color: var(--cf-brand-dark);
+  --bg-color: transparent;
+  --hover-bg: var(--cf-tint);
+}
+.btn--style-icon-label.btn--disabled {
+  --color: var(--cf-soft);
+  --hover-color: var(--cf-soft);
+  --hover-bg: transparent;
+}
+
+/* Shared shape. Publish is a wrapper (.btn--withPopup) with two buttons inside: the wrapper
+   draws nothing, each half is drawn on its own, so no colour shows behind the corners. */
+.btn.btn--style-primary,
+.btn.btn--style-secondary,
+.btn.btn--style-pill,
+.btn.btn--style-icon-label,
+.btn--withPopup > .btn,
+.btn--withPopup .popup-button,
+.pill.pill--has-action {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  box-sizing: border-box;
+  min-height: var(--cf-ctl);
+  margin: 0;
+  padding: 0 16px;
+  border-radius: 6px;
+  box-shadow: none;
+  transform: none;
+  font: 600 14px/1.2 "Source Sans 3", system-ui, sans-serif;
+  letter-spacing: 0;
+  text-transform: none;
+  text-decoration: none;
+  white-space: nowrap;
+}
+.btn.btn--style-secondary,
+.btn.btn--style-pill,
+.pill.pill--has-action {
+  font-weight: 500;
+}
+.btn.btn--size-small,
+.pill.pill--size-small {
+  min-height: 32px;
+  padding: 0 12px;
+}
+.btn.btn--style-icon-label {
+  padding: 0 10px;
+}
+.btn .btn__content,
+.btn .btn__label,
+.pill .pill__label {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  line-height: 1.2;
+}
+.btn--withPopup {
+  margin: 0;
+  background: none;
+  border-radius: 0;
+}
+.btn--withPopup > .btn {
+  border-radius: 6px 0 0 6px;
+}
+.btn--withPopup .popup-button {
+  width: 36px;
+  padding: 0;
+  border-radius: 0 6px 6px 0;
+  border-left: 1px solid rgba(255, 255, 255, 0.45);
+}
+.btn--style-secondary.btn--withPopup .popup-button {
+  border-left-color: var(--cf-edge);
+}
+.pill.pill--has-action {
+  background: #fff;
+  border: 1px solid var(--cf-edge);
+  color: var(--cf-ink);
+}
+.pill.pill--has-action:hover {
+  background: var(--cf-fill);
+}
+/* An open Columns or Filters panel reads as selected. */
+.pill.pill--has-action.pill--style-dark {
+  background: var(--cf-tint);
+  border-color: var(--cf-brand);
+  color: var(--cf-brand);
+}
+.pill.pill--has-action.pill--style-dark svg .stroke {
+  stroke: var(--cf-brand);
+}
+
+/* Pressed, focus. Payload paints :active with the hover colours, so pressed is set here. */
+.btn.btn--style-primary:active:not(.btn--disabled),
+.btn--style-primary.btn--withPopup > .btn:active:not(:disabled),
+.btn--style-primary.btn--withPopup .popup-button:active {
+  background-color: var(--cf-brand-press);
+  border-color: var(--cf-brand-press);
+}
+.btn.btn--style-secondary:active:not(.btn--disabled),
+.btn.btn--style-pill:active:not(.btn--disabled),
+.pill.pill--has-action:active,
+.btn.btn--style-icon-label:active:not(.btn--disabled) {
+  background-color: var(--cf-press);
+}
+.btn:focus-visible,
+.btn--withPopup .popup-button:focus-visible,
+.pill:focus-visible {
+  outline: 2px solid var(--cf-brand);
+  outline-offset: 2px;
+}
+.btn--disabled,
+.btn:disabled {
+  cursor: not-allowed;
+}
+
+/* The row with Save, Publish and the three-dot menu. The strip scrolls, so it keeps room
+   for the focus ring. */
+.doc-controls__controls {
+  padding-block: 4px;
+}
+.doc-controls__popup .popup-button,
+.doc-controls__dots {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 36px;
+  height: 36px;
+  padding: 0;
+  border: 1px solid transparent;
+  border-radius: 6px;
+  background: transparent;
+  color: var(--cf-ink);
+}
+.doc-controls__popup .popup-button:hover {
+  background: var(--cf-fill);
+}
+.doc-controls__popup .popup-button:active {
+  background: var(--cf-press);
+}
+.doc-controls__popup .popup-button:focus-visible {
+  outline: 2px solid var(--cf-brand);
+  outline-offset: 2px;
+}
+
+/* ── Create button at the end of the title row on Payload's lists ──────── */
+.list-header__title-and-actions {
+  align-items: center;
+  flex-wrap: nowrap;
+  width: 100%;
+}
+.list-header__title {
+  min-width: 0;
+  line-height: 1.2;
+}
+.list-header__title-actions {
+  margin: 0 0 0 auto;
+  flex-shrink: 0;
+  align-items: center;
+}
+.list-header__create-new-button.btn {
+  --color: #fff;
+  --bg-color: var(--cf-brand);
+  --btn-border: 1px solid var(--cf-brand);
+  --hover-color: #fff;
+  --hover-bg: var(--cf-brand-dark);
+  --hover-btn-border: 1px solid var(--cf-brand-dark);
+  font-size: 15px;
+  font-weight: 600;
+  min-height: var(--cf-ctl);
+  padding: 0 16px;
+}
+.list-header__create-new-button.btn:active {
+  background-color: var(--cf-brand-press);
+}
+
+/* ── Tabs ─────────────────────────────────────────────────────────────── */
+.doc-tabs__tabs {
+  align-items: center;
+  gap: 4px;
+}
+.doc-tab {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  box-sizing: border-box;
+  min-height: 36px;
+  padding: 0 12px;
+  border: 0;
+  border-radius: 6px;
+  background: transparent;
+  color: var(--cf-soft);
+  font: 500 14px/1.2 "Source Sans 3", system-ui, sans-serif;
+  text-decoration: none;
+}
+.doc-tab::after {
+  content: none;
+}
+.doc-tab:hover {
+  background: var(--cf-fill);
+  color: var(--cf-ink);
+}
+.doc-tab:active {
+  background: var(--cf-press);
+}
+.doc-tab--active,
+.doc-tab--active:hover {
+  background: var(--cf-tint);
+  color: var(--cf-brand);
+  font-weight: 600;
+}
+.doc-tab:focus-visible {
+  outline: 2px solid var(--cf-brand);
+  outline-offset: 2px;
+}
+.doc-tab__label {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+/* Tabs inside a form (Content, Price and format, Media…). The old rule faded the idle ones
+   to half opacity, which made them hard to read. */
+.tabs-field__tab-button {
+  align-items: center;
+  min-height: 40px;
+  padding: 0 4px;
+  opacity: 1;
+  color: var(--cf-soft);
+  font: 500 14px/1.2 "Source Sans 3", system-ui, sans-serif;
+  letter-spacing: 0;
+}
+.tabs-field__tab-button:hover {
+  color: var(--cf-ink);
+}
+.tabs-field__tab-button:hover::after {
+  background: var(--cf-edge);
+  opacity: 1;
+}
+.tabs-field__tab-button:active {
+  color: var(--cf-brand-dark);
+}
+.tabs-field__tab-button--active {
+  color: var(--cf-ink);
+  font-weight: 600;
+}
+.tabs-field__tab-button--active::after {
+  background: var(--cf-brand);
+}
+.tabs-field__tab-button:focus-visible {
+  outline: 2px solid var(--cf-brand);
+  outline-offset: -2px;
+  border-radius: 6px;
+}
+.tabs-field__tab-button--has-error {
+  color: var(--cf-red);
+}
+
+/* ── Labels, help text, language mark ─────────────────────────────────── */
+label.field-label:not(.unstyled),
+.field-label:not(.unstyled) {
+  padding-bottom: 6px;
+  color: var(--cf-ink);
+  font: 500 14px/20px "Source Sans 3", system-ui, sans-serif;
+  letter-spacing: 0;
+  text-transform: none;
+}
+label.field-label:not(.unstyled) .required {
+  color: var(--cf-red);
+}
+.field-description {
+  margin-top: 6px;
+  color: var(--cf-soft);
+  font: 400 13px/18px "Source Sans 3", system-ui, sans-serif;
+}
+/* "— FR": Payload prints it only on translated fields. Here it is just quiet. */
+.localized,
+label.field-label:not(.unstyled) .localized {
+  margin-left: 6px;
+  color: var(--cf-soft);
+  font: 400 12px/20px "Source Sans 3", system-ui, sans-serif;
+  letter-spacing: 0;
+  text-transform: none;
+}
+
+/* ── Fields: one border, corners, height and focus ring ───────────────── */
+.field-type
+  :is(
+    input[type="text"],
+    input[type="email"],
+    input[type="password"],
+    input[type="number"],
+    input[type="search"],
+    input[type="url"],
+    input[type="tel"],
+    input:not([type]),
+    textarea
+  ):not([aria-autocomplete], .section-title__input),
+.react-select .rs__control,
+.relationship-add-new__add-button {
+  box-sizing: border-box;
+  border: 1px solid var(--cf-edge);
+  border-radius: 6px;
+  background: #fff;
+  box-shadow: none;
+  color: var(--cf-ink);
+  font: 400 var(--cf-fs) / 1.4 "Source Sans 3", system-ui, sans-serif;
+  letter-spacing: 0;
+  transition: border-color 0.12s, box-shadow 0.12s, background-color 0.12s;
+}
+.field-type
+  :is(
+    input[type="text"],
+    input[type="email"],
+    input[type="password"],
+    input[type="number"],
+    input[type="search"],
+    input[type="url"],
+    input[type="tel"],
+    input:not([type])
+  ):not([aria-autocomplete], .section-title__input) {
+  height: var(--cf-field);
+  padding: 0 12px;
+}
+.field-type textarea {
+  min-height: 88px;
+  padding: 8px 12px;
+}
+.react-select {
+  font-size: var(--cf-fs);
+}
+.react-select .rs__control {
+  min-height: var(--cf-field);
+  height: auto;
+  padding: 0 4px 0 12px;
+  cursor: pointer;
+}
+.react-select .rs__value-container {
+  padding: 0;
+}
+.react-select .rs__input-container,
+.react-select .rs__single-value,
+.react-select .rs__placeholder {
+  font-size: var(--cf-fs);
+  color: var(--cf-ink);
+}
+.react-select .rs__placeholder {
+  color: var(--cf-soft);
+}
+.field-type ::placeholder {
+  color: var(--cf-soft);
+  opacity: 1;
+  font-weight: 400;
+  font-size: var(--cf-fs);
+}
+.relationship--allow-create .rs__control {
+  border-radius: 6px 0 0 6px;
+}
+
+.field-type :is(input, textarea):not([aria-autocomplete], .section-title__input):hover,
+.react-select .rs__control:hover {
+  border-color: var(--cf-soft);
+  box-shadow: none;
+}
+.field-type :is(input, textarea):not([aria-autocomplete], .section-title__input):focus,
+.react-select .rs__control--is-focused,
+.react-select .rs__control:focus-within {
+  border-color: var(--cf-brand);
+  box-shadow: 0 0 0 3px var(--cf-tint);
+  outline: none;
+}
+.field-type input[aria-autocomplete]:focus-visible {
+  outline: none;
+}
+.react-select .rs__menu {
+  margin-top: 4px;
+  border: 1px solid var(--cf-edge);
+  border-radius: 6px;
+  box-shadow: 0 6px 18px rgba(34, 29, 39, 0.12);
+  overflow: hidden;
+}
+.react-select .rs__option {
+  padding: 9px 12px;
+  font: 400 14px/1.3 "Source Sans 3", system-ui, sans-serif;
+  color: var(--cf-ink);
+}
+.react-select .rs__option--is-focused {
+  background: var(--cf-fill);
+}
+.react-select .rs__option--is-selected {
+  background: var(--cf-tint);
+  color: var(--cf-brand);
+  font-weight: 600;
+}
+
+/* The "+" beside a relationship field and the small icon buttons next to inputs. */
+.relationship-add-new__add-button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: var(--cf-field);
+  height: auto;
+  margin: 0 0 0 -1px;
+  padding: 0;
+  border-radius: 0 6px 6px 0;
+  background: var(--cf-fill);
+  cursor: pointer;
+}
+.relationship-add-new__add-button:hover {
+  background: var(--cf-press);
+  border-color: var(--cf-soft);
+}
+.relationship-add-new__add-button:active {
+  background: var(--cf-edge);
+}
+.relationship-add-new__add-button:focus-visible {
+  outline: 2px solid var(--cf-brand);
+  outline-offset: -2px;
+}
+.relationship-add-new__add-button:disabled {
+  color: var(--cf-soft);
+  background: var(--cf-fill);
+  cursor: not-allowed;
+}
+
+/* ── Widths: as wide as the content needs, column at most 720px ───────── */
+.document-fields__main .render-fields > .field-type {
+  max-width: 720px;
+}
+.field-type.number {
+  max-width: 200px;
+}
+.field-type.date-time-picker {
+  max-width: 300px;
+}
+.field-type.select,
+.field-type.relationship {
+  max-width: 480px;
+}
+.field-type.text:has(input[id*="postal" i], input[id*="zip" i], input[id*="seats" i]) {
+  max-width: 200px;
+}
+.field-type.row {
+  max-width: 720px;
+}
+
+/* ── Date picker ──────────────────────────────────────────────────────── */
+.react-datepicker {
+  border: 1px solid var(--cf-edge);
+  border-radius: 6px;
+  font-family: "Source Sans 3", system-ui, sans-serif;
+  box-shadow: 0 6px 18px rgba(34, 29, 39, 0.12);
+}
+.react-datepicker__header {
+  background: var(--cf-fill);
+  border-bottom: 1px solid var(--cf-line);
+}
+.react-datepicker__day {
+  border-radius: 6px;
+  color: var(--cf-ink);
+}
+.react-datepicker__day:hover {
+  background: var(--cf-fill);
+}
+.react-datepicker__day--today {
+  font-weight: 700;
+}
+.react-datepicker__day--selected,
+.react-datepicker__day--keyboard-selected {
+  background: var(--cf-brand);
+  color: #fff;
+}
+.react-datepicker__day--selected:hover {
+  background: var(--cf-brand-dark);
+}
+.react-datepicker__day--disabled {
+  color: var(--cf-soft);
+  opacity: 0.55;
+}
+
+/* ── Name box in a block's header: it reads as text you can edit ──────── */
+.blocks-field__block-header {
+  align-items: center;
+}
+.section-title {
+  align-items: center;
+  flex: 0 1 auto;
+  min-width: 140px;
+  overflow: visible; /* the focus ring is outside the box */
+}
+.section-title::after,
+.section-title__input {
+  box-sizing: border-box;
+  padding: 4px 8px;
+  border: 1px solid transparent;
+  font: 500 14px/20px "Source Sans 3", system-ui, sans-serif;
+  letter-spacing: 0;
+}
+.section-title__input {
+  border-radius: 6px;
+  background: transparent;
+  box-shadow: none;
+  text-overflow: ellipsis;
+}
+.section-title__input:hover {
+  background: var(--cf-fill);
+  box-shadow: none;
+}
+.section-title__input:focus,
+.section-title__input:focus-visible {
+  background: #fff;
+  border-color: var(--cf-brand);
+  box-shadow: 0 0 0 3px var(--cf-tint);
+  outline: none;
+}
+/* The empty text says what the box is for. Payload's own placeholder says "Untitled", which is
+   what every untitled record is called, so it is hidden here and the hint is drawn instead. */
+.section-title__input::placeholder {
+  color: transparent;
+}
+.section-title:has(.section-title__input:placeholder-shown)::before {
+  content: var(--cf-name-hint, "Añade un nombre");
+  position: absolute;
+  inset: 0;
+  z-index: 1;
+  padding: 4px 8px;
+  border: 1px solid transparent;
+  color: var(--cf-soft);
+  font: 400 14px/20px "Source Sans 3", system-ui, sans-serif;
+  white-space: nowrap;
+  pointer-events: none;
+}
+html[lang|="en"] {
+  --cf-name-hint: "Add a name";
+}
+html[lang|="es"] {
+  --cf-name-hint: "Añade un nombre";
+}
+html[lang|="fr"] {
+  --cf-name-hint: "Ajoutez un nom";
+}
+
+/* ── Errors: words below the field, red border, nothing covered ───────── */
+.field-type__wrap:has(> .field-error) {
+  display: flex;
+  flex-direction: column;
+}
+.field-type__wrap > .field-error {
+  order: 1;
+}
+.field-type__wrap:has(> .field-error) > .field-description {
+  order: 2;
+}
+.field-error.tooltip {
+  position: static;
+  max-width: none;
+  margin: 6px 0 0;
+  padding: 0;
+  transform: none;
+  background: none;
+  color: var(--cf-red);
+  font: 500 13px/18px "Source Sans 3", system-ui, sans-serif;
+  white-space: normal;
+  /* Payload hides tooltips on screens under 1024px, and the error is the point here. */
+  display: none;
+}
+.field-error.tooltip::after {
+  content: none;
+}
+.field-error.tooltip.tooltip--show {
+  display: block;
+  visibility: visible;
+  opacity: 1;
+}
+.field-type.error :is(input, textarea):not([aria-autocomplete], .section-title__input),
+.field-type.error .rs__control,
+.react-select--error .rs__control,
+.relationship.error .rs__control,
+.date-time-picker--has-error input,
+.field-type.error .checkbox-input__input {
+  border-color: var(--cf-red);
+  background-color: var(--cf-red-tint);
+}
+.field-type.error :is(input, textarea):not([aria-autocomplete], .section-title__input):focus,
+.field-type.error .rs__control--is-focused,
+.date-time-picker--has-error input:focus {
+  box-shadow: 0 0 0 3px var(--cf-red-tint);
+}
+
+/* ── Read-only values look like plain information ─────────────────────── */
+.field-type
+  :is(input, textarea):is(:disabled, [readonly]):not([aria-autocomplete], .section-title__input),
+.field-type.textarea.read-only .textarea-outer,
+.react-select.rs--is-disabled .rs__control {
+  border-color: transparent;
+  background: transparent;
+  box-shadow: none;
+  color: var(--cf-ink);
+  -webkit-text-fill-color: var(--cf-ink);
+  opacity: 1;
+  padding-left: 0;
+  cursor: default;
+}
+.react-select.rs--is-disabled .rs__control {
+  padding-right: 0;
+}
+.react-select.rs--is-disabled .rs__single-value,
+.react-select.rs--is-disabled .rs__multi-value__label {
+  color: var(--cf-ink);
+}
+.react-select.rs--is-disabled .rs__indicators {
+  display: none;
+}
+.field-type
+  :is(input, textarea):is(:disabled, [readonly]):not([aria-autocomplete], .section-title__input):hover,
+.react-select.rs--is-disabled .rs__control:hover {
+  border-color: transparent;
+  box-shadow: none;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .field-type :is(input, textarea),
+  .react-select .rs__control,
+  .btn {
+    transition: none;
+  }
+}

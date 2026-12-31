@@ -1,6 +1,7 @@
 import { SearchBox } from "../search/SearchBox"
 import "./frame.css"
 import "./pages.css"
+import "../forms/forms.css"
 import { canCreate, type FrameProps } from "./frame-data"
 import { AddLink } from "../add-class/AddLink"
 import { langOf, strings } from "./strings"
