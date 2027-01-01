@@ -293,102 +293,7 @@ html, body {
   text-decoration: underline !important;
 }
 
-/* ── Buttons ───────────────────────────────────────────────────────── */
-.btn--style-primary {
-  background: var(--cff-purple) !important;
-  border-color: var(--cff-purple) !important;
-  color: #fff !important;
-  font-family: "Nunito", sans-serif !important;
-  font-weight: 700 !important;
-  font-size: 14px !important;
-  box-shadow: 0 2px 6px rgba(157, 36, 178, 0.28) !important;
-  transition: background 0.15s ease, box-shadow 0.15s ease, transform 0.1s ease !important;
-}
-.btn--style-primary:hover {
-  background: var(--cff-purple-dark) !important;
-  border-color: var(--cff-purple-dark) !important;
-  box-shadow: 0 4px 14px rgba(157, 36, 178, 0.38) !important;
-  transform: translateY(-1px) !important;
-}
-.btn--style-primary:active {
-  transform: translateY(0) !important;
-  box-shadow: 0 1px 4px rgba(157, 36, 178, 0.28) !important;
-}
-
-.btn--style-secondary {
-  font-family: "Nunito", sans-serif !important;
-  font-weight: 600 !important;
-  font-size: 14px !important;
-  transition: border-color 0.15s ease, color 0.15s ease !important;
-}
-.btn--style-secondary:hover {
-  border-color: var(--cff-purple) !important;
-  color: var(--cff-purple) !important;
-}
-
-/* ── Edit view — doc tabs ──────────────────────────────────────────── */
-.doc-tabs {
-  border-bottom: 1.5px solid var(--cff-border) !important;
-}
-
-.doc-tab {
-  font-family: "Nunito", sans-serif !important;
-  font-weight: 600 !important;
-  font-size: 14px !important;
-  color: var(--cff-muted) !important;
-  border-bottom: 2px solid transparent !important;
-  transition: color 0.15s ease, border-color 0.15s ease !important;
-}
-.doc-tab:hover {
-  color: var(--cff-purple) !important;
-}
-.doc-tab--active {
-  color: var(--cff-purple) !important;
-  border-bottom-color: var(--cff-purple) !important;
-}
-
-/* ── Form field labels ─────────────────────────────────────────────── */
-.field-label {
-  font-family: "Nunito", sans-serif !important;
-  font-size: 11px !important;
-  font-weight: 800 !important;
-  letter-spacing: 0.08em !important;
-  text-transform: uppercase !important;
-  color: var(--cff-muted) !important;
-}
-
-/* ── Form inputs — scoped to Payload field containers ──────────────── */
-/* Only .field-type wraps user inputs; this avoids touching react-select
-   and other composed inputs that sit outside .field-type.
-   :not([aria-autocomplete]) excludes the react-select search input
-   (which has aria-autocomplete="list") so it never picks up border/bg. */
-.field-type input[type="text"]:not([aria-autocomplete]),
-.field-type input[type="email"],
-.field-type input[type="password"],
-.field-type input[type="number"],
-.field-type input[type="search"],
-.field-type input[type="url"],
-.field-type textarea {
-  border: 1.5px solid var(--cff-border) !important;
-  border-radius: 10px !important;
-  background: var(--cff-surface) !important;
-  color: var(--cff-ink) !important;
-  font-family: "Nunito", sans-serif !important;
-  font-size: 14px !important;
-  transition: border-color 0.15s ease, box-shadow 0.15s ease !important;
-}
-.field-type input:focus,
-.field-type textarea:focus {
-  border-color: var(--cff-purple) !important;
-  box-shadow: 0 0 0 3px var(--cff-purple-light) !important;
-  outline: none !important;
-}
-
-/* React-select control wrapper */
-.react-select-container {
-  font-family: "Nunito", sans-serif !important;
-  font-size: 14px !important;
-}
+/* Buttons, tabs, labels and fields: admin/forms/forms.css. */
 
 /* ── Login page ────────────────────────────────────────────────────── */
 .template-minimal {
@@ -419,8 +324,8 @@ input[type="checkbox"] {
 
 /* ── Focus ring (accessibility) ────────────────────────────────────── */
 *:focus-visible {
-  outline: 2px solid var(--cff-purple) !important;
-  outline-offset: 2px !important;
+  outline: 2px solid var(--cff-purple);
+  outline-offset: 2px;
 }
 
 /* ── Scrollbar ─────────────────────────────────────────────────────── */
@@ -495,9 +400,7 @@ input[type="checkbox"] {
 /* ── Reduced motion ────────────────────────────────────────────────── */
 @media (prefers-reduced-motion: reduce) {
   .collections__card-list .card,
-  .nav__link,
-  .btn--style-primary,
-  .btn--style-secondary {
+  .nav__link {
     transition: none !important;
   }
 }
@@ -553,12 +456,6 @@ input[type="checkbox"] {
   font-size: 13px !important;
   color: var(--cff-muted) !important;
   font-weight: 600 !important;
-}
-
-.collection-list__header .btn--style-primary {
-  font-size: 14px !important;
-  padding: 10px 20px !important;
-  flex-shrink: 0 !important;
 }
 
 /* ── 8. Muffi empty state (component: /admin/EmptyState) ─────────── */
@@ -696,14 +593,6 @@ input[type="checkbox"] {
   padding-bottom: 16px !important;
   border-bottom: 1.5px solid var(--cff-border) !important;
   margin-bottom: 24px !important;
-}
-
-.field-label {
-  margin-bottom: 4px !important;
-}
-
-.field-type {
-  margin-bottom: 16px !important;
 }
 
 .nav svg,
