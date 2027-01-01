@@ -925,6 +925,10 @@ html .field-type.rich-text-lexical.error > .rich-text-lexical__wrap:focus-within
     --lift: 1;
     --lift-amount: calc(1 * var(--gap));
   }
+  /* Sonner uses the entrance offset only until the toast is mounted; reset it after. */
+  html [data-sonner-toaster][data-y-position="bottom"] [data-sonner-toast][data-y-position="bottom"][data-mounted="true"] {
+    --y: translateY(0);
+  }
 }
 
 @media (prefers-reduced-motion: reduce) {

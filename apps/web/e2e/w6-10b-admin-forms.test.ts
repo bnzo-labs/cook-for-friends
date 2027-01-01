@@ -89,10 +89,19 @@ test("saving empty shows each class error in words with a red border, at 390 and
     // The pop-up must exist, and is measured right now, before anything scrolls.
     const toast = page.locator("[data-sonner-toast]").first()
     await expect(toast, `pop-up at ${width}`).toBeVisible()
-    const toastBox = await toast.boundingBox()
-    expect(toastBox).not.toBeNull()
-    if (width <= 820) expect(toastBox!.y, "pop-up at the top on a phone").toBeLessThan(120)
-    else expect(toastBox!.y, "pop-up in Payload's place, bottom right").toBeGreaterThan(450)
+    // It slides in, so poll until its whole box is inside the screen.
+    await expect
+      .poll(
+        async () => {
+          const box = await toast.boundingBox()
+          if (!box) return "no box"
+          if (box.x < 0 || box.y < 0 || box.x + box.width > width || box.y + box.height > 900) return "off screen"
+          if (width <= 820) return box.y < 120 ? "ok" : "not at the top on a phone"
+          return box.y > 450 ? "ok" : "not bottom right"
+        },
+        { message: `pop-up fully on screen at ${width}` },
+      )
+      .toBe("ok")
     // Course, Start, End and Capacity, one by one.
     const fields = [
       { name: "Course", field: page.locator(".field-type.relationship").first(), control: ".rs__control" },
@@ -231,22 +240,21 @@ test("Publish row on a published course fits at 320 and 390", async ({ page, bas
       await page.setViewportSize({ width, height: 800 })
       await page.goto(`/admin/collections/courses/${course.id}`)
       await expect(page.locator("#action-save, #action-save-draft").first()).toBeVisible()
-      const boxes = await page
-        .locator(".doc-controls__controls .btn, .doc-controls__controls .popup-button")
-        .evaluateAll((nodes) =>
-          nodes
-            .filter((n) => (n as HTMLElement).offsetParent !== null)
-            .map((n) => {
-              const b = n.getBoundingClientRect()
-              return { left: b.left, right: b.right, width: b.width }
-            }),
-        )
-      // Save draft, Publish, its arrow and the three-dot menu.
-      expect(boxes.length, `controls at ${width}`).toBeGreaterThanOrEqual(3)
-      for (const b of boxes) {
-        expect(b.width).toBeGreaterThan(0)
-        expect(b.left, `left edge at ${width}`).toBeGreaterThanOrEqual(0)
-        expect(b.right, `right edge at ${width}`).toBeLessThanOrEqual(width)
+      // Each control by its own selector, so a missing one fails.
+      const controls = {
+        "Save draft": "#action-save-draft",
+        Publish: "#action-save",
+        "Publish arrow": ".btn--withPopup .popup-button",
+        "three-dot menu": ".doc-controls__popup .popup-button",
+      }
+      for (const [name, selector] of Object.entries(controls)) {
+        const control = page.locator(selector).first()
+        await expect(control, `${name} at ${width}`).toBeVisible()
+        const b = await control.boundingBox()
+        expect(b, `${name} box at ${width}`).not.toBeNull()
+        expect(b!.width, `${name} width at ${width}`).toBeGreaterThan(0)
+        expect(b!.x, `${name} left edge at ${width}`).toBeGreaterThanOrEqual(0)
+        expect(b!.x + b!.width, `${name} right edge at ${width}`).toBeLessThanOrEqual(width)
       }
     }
   } finally {
