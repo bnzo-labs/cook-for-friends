@@ -1,7 +1,7 @@
 "use client"
 
 import { DatePicker } from "@payloadcms/ui"
-import { useEffect, useId, useLayoutEffect, useRef, useState, type FocusEvent, type KeyboardEvent, type Ref } from "react"
+import { useEffect, useId, useLayoutEffect, useRef, useState, type FocusEvent, type KeyboardEvent, type MouseEvent as ReactMouseEvent, type Ref } from "react"
 import type { Lang } from "../frame/strings"
 import { formatTime, weekdayDate } from "../home/format"
 import { dayKeyOf } from "../home/week"
@@ -65,6 +65,12 @@ function DayInput({ text, onText, onEnter, ref, ...props }: { text: string; onTe
 
 /** Closes the calendar the way a click elsewhere does: the calendar listens for that on the document. */
 const closeCalendar = () => document.body.dispatchEvent(new MouseEvent("mousedown", { bubbles: true }))
+/** While the field has the focus an Escape closes the calendar and leaves focus and text alone. The fake click would blur the field. */
+const closeCalendarKeepFocus = (id: string) => {
+  const input = document.getElementById(id)
+  if (input && document.activeElement === input) input.dispatchEvent(new KeyboardEvent("keydown", { key: "Escape", bubbles: true, cancelable: true }))
+  else closeCalendar()
+}
 
 export function DayPicker(c: Common & { now?: Date }) {
   const guard = useEscapeGuard()
@@ -81,7 +87,7 @@ export function DayPicker(c: Common & { now?: Date }) {
     const day = parseDay(next)
     c.onChange(day ?? next.trim())
     // A whole valid date is done: the calendar must not sit over the next field.
-    if (day) closeCalendar()
+    if (day) closeCalendarKeepFocus(c.id)
   }
   const blur = () => {
     // The field shows the long label of the current value: check the value, the label is not a typed date.
@@ -93,7 +99,7 @@ export function DayPicker(c: Common & { now?: Date }) {
   // Enter: a date that reads is kept as typed, one that doesn't stays typed with its error.
   const enter = () => {
     blur()
-    closeCalendar()
+    closeCalendarKeepFocus(c.id)
   }
   // The calendar closes when focus leaves the field and the calendar, whichever way it goes.
   // No next target (input.blur(), a click on nothing) closes it too, except a press inside the calendar itself.
@@ -104,7 +110,7 @@ export function DayPicker(c: Common & { now?: Date }) {
   }
   return (
     <Shell id={c.id} label={c.label} error={c.error} onBlur={focusOut}
-      onMouseDownCapture={() => { pressing.current = true; setTimeout(() => { pressing.current = false }, 300) }} {...guard}>
+      onMouseDownCapture={(e: ReactMouseEvent) => { if (!(e.target as Element).closest?.(".react-datepicker")) return; pressing.current = true; setTimeout(() => { pressing.current = false }, 300) }} {...guard}>
       <DatePicker
         value={dayToDate(c.value)} readOnly={c.disabled} minDate={today} placeholder="yyyy-mm-dd"
         pickerAppearance="default" displayFormat="yyyy-MM-dd"

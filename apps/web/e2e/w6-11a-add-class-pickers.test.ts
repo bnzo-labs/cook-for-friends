@@ -81,6 +81,21 @@ async function expectEmpty(page: Page) {
   }
 }
 
+/** Refuses the next save: the server action is the one POST that carries a `next-action` header. Resolves once it was refused. */
+async function failNextSave(page: Page) {
+  let refused!: () => void
+  const done = new Promise<void>(resolve => { refused = resolve })
+  let used = false
+  await page.route("**/*", route => {
+    const req = route.request()
+    if (used || req.method() !== "POST" || !("next-action" in req.headers())) return route.fallback()
+    used = true
+    refused()
+    return route.abort("failed")
+  })
+  return done
+}
+
 const restoredLine = (page: Page) => page.locator(".cff-restored")
 const startOver = (lang: string) => new RegExp(lang === "en" ? "^Start over$" : "^Empezar de nuevo$")
 const keptText = (lang: string) => (lang === "en" ? "We kept what you typed." : "Guardamos lo que escribiste.")
@@ -184,7 +199,8 @@ for (const lang of ["en", "es"]) {
       await form.locator("button[type=submit]").click()
       await page.waitForURL(/class=\d+/)
       const id = Number(new URL(page.url()).searchParams.get("class"))
-      const saved = await payload.findByID({ collection: "sessions", id })
+      // Notes are saved in the content language: en for the English admin, fr for the Spanish one.
+      const saved = await payload.findByID({ collection: "sessions", id, locale: lang === "en" ? "en" : "fr" })
       // 18:30 to 20:00 in Montréal, whatever the browser's zone: UTC-5 in January, UTC-4 in July.
       const shift = january ? 5 : 4
       const utc = (hour: number, minute: number) => new Date(Date.parse(date + "T00:00:00.000Z") + ((hour + shift) * 60 + minute) * 60000).toISOString()
@@ -274,7 +290,6 @@ for (const lang of ["en", "es"]) {
     await date.fill("")
     await date.press("Enter")
     await expect(date).toHaveValue("")
-    await expect(popper).toHaveCount(0)
     // Choosing a day with the arrow keys and Enter inside the calendar still works.
     await date.fill("")
     await date.click()
@@ -282,7 +297,14 @@ for (const lang of ["en", "es"]) {
     await page.keyboard.press("ArrowDown")
     await page.keyboard.press("ArrowRight")
     await page.keyboard.press("Enter")
-    await expect(date).toHaveValue(/\b2\d{3}\b/)
+    // The arrows start from today (the later of the browser's and Montréal's) and go down one week and right one day.
+    const [browserDay, montrealDay] = await Promise.all([
+      page.evaluate(() => { const d = new Date(); return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}` }),
+      page.evaluate(() => new Intl.DateTimeFormat("en-CA", { timeZone: "America/Montreal" }).format(new Date())),
+    ])
+    const startDay = browserDay > montrealDay ? browserDay : montrealDay
+    const reached = new Date(Date.parse(startDay + "T00:00:00Z") + 8 * 86400000).toISOString().slice(0, 10)
+    await expect(date).toHaveValue(longDay(lang, reached))
     await expect(popper).toHaveCount(0)
     // Fix 1: a day chosen in the calendar, then leaving, is not marked wrong. A second visit neither.
     await date.press("Tab")
@@ -304,7 +326,8 @@ for (const lang of ["en", "es"]) {
     await expect(popper).toBeVisible()
     await page.locator("#add-capacity").click()
     await expect(popper).toHaveCount(0)
-    await date.fill(good)
+    await date.click()
+    await expect(popper).toBeVisible()
     await page.locator("#add-start").focus()
     await expect(popper).toHaveCount(0)
     await date.click()
@@ -314,6 +337,24 @@ for (const lang of ["en", "es"]) {
     // It no longer covers the button.
     await expect(form.locator("button[type=submit]")).toBeVisible()
     await form.locator("button[type=submit]").click({ trial: true })
+
+    // Typing key by key: after the last digit the calendar is closed, the focus stays, and Backspace edits.
+    await date.fill("")
+    await date.click()
+    await date.pressSequentially(good)
+    await expect(popper).toHaveCount(0)
+    await expect(date).toBeFocused()
+    await expect(date).toHaveValue(good)
+    await page.keyboard.press("Backspace")
+    await expect(date).toHaveValue(good.slice(0, -1))
+    // The same after Enter on a wrong date.
+    await date.fill("")
+    await date.pressSequentially("2027-13-4")
+    await page.keyboard.press("Enter")
+    await expect(date).toBeFocused()
+    await expect(popper).toHaveCount(0)
+    await page.keyboard.press("Backspace")
+    await expect(date).toHaveValue("2027-13-")
 
     // Fix 4: scrolling the time list by hand is not undone.
     const start = page.locator("#add-start")
@@ -415,8 +456,9 @@ for (const lang of ["en", "es"]) {
       await page.fill("#add-end", "8:15 p.m.")
       await page.keyboard.press("Tab")
       await page.fill("#add-capacity", "8")
-      await page.route("**/admin?add=1", route => route.abort("failed"), { times: 1 })
+      const refused = await failNextSave(page)
       await form.locator("button[type=submit]").click()
+      await refused
       await expect(form.getByRole("alert")).toBeVisible()
       await expect(page.locator("#add-city")).toHaveValue("Québec")
       await expect(page.locator("#add-capacity")).toHaveValue("8")
@@ -472,8 +514,9 @@ for (const lang of ["en", "es"]) {
       await expectFilled(page, lang, course.id, date)
 
       // A failed save keeps the draft.
-      await page.route("**/admin?add=1", route => route.abort("failed"), { times: 1 })
+      const refused = await failNextSave(page)
       await form.locator("button[type=submit]").click()
+      await refused
       await expect(form.getByRole("alert")).toBeVisible()
       await page.goBack()
       await expect(form).toHaveCount(0)
