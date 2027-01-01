@@ -12,7 +12,7 @@ import { locales, defaultLocale } from "./i18n/locales"
 import { env, clientEnv } from "./lib/env"
 import { jobsRunAccess } from "./lib/jobs-access"
 import { buildAllowedOrigins } from "./lib/allowed-origins"
-import { withDeleteLabel } from "./admin/forms/withDeleteLabel"
+import { withFormChrome, withHiddenApiTab } from "./admin/forms/withFormChrome"
 
 // Module collections — W1-02 populates these
 import { catalogCollections, catalogGlobals } from "./modules/catalog"
@@ -74,10 +74,10 @@ export default buildConfig({
     ...notificationsCollections,
     ...quotesCollections,
     ...dessertsCollections.map(withOrderAdmin),
-  ].map(withDeleteLabel),
+  ].map(withFormChrome),
 
   // Globals (catalog owns site-settings + cancellation-policy)
-  globals: [...catalogGlobals, ...quotesGlobals, ...dessertsGlobals],
+  globals: [...catalogGlobals, ...quotesGlobals, ...dessertsGlobals].map(withHiddenApiTab),
 
   // -------------------------------------------------------------------------
   // Jobs Queue — modules export `<module>JobTasks`. No autoRun (serverless):

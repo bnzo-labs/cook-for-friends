@@ -220,8 +220,9 @@
   cursor: not-allowed;
   opacity: 0.55;
 }
-/* On a phone Payload scrolls this row and fades its right end, which hid the Publish arrow.
-   Here the buttons wrap instead, so Save draft, Publish with its arrow and the menu all show. */
+/* Up to 1024px Payload scrolls this row and fades its right end, which hid the Publish arrow.
+   Here nothing scrolls: Save draft, Publish with its arrow and the menu sit side by side in one
+   row. Only on the narrowest phones (320px, with long Spanish words) do they wrap. */
 @media (max-width: 1024px) {
   .doc-controls__controls-wrapper {
     height: auto;
@@ -230,7 +231,8 @@
   }
   .doc-controls__controls {
     flex: 1 1 auto;
-    flex-wrap: wrap;
+    flex-wrap: nowrap;
+    justify-content: flex-end;
     min-width: 0;
     overflow: visible;
     gap: 8px;
@@ -238,6 +240,22 @@
   .doc-controls__controls::after {
     content: none;
     display: none;
+  }
+}
+@media (max-width: 420px) {
+  .doc-controls__controls .btn.btn--style-primary,
+  .doc-controls__controls .btn.btn--style-secondary,
+  .doc-controls__controls .btn--withPopup > .btn {
+    padding: 0 10px;
+    font-size: 13px;
+  }
+  .doc-controls__controls .btn--withPopup .popup-button {
+    width: 30px;
+  }
+}
+@media (max-width: 359px) {
+  .doc-controls__controls {
+    flex-wrap: wrap;
   }
 }
 .doc-controls__popup .popup-button:focus-visible {
@@ -287,7 +305,7 @@
   align-items: center;
   justify-content: center;
   box-sizing: border-box;
-  min-height: 36px;
+  min-height: 32px;
   padding: 0 12px;
   border: 0;
   border-radius: 6px;
@@ -967,6 +985,8 @@ html .field-type.rich-text-lexical.error > .rich-text-lexical__wrap:focus-within
   font: 600 18px/24px "Source Sans 3", system-ui, sans-serif;
   letter-spacing: 0;
 }
+/* The text is a paragraph in one dialog and bare text in another: both are 15px. */
+.confirmation-modal__content,
 .confirmation-modal__content p {
   font: 400 15px/22px "Source Sans 3", system-ui, sans-serif;
 }
@@ -981,30 +1001,27 @@ html .field-type.rich-text-lexical.error > .rich-text-lexical__wrap:focus-within
     min-height: 44px;
   }
 }
-/* Deleting: a red button, and its words say what it does (DeleteLabel.tsx sets the words).
+/* Deleting, on a record or from a list: a red button. Its words come from DeleteLabel.tsx.
    While the request runs Payload's own "Deleting…" shows instead. */
-.delete-document #confirm-action {
+.delete-document #confirm-action,
+dialog[id$="confirm-delete-many-docs"] #confirm-action {
   --bg-color: var(--cf-red);
   --btn-border: 1px solid var(--cf-red);
   --hover-bg: #8f1c13;
   --hover-btn-border: 1px solid #8f1c13;
 }
-.delete-document #confirm-action:active {
+.delete-document #confirm-action:active,
+dialog[id$="confirm-delete-many-docs"] #confirm-action:active {
   background-color: #6f150e;
   border-color: #6f150e;
 }
-.delete-document #confirm-action:focus-visible {
+.delete-document #confirm-action:focus-visible,
+dialog[id$="confirm-delete-many-docs"] #confirm-action:focus-visible {
   outline-color: var(--cf-red);
 }
-.delete-document:not(:has(#confirm-cancel:disabled)) #confirm-action .btn__label {
-  font-size: 0;
-}
-.delete-document:not(:has(#confirm-cancel:disabled)) #confirm-action .btn__label::after {
-  content: var(--cf-delete-label, "");
-  font-size: 14px;
-}
-/* Leaving with unsaved changes: staying is the main button, leaving is the quiet one. */
-.modal--slug-leave-without-saving #confirm-cancel {
+/* Leaving with unsaved changes (page and side panel): staying is the main button, leaving is
+   the quiet one. Payload names the box by its slug. */
+:is(#leave-without-saving, #leave-without-saving-doc-drawer) #confirm-cancel {
   --color: #fff;
   --bg-color: var(--cf-brand);
   --btn-border: 1px solid var(--cf-brand);
@@ -1013,11 +1030,11 @@ html .field-type.rich-text-lexical.error > .rich-text-lexical__wrap:focus-within
   --hover-btn-border: 1px solid var(--cf-brand-dark);
   font-weight: 600;
 }
-.modal--slug-leave-without-saving #confirm-cancel:active:not(:disabled) {
+:is(#leave-without-saving, #leave-without-saving-doc-drawer) #confirm-cancel:active:not(:disabled) {
   background-color: var(--cf-brand-press);
   border-color: var(--cf-brand-press);
 }
-.modal--slug-leave-without-saving #confirm-action {
+:is(#leave-without-saving, #leave-without-saving-doc-drawer) #confirm-action {
   --color: var(--cf-ink);
   --bg-color: #fff;
   --btn-border: 1px solid var(--cf-edge);
@@ -1026,7 +1043,7 @@ html .field-type.rich-text-lexical.error > .rich-text-lexical__wrap:focus-within
   --hover-btn-border: 1px solid var(--cf-edge);
   font-weight: 500;
 }
-.modal--slug-leave-without-saving #confirm-action:active {
+:is(#leave-without-saving, #leave-without-saving-doc-drawer) #confirm-action:active {
   background-color: var(--cf-press);
 }
 

@@ -1,5 +1,6 @@
 import type { UIFieldServerProps } from "payload"
 
+import { SetDocumentTitle } from "../forms/SetDocumentTitle"
 import { contentLocale, fallbackLocaleOf } from "../home/calendar-data"
 import { formatTime, longDate } from "../home/format"
 import { dayKeyOf } from "../home/week"
@@ -18,8 +19,8 @@ function titleText(value: Title, lang: "es" | "en"): string | null {
 
 /**
  * The one title of the class edit screen: the course and the date in words, for example
- * "Macarons, Tuesday, Dec 29, 2:00 PM". Payload's own title (the raw date) is hidden in
- * `frame/pages.css`. Presentational: no database column.
+ * "Macarons, Tuesday, Dec 29, 2:00 PM". It is handed to the page's own title (the `h1` in the
+ * header, which Payload fills with the raw date). Presentational: no database column.
  */
 export async function SessionDocTitle({ data, i18n, payload }: UIFieldServerProps) {
   const lang: "es" | "en" = i18n?.language === "en" ? "en" : "es"
@@ -51,9 +52,5 @@ export async function SessionDocTitle({ data, i18n, payload }: UIFieldServerProp
   const title = [courseTitle, when].filter(Boolean).join(", ")
   // A new class has no course or date yet: Payload's own "Create new" title stays.
   if (!title) return null
-  return (
-    <h1 className="cff-doc-title" data-testid="session-doc-title">
-      {title}
-    </h1>
-  )
+  return <SetDocumentTitle title={title} marker="session" />
 }

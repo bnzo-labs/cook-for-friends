@@ -26,55 +26,119 @@ const WHITE = "rgb(255, 255, 255)"
 async function signIn(page: Page, baseURL: string, admin: { email: string; password: string }, lang = "en") {
   await page.context().addCookies([{ name: "payload-lng", value: lang, url: baseURL }])
   await page.goto("/admin/login")
+  // Already signed in (a second language in the same test): Payload sends us to the admin home.
+  if (!/\/login/.test(page.url())) return
   await page.locator("#field-email").fill(admin.email)
   await page.locator("#field-password").fill(admin.password)
   await page.locator("form button[type=submit]").click()
   await page.waitForURL(/\/admin\/?$/)
 }
 
+/** Visible text only: `toContainText` on the body also reads hidden elements. */
+const visibleText = (page: Page) => page.evaluate(() => document.body.innerText)
+
+/** Exactly one visible h1, and the first field starts below 260px and at the title's x. */
+async function expectHeaderShape(page: Page, label: string) {
+  const first = page.locator(".document-fields .field-type").first()
+  await expect(first, `${label}: first field`).toBeVisible()
+  const headings = page.locator("main h1:visible, .template-default h1:visible")
+  await expect(headings, `${label}: one visible h1`).toHaveCount(1)
+  const title = (await headings.first().boundingBox())!
+  const field = (await first.boundingBox())!
+  expect(field.y, `${label}: first field top`).toBeLessThan(260)
+  expect(Math.abs(title.x - field.x), `${label}: title and first field start at the same x`).toBeLessThanOrEqual(1)
+  expect(await visibleText(page), `${label}: no placeholder title`).not.toMatch(/\[(Untitled|Sin título)\]/)
+}
+
 const CREATE_SCREENS = ["sessions", "courses", "pages", "discount-codes", "users"]
 
-test("the first field is visible within 260px at 1440, with one title and no placeholder title", async ({ page, baseURL, admin }) => {
+test("new records: one h1 that says what is created, first field within 260px at 1440", async ({ page, baseURL, admin }) => {
   test.setTimeout(180_000)
   await signIn(page, baseURL!, admin)
   await page.setViewportSize({ width: 1440, height: 900 })
   for (const slug of CREATE_SCREENS) {
     await page.goto(`/admin/collections/${slug}/create`)
-    const first = page.locator(".document-fields .field-type").first()
-    await expect(first, `${slug} first field`).toBeVisible()
-    const top = (await first.boundingBox())!.y
-    expect(top, `${slug}: first field top`).toBeLessThan(260)
-    // A new record says what is being created, and never "[Untitled]".
-    await expect(page.locator(".doc-header__title")).toBeHidden()
-    await expect(page.locator("body")).not.toContainText(/\[(Untitled|Sin título)\]/)
-    const title = page.locator(".doc-controls__list-item > .doc-controls__value").first()
-    await expect(title, `${slug} title`).toHaveText(/^(New|Create) /i)
+    await expectHeaderShape(page, slug)
+    await expect(page.locator("h1.doc-header__title"), `${slug} title`).toHaveText(/^New /)
   }
   await page.goto("/admin/collections/sessions/create")
-  await expect(page.locator(".doc-controls__list-item > .doc-controls__value").first()).toHaveText(/new class/i)
+  await expect(page.locator("h1.doc-header__title")).toHaveText(/new class/i)
 })
 
-test("save stays reachable while scrolling a long form, and never covers the bottom menu", async ({ page, baseURL, admin }) => {
-  test.setTimeout(120_000)
-  await signIn(page, baseURL!, admin)
-  for (const width of [390, 1440]) {
-    await page.setViewportSize({ width, height: 800 })
-    await page.goto("/admin/collections/pages/create")
-    const save = page.locator("#action-save, #action-save-draft").first()
-    await expect(save).toBeVisible()
-    await page.evaluate(() => window.scrollTo(0, document.documentElement.scrollHeight))
-    await expect(save, `save visible after scrolling at ${width}`).toBeInViewport()
-    const box = (await save.boundingBox())!
-    expect(box.y, `save sits at the top at ${width}`).toBeLessThan(200)
-    if (width <= 820) {
-      const tabs = await page.locator(".cff-tabs").boundingBox()
-      expect(tabs, "bottom menu").not.toBeNull()
-      expect(box.y + box.height, "save does not cover the bottom menu").toBeLessThanOrEqual(tabs!.y)
+test("existing records: first field within 260px, title and fields start at the same x", async ({ page, baseURL, admin }) => {
+  test.setTimeout(180_000)
+  const payload = await getTestPayload()
+  const course = await makeCourse(payload, "in_person")
+  const session = await makeSession(payload, course.id)
+  const buyer = await makeNamedCustomer(payload)
+  const order = await makePaidOrder(payload, buyer.id, course as never)
+  const [pageDoc] = (await payload.find({ collection: "pages", limit: 1, depth: 0 })).docs
+  try {
+    await signIn(page, baseURL!, admin)
+    for (const width of [390, 1024, 1440]) {
+      await page.setViewportSize({ width, height: 900 })
+      const screens = [
+        ["class", `/admin/collections/sessions/${session.id}`],
+        ["course", `/admin/collections/courses/${course.id}`],
+        ["order", `/admin/collections/orders/${order.id}`],
+        ...(pageDoc ? [["page", `/admin/collections/pages/${pageDoc.id}`]] : []),
+      ] as const
+      for (const [name, url] of screens) {
+        await page.goto(url)
+        if (width === 1440) await expectHeaderShape(page, `${name} at ${width}`)
+        else {
+          // On smaller screens the fields start lower (title, tabs, save row), but never apart in x.
+          const title = (await page.locator("h1.doc-header__title").boundingBox())!
+          const field = (await page.locator(".document-fields .field-type").first().boundingBox())!
+          expect(Math.abs(title.x - field.x), `${name} at ${width}: same x`).toBeLessThanOrEqual(1)
+        }
+      }
     }
+    // The class title is the course and the date, in the page's own heading.
+    await page.setViewportSize({ width: 1440, height: 900 })
+    await page.goto(`/admin/collections/sessions/${session.id}`)
+    await expect(page.locator("h1.doc-header__title")).toContainText(",")
+  } finally {
+    await payload.delete({ collection: "orders", id: order.id })
+    await payload.delete({ collection: "customers", id: buyer.id })
+    await payload.delete({ collection: "sessions", id: session.id })
+    await payload.delete({ collection: "courses", id: course.id })
   }
 })
 
-test("existing record: one quiet meta line, no API tab, staff fields line up", async ({ page, baseURL, admin }) => {
+test("save stays reachable while an existing class scrolls, and never covers the bottom menu", async ({ page, baseURL, admin }) => {
+  test.setTimeout(120_000)
+  const payload = await getTestPayload()
+  const course = await makeCourse(payload, "in_person")
+  const session = await makeSession(payload, course.id)
+  try {
+    await signIn(page, baseURL!, admin)
+    for (const width of [390, 1440]) {
+      await page.setViewportSize({ width, height: 800 })
+      await page.goto(`/admin/collections/sessions/${session.id}`)
+      await expect(page.locator('form[data-form-ready="true"]').first()).toBeVisible()
+      await page.locator(".field-type.number input").first().fill("9")
+      const save = page.locator("#action-save, #action-save-draft").first()
+      await page.evaluate(() => window.scrollTo(0, document.documentElement.scrollHeight))
+      await expect.poll(() => page.evaluate(() => window.scrollY), { message: `page scrolled at ${width}` }).toBeGreaterThan(300)
+      await expect(save, `save visible after scrolling at ${width}`).toBeInViewport()
+      const box = (await save.boundingBox())!
+      expect(box.y, `save sits at the top at ${width}`).toBeLessThan(200)
+      if (width <= 820) {
+        const tabs = await page.locator(".cff-tabs").boundingBox()
+        expect(tabs, "bottom menu").not.toBeNull()
+        expect(box.y + box.height, "save does not cover the bottom menu").toBeLessThanOrEqual(tabs!.y)
+      }
+      await save.click()
+      await expect(page.locator('[data-sonner-toast][data-type="success"]').first()).toBeVisible()
+    }
+  } finally {
+    await payload.delete({ collection: "sessions", id: session.id })
+    await payload.delete({ collection: "courses", id: course.id })
+  }
+})
+
+test("existing record: quiet meta line, Versions stays, no API tab, staff fields line up", async ({ page, baseURL, admin }) => {
   test.setTimeout(120_000)
   const payload = await getTestPayload()
   const course = await makeCourse(payload, "in_person")
@@ -89,8 +153,12 @@ test("existing record: one quiet meta line, no API tab, staff fields line up", a
     expect(Math.abs(a.y - b.y), "Modified and Created share one line").toBeLessThan(2)
     await expect(modified!.locator(".doc-controls__value")).toHaveCSS("font-weight", "400")
     await page.goto(`/admin/collections/courses/${course.id}`)
-    await expect(page.locator(".doc-tab", { hasText: /^API$/ })).toBeHidden()
-    await expect(page.locator('a[href$="/api"]')).toBeHidden()
+    await expect(page.locator(".doc-tab", { hasText: /^API$/ })).toHaveCount(0)
+    await expect(page.locator('a[href$="/api"]')).toHaveCount(0)
+    const versions = page.locator(".doc-tab", { hasText: /^(Versions|Versiones)/ })
+    await expect(versions).toBeVisible()
+    await versions.click()
+    await expect(page).toHaveURL(/\/versions$/)
 
     await page.goto("/admin/collections/users/create")
     const email = page.locator("#field-email")
@@ -98,8 +166,52 @@ test("existing record: one quiet meta line, no API tab, staff fields line up", a
     await expect(email).toBeVisible()
     const [e, n] = [(await email.boundingBox())!, (await name.boundingBox())!]
     expect(Math.abs(e.x - n.x), "email lines up with the other fields").toBeLessThanOrEqual(1)
+
+    // From 821 to 1024px the date line and the save row are one row.
+    await page.setViewportSize({ width: 900, height: 900 })
+    await page.goto(`/admin/collections/sessions/${session.id}`)
+    const meta = (await page.locator(".doc-controls__value-wrap").first().boundingBox())!
+    const saveBox = (await page.locator("#action-save, #action-save-draft").first().boundingBox())!
+    expect(Math.abs(meta.y + meta.height / 2 - (saveBox.y + saveBox.height / 2)), "meta and save share a row at 900px").toBeLessThan(20)
   } finally {
     await payload.delete({ collection: "sessions", id: session.id })
+    await payload.delete({ collection: "courses", id: course.id })
+  }
+})
+
+test("phone: buttons side by side in one bar, Created hidden, no empty bar on an order", async ({ page, baseURL, admin }) => {
+  test.setTimeout(120_000)
+  const payload = await getTestPayload()
+  const course = await makeCourse(payload, "in_person")
+  const buyer = await makeNamedCustomer(payload)
+  const order = await makePaidOrder(payload, buyer.id, course as never)
+  try {
+    for (const lang of ["es", "en"]) {
+      await signIn(page, baseURL!, admin, lang)
+      for (const width of [320, 390]) {
+        await page.setViewportSize({ width, height: 800 })
+        await page.goto(`/admin/collections/courses/${course.id}`)
+        const draft = page.locator("#action-save-draft")
+        const publish = page.locator("#action-save")
+        await expect(draft).toBeVisible()
+        const [d, p] = [(await draft.boundingBox())!, (await publish.boundingBox())!]
+        if (width >= 390) {
+          expect(Math.abs(d.y - p.y), `${lang} ${width}: buttons share a row`).toBeLessThan(2)
+          const bar = (await page.locator(".doc-controls__controls-wrapper").boundingBox())!
+          expect(bar.height, `${lang} ${width}: bar height`).toBeLessThanOrEqual(53)
+        }
+        const right = await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth)
+        expect(right, `${lang} ${width}: no sideways scroll`).toBeLessThanOrEqual(0)
+        expect(p.x + p.width, `${lang} ${width}: publish is not cut off`).toBeLessThanOrEqual(width)
+      }
+      await page.setViewportSize({ width: 390, height: 800 })
+      await page.goto(`/admin/collections/orders/${order.id}`)
+      await expect(page.locator(".document-fields .field-type").first()).toBeVisible()
+      await expect(page.locator(".doc-controls__controls-wrapper")).toBeHidden()
+    }
+  } finally {
+    await payload.delete({ collection: "orders", id: order.id })
+    await payload.delete({ collection: "customers", id: buyer.id })
     await payload.delete({ collection: "courses", id: course.id })
   }
 })
@@ -145,53 +257,136 @@ test("order: totals are one aligned block with the total last; Stripe ids come l
   }
 })
 
-test("dialogs: plain dimmed page, bordered white box, a red delete button that says what it does, stay is the main button", async ({ page, baseURL, admin }) => {
+const DELETE_NAMES = { en: { record: "Delete class", list: "Delete" }, es: { record: "Eliminar clase", list: "Eliminar" } } as const
+
+test("dialogs: plain dimmed page, bordered white box, a red delete button named for what it does", async ({ page, baseURL, admin }) => {
+  test.setTimeout(240_000)
+  const payload = await getTestPayload()
+  const course = await makeCourse(payload, "in_person")
+  const session = await makeSession(payload, course.id)
+  const openDelete = async () => {
+    await page.locator(".doc-controls__popup .popup-button").click()
+    await page.locator("#action-delete, .popup-button-list__button", { hasText: /delete|eliminar/i }).first().click()
+    const dialog = page.locator("dialog.confirmation-modal").first()
+    await expect(dialog).toBeVisible()
+    return dialog
+  }
+  try {
+    for (const lang of ["en", "es"] as const) {
+      await signIn(page, baseURL!, admin, lang)
+      const name = DELETE_NAMES[lang].record
+      for (const width of [390, 1440]) {
+        await page.setViewportSize({ width, height: 900 })
+        await page.goto(`/admin/collections/sessions/${session.id}`)
+        await expect(page.locator('form[data-form-ready="true"]').first()).toBeVisible()
+        const dialog = await openDelete()
+        if (lang === "en") {
+          const look = await dialog.evaluate((n) => {
+            const wrapper = n.querySelector(".confirmation-modal__wrapper")!
+            const w = getComputedStyle(wrapper)
+            return {
+              blur: getComputedStyle(n, "::after").backdropFilter,
+              bg: w.backgroundColor,
+              border: w.borderTopWidth,
+              overflow: document.documentElement.scrollWidth - document.documentElement.clientWidth,
+            }
+          })
+          expect(look.blur, "no blur").toMatch(/none|^$/)
+          expect(look.bg).toBe(WHITE)
+          expect(look.border).toBe("1px")
+          expect(look.overflow, `no sideways scroll at ${width}`).toBeLessThanOrEqual(0)
+          await expect(dialog.locator(".confirmation-modal__content")).toHaveCSS("font-size", "15px")
+        }
+        const confirm = dialog.getByRole("button", { name, exact: true })
+        await expect(confirm, `${lang} ${width}: button named "${name}"`).toBeVisible()
+        await expect(confirm).toHaveCSS("background-color", RED)
+        await dialog.locator("#confirm-cancel").click()
+        await expect(dialog).toBeHidden()
+      }
+
+      // After the course's side panel was opened and closed, the words are still right.
+      await page.setViewportSize({ width: 1440, height: 900 })
+      await page.goto(`/admin/collections/sessions/${session.id}`)
+      await expect(page.locator('form[data-form-ready="true"]').first()).toBeVisible()
+      await page.locator(".relationship--single-value__drawer-toggler").first().click()
+      const drawer = page.locator(".drawer--is-open, .doc-drawer").first()
+      await expect(drawer).toBeVisible()
+      await page.keyboard.press("Escape")
+      await expect(drawer).toBeHidden()
+      const again = await openDelete()
+      await expect(again.getByRole("button", { name, exact: true })).toBeVisible()
+      await again.locator("#confirm-cancel").click()
+
+      // Deleting a course from inside its side panel says "Delete course".
+      await page.locator(".relationship--single-value__drawer-toggler").first().click()
+      await expect(drawer).toBeVisible()
+      await drawer.locator(".doc-controls__popup .popup-button").click()
+      await page.locator("#action-delete, .popup-button-list__button", { hasText: /delete|eliminar/i }).first().click()
+      const inPanel = page.locator("dialog.confirmation-modal").first()
+      await expect(inPanel.getByRole("button", { name: lang === "en" ? "Delete course" : "Eliminar curso", exact: true })).toBeVisible()
+      await inPanel.locator("#confirm-cancel").click()
+    }
+  } finally {
+    await payload.delete({ collection: "sessions", id: session.id })
+    await payload.delete({ collection: "courses", id: course.id })
+  }
+})
+
+test("dialogs: deleting from a list is red and says Delete", async ({ page, baseURL, admin }) => {
+  test.setTimeout(120_000)
+  const payload = await getTestPayload()
+  const email = `list-${uid()}@example.com`
+  const extra = await payload.create({ collection: "users", data: { email, password: uid() + uid(), role: "staff" } })
+  try {
+    for (const lang of ["en", "es"] as const) {
+      await signIn(page, baseURL!, admin, lang)
+      await page.setViewportSize({ width: 1440, height: 900 })
+      await page.goto(`/admin/collections/users?search=${encodeURIComponent(email)}`)
+      const row = page.locator("tbody tr", { hasText: email })
+      await expect(row).toBeVisible()
+      await row.locator('input[type="checkbox"]').check()
+      await page.locator(".delete-documents__toggle").click()
+      const dialog = page.locator("dialog.confirmation-modal").first()
+      await expect(dialog).toBeVisible()
+      const confirm = dialog.getByRole("button", { name: DELETE_NAMES[lang].list, exact: true })
+      await expect(confirm).toBeVisible()
+      await expect(confirm).toHaveCSS("background-color", RED)
+      await dialog.locator("#confirm-cancel").click()
+    }
+  } finally {
+    await payload.delete({ collection: "users", id: extra.id })
+  }
+})
+
+test("dialogs: leaving with unsaved changes makes staying the main button (page and side panel)", async ({ page, baseURL, admin }) => {
   test.setTimeout(120_000)
   const payload = await getTestPayload()
   const course = await makeCourse(payload, "in_person")
   const session = await makeSession(payload, course.id)
   try {
     await signIn(page, baseURL!, admin)
-    for (const width of [390, 1440]) {
-      await page.setViewportSize({ width, height: 900 })
-      await page.goto(`/admin/collections/sessions/${session.id}`)
-      await expect(page.locator('form[data-form-ready="true"]').first()).toBeVisible()
-      await page.locator(".doc-controls__popup .popup-button").click()
-      await page.locator("#action-delete, .popup-button-list__button", { hasText: /delete/i }).first().click()
-      const dialog = page.locator(".confirmation-modal").first()
-      await expect(dialog).toBeVisible()
-      const look = await dialog.evaluate((n) => {
-        const wrapper = n.querySelector(".confirmation-modal__wrapper")!
-        const w = getComputedStyle(wrapper)
-        return {
-          blur: getComputedStyle(n, "::after").backdropFilter,
-          bg: w.backgroundColor,
-          border: w.borderTopWidth,
-          overflow: document.documentElement.scrollWidth - document.documentElement.clientWidth,
-        }
-      })
-      expect(look.blur, "no blur").toMatch(/none|^$/)
-      expect(look.bg).toBe(WHITE)
-      expect(look.border).toBe("1px")
-      expect(look.overflow, `no sideways scroll at ${width}`).toBeLessThanOrEqual(0)
-      const confirm = dialog.locator("#confirm-action")
-      await expect(confirm).toHaveCSS("background-color", RED)
-      const words = await confirm.locator(".btn__label").evaluate((n) => getComputedStyle(n, "::after").content)
-      expect(words).toMatch(/delete class/i)
-      await dialog.locator("#confirm-cancel").click()
-      await expect(dialog).toBeHidden()
-    }
-
-    // Leaving with unsaved changes: staying is the main style.
     await page.setViewportSize({ width: 1440, height: 900 })
     await page.goto(`/admin/collections/sessions/${session.id}`)
     await page.locator(".field-type.number input").first().fill("9")
     await page.locator(".cff-nav a", { hasText: /orders|pedidos/i }).first().click()
-    const leave = page.locator(".modal--slug-leave-without-saving")
+    const leave = page.locator("dialog#leave-without-saving")
     await expect(leave).toBeVisible()
     await expect(leave.locator("#confirm-cancel")).toHaveCSS("background-color", BRAND)
     await expect(leave.locator("#confirm-action")).toHaveCSS("background-color", WHITE)
     await expect(leave.locator("#confirm-cancel")).toBeFocused()
+    await expect(leave.locator(".confirmation-modal__content")).toHaveCSS("font-size", "15px")
+    await leave.locator("#confirm-cancel").click()
+
+    // The same inside the course's side panel: change a field there, then close the panel.
+    await page.locator(".relationship--single-value__drawer-toggler").first().click()
+    const drawer = page.locator(".drawer--is-open, .doc-drawer").first()
+    await expect(drawer).toBeVisible()
+    await drawer.locator(".field-type input[type=text]").first().fill(`Changed ${uid()}`)
+    await drawer.locator(".drawer__close, .doc-drawer__header-close").first().click()
+    const panelLeave = page.locator("dialog#leave-without-saving-doc-drawer")
+    await expect(panelLeave).toBeVisible()
+    await expect(panelLeave.locator("#confirm-cancel")).toHaveCSS("background-color", BRAND)
+    await expect(panelLeave.locator("#confirm-action")).toHaveCSS("background-color", WHITE)
   } finally {
     await payload.delete({ collection: "sessions", id: session.id })
     await payload.delete({ collection: "courses", id: course.id })

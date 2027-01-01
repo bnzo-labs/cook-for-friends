@@ -26,6 +26,8 @@ import { ItalicFeatureClient as ItalicFeatureClient_e70f5e05f09f93e00b997edb1ef0
 import { MoneyCell as MoneyCell_7e7791bd6a38f6718a1893f0b4210783 } from '../../../modules/catalog/admin/MoneyCell'
 import { EmptyState as EmptyState_926cc3c0b52b275968c680331f4eb4ca } from '../../../admin/EmptyState'
 import { ListHeader as ListHeader_34c7e9c0a694d210850630fed9d1877f } from '../../../admin/ListHeader'
+import { DeleteLabel as DeleteLabel_0133f680e4ce9b3209eff5cc764a5645 } from '@/admin/forms/DeleteLabel'
+import { NewRecordTitle as NewRecordTitle_a66829533c7983ed64b0e62748d85df9 } from '@/admin/forms/NewRecordTitle'
 import { SessionDocTitle as SessionDocTitle_0d1d5728092e6d89cd2544a37db0b770 } from '../../../admin/SessionDocTitle'
 import { DateCell as DateCell_269911e44dce1f7f9181c12933658c05 } from '../../../admin/cells/DateCell'
 import { SeatsMiniBarCell as SeatsMiniBarCell_1e7a7820d2dc40efe564eb9801869656 } from '../../../admin/cells/SeatsMiniBarCell'
@@ -44,7 +46,6 @@ import { MoneyField as MoneyField_8c0d5b8d9ff8677dcdd11134a72d3a1b } from '../..
 import { ArrayCell as ArrayCell_8c0d5b8d9ff8677dcdd11134a72d3a1b } from '../../../modules/desserts/Money'
 import { SettingsWarnings as SettingsWarnings_24922c60fa7440d9215647e3fd14b05c } from '../../../modules/desserts/SettingsWarnings'
 import { AdminNav as AdminNav_70e31a898b2c68d2eb0aec02ff1a4994 } from '@/admin/frame/AdminNav'
-import { DeleteLabel as DeleteLabel_0133f680e4ce9b3209eff5cc764a5645 } from '@/admin/forms/DeleteLabel'
 import { AdminHeader as AdminHeader_2e02e8c85b919acae5ce5d09325ad978 } from '@/admin/frame/AdminHeader'
 import { Icon as Icon_9c7f21efe338c769559b882b536c0ff7 } from '@/admin/Icon'
 import { Logo as Logo_e7bd77da3186b43b37d9ef658548455c } from '@/admin/Logo'
@@ -85,6 +86,8 @@ export const importMap = {
   "/modules/catalog/admin/MoneyCell#MoneyCell": MoneyCell_7e7791bd6a38f6718a1893f0b4210783,
   "/admin/EmptyState#EmptyState": EmptyState_926cc3c0b52b275968c680331f4eb4ca,
   "/admin/ListHeader#ListHeader": ListHeader_34c7e9c0a694d210850630fed9d1877f,
+  "@/admin/forms/DeleteLabel#DeleteLabel": DeleteLabel_0133f680e4ce9b3209eff5cc764a5645,
+  "@/admin/forms/NewRecordTitle#NewRecordTitle": NewRecordTitle_a66829533c7983ed64b0e62748d85df9,
   "/admin/SessionDocTitle#SessionDocTitle": SessionDocTitle_0d1d5728092e6d89cd2544a37db0b770,
   "/admin/cells/DateCell#DateCell": DateCell_269911e44dce1f7f9181c12933658c05,
   "/admin/cells/SeatsMiniBarCell#SeatsMiniBarCell": SeatsMiniBarCell_1e7a7820d2dc40efe564eb9801869656,
@@ -102,7 +105,6 @@ export const importMap = {
   "/modules/desserts/Money#MoneyField": MoneyField_8c0d5b8d9ff8677dcdd11134a72d3a1b,
   "/modules/desserts/Money#ArrayCell": ArrayCell_8c0d5b8d9ff8677dcdd11134a72d3a1b,
   "/modules/desserts/SettingsWarnings#SettingsWarnings": SettingsWarnings_24922c60fa7440d9215647e3fd14b05c,
-  "@/admin/forms/DeleteLabel#DeleteLabel": DeleteLabel_0133f680e4ce9b3209eff5cc764a5645,
   "@/admin/frame/AdminNav#AdminNav": AdminNav_70e31a898b2c68d2eb0aec02ff1a4994,
   "@/admin/frame/AdminHeader#AdminHeader": AdminHeader_2e02e8c85b919acae5ce5d09325ad978,
   "@/admin/Icon#Icon": Icon_9c7f21efe338c769559b882b536c0ff7,

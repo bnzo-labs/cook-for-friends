@@ -242,7 +242,7 @@ test.describe("Session list and detail in both admin languages", () => {
         await page.screenshot({ path: `${prefix}-list.png`, fullPage: true })
 
         await page.goto(`/admin/collections/sessions/${id}`)
-        await expect(page.getByTestId("session-doc-title")).toContainText(weekday)
+        await expect(page.locator("h1.doc-header__title")).toContainText(weekday)
         await expect(page.locator("#field-status")).toBeVisible()
         await page.screenshot({ path: `${prefix}-detail.png`, fullPage: true })
       })

@@ -250,7 +250,7 @@ test.describe.serial("W6-03 admin lists", () => {
       await page.setViewportSize({ width, height: 900 })
       await page.goto(`/admin/collections/sessions/${busy.id}`)
       await settle(page)
-      await expect(page.getByTestId("session-doc-title")).toBeVisible()
+      await expect(page.locator("h1.doc-header__title")).toBeVisible()
       await expect(page.locator("h1:visible")).toHaveCount(1)
       await expect(page.locator(".doc-header__title")).toBeHidden()
       const cut = await page.locator(".doc-controls__meta, .doc-controls__content").evaluateAll((els) => els.filter((el) => el.scrollWidth > el.clientWidth + 1).length)
