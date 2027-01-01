@@ -80,6 +80,8 @@ async function makeBusyClass() {
   const entry = await payload.create({ collection: "waitlist-entries", data: { session: session.id, email: `w6-wait-${uid()}@example.com`, locale: "en", status: "waiting" }, overrideAccess: true })
   return {
     id: session.id,
+    courseTitle: String(course.title),
+    startsAt: String(session.startsAt),
     async remove() {
       const del = (collection: "enrollments" | "orders" | "customers" | "waitlist-entries" | "sessions", id: number) => payload.delete({ collection, id, overrideAccess: true }).catch(() => undefined)
       await del("enrollments", seat.id)
@@ -254,8 +256,13 @@ test.describe.serial("W6-03 admin lists", () => {
       await expect(page.locator("h1:visible")).toHaveCount(1)
       // The course and the date, in the one visible heading.
       // Checked apart: the course name comes before the first comma, the date (with digits) after it.
-      await expect(page.locator("h1.doc-header__title")).toHaveText(/^[^,\d][^,]*,/)
-      await expect(page.locator("h1.doc-header__title")).toHaveText(/,.*\d/)
+      // Compared with the fixture's real course name and start date, not just its shape.
+      const [namePart, ...rest] = (await page.locator("h1.doc-header__title").innerText()).split(",")
+      expect((namePart ?? "").trim(),`course name at ${width}px`).toBe(busy.courseTitle.trim())
+      const start = new Date(busy.startsAt)
+      const days = [start.getUTCDate(), start.getDate(), Number(start.toLocaleDateString("en", { day: "numeric", timeZone: "Europe/Paris" }))]
+      expect(rest.join(",").match(/\d+/g)?.map(Number) ?? [], `date at ${width}px`).toEqual(expect.arrayContaining([expect.any(Number)]))
+      expect(days.some((d) => new RegExp(`\\b${d}\\b`).test(rest.join(","))), `start day ${days.join("/")} in "${rest.join(",")}"`).toBe(true)
       const cut = await page.locator(".doc-controls__meta, .doc-controls__content").evaluateAll((els) => els.filter((el) => el.scrollWidth > el.clientWidth + 1).length)
       expect(cut, `last-modified line cut at ${width}px`).toBe(0)
     }

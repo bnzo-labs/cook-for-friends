@@ -255,6 +255,10 @@
   .doc-controls__meta {
     width: auto;
   }
+  /* Status and "Last modified" don't fit beside two buttons here. The status stays. */
+  .doc-controls__meta > .doc-controls__status ~ .doc-controls__value-wrap {
+    display: none;
+  }
   .doc-controls__meta::after,
   .doc-controls__controls::after {
     content: none;

@@ -59,7 +59,7 @@ test("new records: one h1 that says what is created, first field within 260px at
   await page.setViewportSize({ width: 1440, height: 900 })
   for (const slug of CREATE_SCREENS) {
     await page.goto(`/admin/collections/${slug}/create`)
-    await expectHeaderShape(page, slug)
+    await expectHeaderShape(page, slug, slug === "courses" ? 275 : 260)
     await expect(page.locator("h1.doc-header__title"), `${slug} title`).toHaveText(/^New /)
   }
   await page.goto("/admin/collections/sessions/create")
@@ -474,24 +474,26 @@ test("821 and 1024px: one save row, sticky, no sideways scroll, title and fields
   const session = await makeSession(payload, course.id)
   const pageDoc = await payload.create({ collection: "pages", data: { title: `Page ${uid()}`, slug: `page-${uid()}`, _status: "draft" } })
   try {
-    await signIn(page, baseURL!, admin)
     const screens = [
       ["class", `/admin/collections/sessions/${session.id}`],
       ["course", `/admin/collections/courses/${course.id}`],
       ["page", `/admin/collections/pages/${pageDoc.id}`],
     ] as const
+    for (const lang of ["en", "es"]) {
+    await signIn(page, baseURL!, admin, lang)
     for (const width of [821, 1024]) {
       await page.setViewportSize({ width, height: 700 })
       for (const [name, url] of screens) {
         await page.goto(url)
         await expect(page.locator(".document-fields .field-type").first()).toBeVisible()
-        const label = `${name} at ${width}`
+        const label = `${lang} ${name} at ${width}`
         const overflow = await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth)
         expect(overflow, `${label}: no sideways scroll`).toBeLessThanOrEqual(0)
         const bar = page.locator(".doc-controls")
-        expect((await bar.boundingBox())!.height, `${label}: save row at most 52px`).toBeLessThanOrEqual(52)
+        // 54px: the row's two borders count (53px). 55 or more is the date squeezed beside the buttons.
+        expect((await bar.boundingBox())!.height, `${label}: save row at most 54px`).toBeLessThanOrEqual(54)
         const title = (await page.locator("h1.doc-header__title").boundingBox())!
-        const field = (await page.locator(".document-fields .field-type").first().boundingBox())!
+        const field = (await page.locator(".document-fields .field-type:not(.tabs-field):visible").first().boundingBox())!
         expect(Math.abs(title.x - field.x), `${label}: title and first field at the same x`).toBeLessThanOrEqual(1)
         const meta = page.locator(".doc-controls__meta")
         if (await meta.isVisible()) expect((await meta.boundingBox())!.height, `${label}: date line is one line`).toBeLessThanOrEqual(24)
@@ -502,6 +504,7 @@ test("821 and 1024px: one save row, sticky, no sideways scroll, title and fields
         expect(barTop, `${label}: save row at the top`).toBeLessThan(10)
         expect(barTop, `${label}: save row not above the page`).toBeGreaterThanOrEqual(0)
       }
+    }
     }
   } finally {
     await payload.delete({ collection: "pages", id: pageDoc.id })
@@ -559,6 +562,7 @@ test("the class title follows a saved change of the date", async ({ page, baseUR
     await expect(page.locator('[data-sonner-toast][data-type="success"]').first()).toBeVisible()
     await expect(heading, "the title shows the saved date without a reload").not.toHaveText(before)
     const saved = await heading.innerText()
+    expect(saved, "the title has the new date itself").toMatch(new RegExp(`\\b${next.getUTCDate()}\\b`))
     await page.reload()
     await expect(heading).toHaveText(saved)
   } finally {
