@@ -1,4 +1,4 @@
-import type { Page } from "@playwright/test"
+import type { Locator, Page } from "@playwright/test"
 import { makeCourse, makeSession } from "../test/fixtures"
 import { getTestPayload, uid } from "../test/integration"
 import { expect, test as base } from "./fixtures"
@@ -23,6 +23,8 @@ test.use({ timezoneId: "Asia/Tokyo" })
 const clock = (lang: string, h: number, m: number) =>
   new Intl.DateTimeFormat(lang === "en" ? "en-CA" : "es-419", { timeZone: "UTC", hour: "numeric", minute: "2-digit" }).format(new Date(Date.UTC(2000, 0, 1, h, m)))
 const exact = (text: string) => new RegExp("^" + text.replace(/[.*+?^${}()|[\]\\]/g, "\\$&").replace(/\s/g, "\\s") + "$")
+const LOADING = /Loading…|Cargando…/
+const year = () => new Date().getUTCFullYear() + 1
 
 async function signIn(page: Page, baseURL: string, lang: string, staff: { email: string; password: string }) {
   await page.context().addCookies([{ name: "payload-lng", value: lang, url: baseURL }])
@@ -33,14 +35,61 @@ async function signIn(page: Page, baseURL: string, lang: string, staff: { email:
   await page.waitForURL(/\/admin\/?$/)
 }
 
+/** The times in the list only: the page also holds native selects with their own options. */
+const timeOptions = (page: Page) => page.getByRole("listbox").getByRole("option")
+const openDetails = (page: Page, field: string) => page.locator(field).evaluate(el => { (el.closest("details") as HTMLDetailsElement).open = true })
+
+/** Picks the course, waits for its values, and types everything the class needs. The start comes from the list. */
+async function fillAll(page: Page, lang: string, courseId: number, date: string) {
+  await page.selectOption("#add-course", String(courseId))
+  await expect(page.locator(".cff-create").getByText(LOADING)).toHaveCount(0)
+  await page.fill("#add-date", date)
+  await page.locator("#add-start").click()
+  await timeOptions(page).filter({ hasText: exact(clock(lang, 18, 30)) }).click()
+  await page.locator("#add-end").fill("20:15")
+  await page.keyboard.press("Tab")
+  await page.fill("#add-capacity", "8")
+  await openDetails(page, "#add-level")
+  await page.selectOption("#add-level", "advanced")
+  await page.fill("#add-notes", "Bring an apron")
+  await openDetails(page, "#add-city")
+  await page.fill("#add-city", "Québec")
+}
+
+async function expectFilled(page: Page, lang: string, courseId: number, date: string) {
+  await expect(page.locator("#add-course")).toHaveValue(String(courseId))
+  await expect(page.locator("#add-date")).toHaveValue(new RegExp(date.slice(0, 4)))
+  await expect(page.locator("#add-start")).toHaveValue(exact(clock(lang, 18, 30)))
+  await expect(page.locator("#add-end")).toHaveValue(exact(clock(lang, 20, 15)))
+  await expect(page.locator("#add-capacity")).toHaveValue("8")
+  await expect(page.locator("#add-level")).toHaveValue("advanced")
+  await expect(page.locator("#add-notes")).toHaveValue("Bring an apron")
+  await expect(page.locator("#add-city")).toHaveValue("Québec")
+}
+
+async function expectEmpty(page: Page) {
+  for (const field of ["#add-course", "#add-date", "#add-start", "#add-end", "#add-capacity", "#add-level", "#add-notes", "#add-city"]) {
+    await expect(page.locator(field), field).toHaveValue("")
+  }
+}
+
+const restoredLine = (page: Page) => page.locator(".cff-restored")
+const startOver = (lang: string) => new RegExp(lang === "en" ? "^Start over$" : "^Empezar de nuevo$")
+const keptText = (lang: string) => (lang === "en" ? "We kept what you typed." : "Guardamos lo que escribiste.")
+
+async function cleanUp(course: { id: number }) {
+  const payload = await getTestPayload()
+  await payload.delete({ collection: "sessions", where: { course: { equals: course.id } } })
+  await payload.delete({ collection: "courses", id: course.id })
+}
+
 for (const lang of ["en", "es"]) {
   test("pickers, more options and saved times in " + lang, async ({ page, baseURL, staff }) => {
     test.setTimeout(120000)
     const payload = await getTestPayload()
     const course = await makeCourse(payload, "in_person", "published")
-    const year = new Date().getUTCFullYear() + 1
     const january = lang === "en"
-    const date = year + (january ? "-01-15" : "-07-15")
+    const date = year() + (january ? "-01-15" : "-07-15")
     try {
       await signIn(page, baseURL!, lang, staff)
       const form = page.locator(".cff-create")
@@ -67,7 +116,7 @@ for (const lang of ["en", "es"]) {
         const start = page.locator("#add-start")
         await start.click()
         await expect(start).toHaveAttribute("aria-expanded", "true")
-        expect(await page.getByRole("option").count()).toBe(48)
+        await expect(timeOptions(page)).toHaveCount(48)
         const list = await page.getByRole("listbox").boundingBox()
         expect(list && list.height >= 5 * 30 && list.x >= 0 && list.x + list.width <= width).toBe(true)
         await page.keyboard.press("ArrowDown")
@@ -79,20 +128,18 @@ for (const lang of ["en", "es"]) {
         await expect(form).toBeVisible()
       }
 
-      // Date by typing, start from the list by its exact text, end typed in another format.
+      // The end list only holds times after the start, and the first one is 7:00 p.m.
       await page.fill("#add-date", date)
       await page.locator("#add-start").click()
-      await page.getByRole("option", { name: exact(clock(lang, 18, 30)) }).click()
+      await timeOptions(page).filter({ hasText: exact(clock(lang, 18, 30)) }).click()
       await expect(page.locator("#add-start")).toHaveValue(exact(clock(lang, 18, 30)))
       await page.locator("#add-end").click()
-      // The end list only holds later times, and the first one is 7:00 p.m.
-      await expect(page.getByRole("option").first()).toHaveText(exact(clock(lang, 19, 0)))
-      expect(await page.getByRole("option", { name: exact(clock(lang, 18, 30)) }).count()).toBe(0)
+      await expect(timeOptions(page).first()).toHaveText(exact(clock(lang, 19, 0)))
+      await expect(timeOptions(page).filter({ hasText: exact(clock(lang, 18, 30)) })).toHaveCount(0)
       await page.keyboard.press("Escape")
       await page.fill("#add-end", lang === "en" ? "8:15 p.m." : "8:15 p. m.")
       await page.keyboard.press("Tab")
       await expect(page.locator("#add-end")).toHaveValue(exact(clock(lang, 20, 15)))
-      await page.fill("#add-capacity", "8")
       // Once chosen, the date shows its weekday.
       await page.locator("#add-date").blur()
       await expect(page.locator("#add-date")).toHaveValue(/\b2\d{3}\b/)
@@ -111,28 +158,34 @@ for (const lang of ["en", "es"]) {
       await place.click()
       await expect(page.locator("#add-notes")).toHaveValue("Bring an apron")
 
-      // Choosing a course keeps level and notes, and waits until the last class's values have loaded.
+      // Choosing a course keeps level and notes, and resets the times to the last class's.
       await page.selectOption("#add-course", String(course.id))
       await expect(form.getByText(/\$\d/)).toBeVisible()
-      await expect(form.getByText(/Loading…|Cargando…/)).toHaveCount(0)
+      await expect(form.getByText(LOADING)).toHaveCount(0)
       await expect(page.locator("#add-level")).toHaveValue("advanced")
       await expect(page.locator("#add-notes")).toHaveValue("Bring an apron")
-      await page.locator("#add-start").fill("6:30 pm")
-      await page.locator("#add-end").fill("20:15")
+      // Now, with the course loaded, the PM time is chosen from the list, and that choice is what is saved.
+      await page.locator("#add-start").click()
+      await timeOptions(page).filter({ hasText: exact(clock(lang, 18, 30)) }).click()
+      await expect(page.locator("#add-start")).toHaveValue(exact(clock(lang, 18, 30)))
+      await page.locator("#add-end").click()
+      await timeOptions(page).filter({ hasText: exact(clock(lang, 20, 0)) }).click()
+      await expect(page.locator("#add-end")).toHaveValue(exact(clock(lang, 20, 0)))
       await page.fill("#add-capacity", "8")
 
       await form.locator("button[type=submit]").click()
       await page.waitForURL(/class=\d+/)
       const id = Number(new URL(page.url()).searchParams.get("class"))
       const saved = await payload.findByID({ collection: "sessions", id })
-      const next = (t: string) => new Date(Date.parse(date + "T" + t + "Z") + 86400000).toISOString()
-      expect(saved.startsAt).toBe(date + (january ? "T23:30:00.000Z" : "T22:30:00.000Z"))
-      expect(saved.endsAt).toBe(next(january ? "01:15:00.000" : "00:15:00.000"))
+      // 18:30 to 20:00 in Montréal, whatever the browser's zone: UTC-5 in January, UTC-4 in July.
+      const shift = january ? 5 : 4
+      const utc = (hour: number, minute: number) => new Date(Date.parse(date + "T00:00:00.000Z") + ((hour + shift) * 60 + minute) * 60000).toISOString()
+      expect(saved.startsAt).toBe(utc(18, 30))
+      expect(saved.endsAt).toBe(utc(20, 0))
       expect(saved.level).toBe("advanced")
       expect(saved.notes).toBe("Bring an apron")
     } finally {
-      await payload.delete({ collection: "sessions", where: { course: { equals: course.id } } })
-      await payload.delete({ collection: "courses", id: course.id })
+      await cleanUp(course)
     }
   })
 
@@ -140,13 +193,13 @@ for (const lang of ["en", "es"]) {
     test.setTimeout(120000)
     const payload = await getTestPayload()
     const course = await makeCourse(payload, "in_person", "published")
-    const date = new Date().getUTCFullYear() + 1 + "-01-15"
+    const date = year() + "-01-15"
     try {
       await signIn(page, baseURL!, lang, staff)
       const form = page.locator(".cff-create")
       await page.locator(".cff-add").press("Enter")
       await page.selectOption("#add-course", String(course.id))
-      await expect(form.getByText(/Loading…|Cargando…/)).toHaveCount(0)
+      await expect(form.getByText(LOADING)).toHaveCount(0)
       await page.fill("#add-date", date)
       await page.fill("#add-start", "6:15 pm")
       await page.keyboard.press("Tab")
@@ -175,13 +228,73 @@ for (const lang of ["en", "es"]) {
       await page.waitForURL(/class=\d+/)
       expect((await payload.find({ collection: "sessions", where: { course: { equals: course.id } } })).totalDocs).toBe(1)
     } finally {
-      await payload.delete({ collection: "sessions", where: { course: { equals: course.id } } })
-      await payload.delete({ collection: "courses", id: course.id })
+      await cleanUp(course)
     }
   })
 
-  test("every way out asks first, and a failed save keeps everything in " + lang, async ({ page, baseURL, staff }) => {
+  test("the date: Enter keeps what was typed, the calendar closes, the list keeps its scroll in " + lang, async ({ page, baseURL, staff }) => {
     test.setTimeout(120000)
+    await signIn(page, baseURL!, lang, staff)
+    await page.setViewportSize({ width: 1440, height: 900 })
+    const form = page.locator(".cff-create")
+    const popper = page.locator(".react-datepicker-popper")
+    const date = page.locator("#add-date")
+    await page.locator(".cff-add").press("Enter")
+    await expect(form).toBeVisible()
+
+    // Fix 2: a wrong date plus Enter is not turned into today.
+    await date.fill("2027-13-4")
+    await date.press("Enter")
+    await expect(date).toHaveValue("2027-13-4")
+    await expect(date).toHaveAttribute("aria-invalid", "true")
+    await expect(page.locator("#err-date")).toBeVisible()
+    await expect(popper).toHaveCount(0)
+    // A valid typed date plus Enter keeps that date.
+    const good = year() + "-01-15"
+    await date.fill(good)
+    await date.press("Enter")
+    await expect(date).toHaveValue(new RegExp(String(year())))
+    await expect(date).toHaveAttribute("aria-invalid", "false")
+    // Choosing a day with the arrow keys and Enter inside the calendar still works.
+    await date.fill("")
+    await date.click()
+    await expect(popper).toBeVisible()
+    await page.keyboard.press("ArrowDown")
+    await page.keyboard.press("ArrowRight")
+    await page.keyboard.press("Enter")
+    await expect(date).toHaveValue(/\b2\d{3}\b/)
+    await expect(popper).toHaveCount(0)
+
+    // Fix 3: the calendar closes when focus leaves, by Tab and by a click on another field.
+    await date.fill(good)
+    await expect(popper).toBeVisible()
+    await page.keyboard.press("Tab")
+    await expect(popper).toHaveCount(0)
+    await date.click()
+    await expect(popper).toBeVisible()
+    await page.locator("#add-capacity").click()
+    await expect(popper).toHaveCount(0)
+    await date.fill(good)
+    await page.locator("#add-start").focus()
+    await expect(popper).toHaveCount(0)
+    // It no longer covers the button.
+    await expect(form.locator("button[type=submit]")).toBeVisible()
+    await form.locator("button[type=submit]").click({ trial: true })
+
+    // Fix 4: scrolling the time list by hand is not undone.
+    const start = page.locator("#add-start")
+    await start.fill("18:30")
+    await start.press("Tab")
+    await start.click()
+    const list: Locator = page.getByRole("listbox")
+    await expect(list).toBeVisible()
+    await list.evaluate(el => { el.scrollTop = 0; el.dispatchEvent(new Event("scroll")) })
+    await page.evaluate(() => new Promise(done => requestAnimationFrame(() => requestAnimationFrame(done))))
+    expect(await list.evaluate(el => el.scrollTop)).toBe(0)
+  })
+
+  test("every way out asks first, and a failed save keeps everything in " + lang, async ({ page, baseURL, staff }) => {
+    test.setTimeout(150000)
     const payload = await getTestPayload()
     const course = await makeCourse(payload, "in_person", "published")
     const other = await makeSession(payload, course.id, 6)
@@ -194,14 +307,19 @@ for (const lang of ["en", "es"]) {
         await page.goto("/admin")
         await page.locator(".cff-add").press("Enter")
         await expect(form).toBeVisible()
-        await page.locator("#add-city").evaluate(el => { (el.closest("details") as HTMLDetailsElement).open = true })
+        await openDetails(page, "#add-city")
         await page.fill("#add-city", "Québec")
       }
       const wayOut: Record<string, () => Promise<unknown>> = {
         "another class": () => page.locator("a[data-class-id]").first().click(),
         "the menu": () => page.locator("nav a[href^='/admin/collections/']").first().click(),
         "the panel's close": () => page.locator(".cff-panel__close").click(),
-        "Back": () => page.goBack(),
+        "next week": () => page.getByRole("link", { name: /^(Next week|Semana siguiente)$/ }).click(),
+        "a search result": async () => {
+          const box = page.locator(".cff-top [role=combobox]")
+          await box.fill("Test in_person")
+          await page.locator("#cff-results [aria-selected=true]").click()
+        },
       }
       for (const [name, go] of Object.entries(wayOut)) {
         // Keep editing: stay, with everything typed.
@@ -224,15 +342,24 @@ for (const lang of ["en", "es"]) {
 
       // A click that opens another tab doesn't ask.
       await open()
-      const [tab] = await Promise.all([page.context().waitForEvent("page"), page.locator("a[data-class-id]").first().click({ modifiers: ["Control"] })])
+      const [tab] = await Promise.all([page.context().waitForEvent("page"), page.locator("a[data-class-id]").first().click({ modifiers: ["ControlOrMeta"] })])
       await tab.close()
       await expect(dialog).toBeHidden()
       await expect(form).toBeVisible()
 
+      // A link for this very tab asks, even when it says _top or _parent.
+      for (const target of ["_top", "_PARENT"]) {
+        await page.locator("a[data-class-id]").first().evaluate((a, t) => a.setAttribute("target", t), target)
+        await page.locator("a[data-class-id]").first().click()
+        await expect(dialog, target).toBeVisible()
+        await dialog.locator(".cff-keep__main").click()
+        await expect(form).toBeVisible()
+      }
+
       // A failed save keeps everything typed.
       await page.selectOption("#add-course", String(course.id))
-      await expect(form.getByText(/Loading…|Cargando…/)).toHaveCount(0)
-      await page.fill("#add-date", new Date().getUTCFullYear() + 1 + "-01-15")
+      await expect(form.getByText(LOADING)).toHaveCount(0)
+      await page.fill("#add-date", year() + "-01-15")
       await page.fill("#add-start", "6:30 p.m.")
       await page.fill("#add-end", "8:15 p.m.")
       await page.fill("#add-capacity", "8")
@@ -249,8 +376,89 @@ for (const lang of ["en", "es"]) {
       await page.goBack()
       await expect(dialog).toHaveCount(0)
     } finally {
-      await payload.delete({ collection: "sessions", where: { course: { equals: course.id } } })
-      await payload.delete({ collection: "courses", id: course.id })
+      await cleanUp(course)
+    }
+  })
+
+  test("Back and Forward keep what was typed, and the draft is cleared when it should be in " + lang, async ({ page, baseURL, staff }) => {
+    test.setTimeout(180000)
+    const payload = await getTestPayload()
+    const course = await makeCourse(payload, "in_person", "published")
+    const date = year() + "-01-15"
+    try {
+      await signIn(page, baseURL!, lang, staff)
+      const form = page.locator(".cff-create")
+      const dialog = page.locator("dialog.cff-keep")
+      const add = page.locator(".cff-add")
+      await add.press("Enter")
+      await expect(form).toBeVisible()
+      await expect(restoredLine(page)).toBeEmpty()
+      await fillAll(page, lang, course.id, date)
+
+      // Back leaves without asking. Opening it again brings every value back, with the line and a way to start over.
+      await page.goBack()
+      await expect(form).toHaveCount(0)
+      await expect(dialog).toHaveCount(0)
+      await page.goForward()
+      await expect(form).toBeVisible()
+      await expect(restoredLine(page)).toContainText(keptText(lang))
+      await expectFilled(page, lang, course.id, date)
+      for (const width of [390, 1440]) {
+        await page.setViewportSize({ width, height: 900 })
+        await page.screenshot({ path: `test-results/w6-11a/restored-${lang}-${width}.png` })
+      }
+      // Via the button too, in the same tab.
+      await page.goBack()
+      await expect(form).toHaveCount(0)
+      await add.press("Enter")
+      await expect(form).toBeVisible()
+      await expectFilled(page, lang, course.id, date)
+      // It counts as typed: a way out asks.
+      await page.locator(".cff-panel__close").click()
+      await expect(dialog).toBeVisible()
+      await dialog.locator(".cff-keep__main").click()
+      await expectFilled(page, lang, course.id, date)
+
+      // A failed save keeps the draft.
+      await page.route("**/admin?add=1", route => route.abort("failed"), { times: 1 })
+      await form.locator("button[type=submit]").click()
+      await expect(form.getByRole("alert")).toBeVisible()
+      await page.goBack()
+      await expect(form).toHaveCount(0)
+      await page.goForward()
+      await expectFilled(page, lang, course.id, date)
+
+      // Start over: the values the panel opens with, and nothing comes back afterwards.
+      await restoredLine(page).getByRole("button", { name: startOver(lang) }).click()
+      await expect(restoredLine(page)).toBeEmpty()
+      await expectEmpty(page)
+      await page.goBack()
+      await page.goForward()
+      await expectEmpty(page)
+      await expect(restoredLine(page)).toBeEmpty()
+
+      // Discard clears it.
+      await fillAll(page, lang, course.id, date)
+      await page.locator("nav a[href^='/admin/collections/']").first().click()
+      await dialog.getByRole("button", { name: /Discard|Descartar/ }).click()
+      await expect(form).toHaveCount(0)
+      await page.goto("/admin")
+      await add.press("Enter")
+      await expect(form).toBeVisible()
+      await expectEmpty(page)
+      await expect(restoredLine(page)).toBeEmpty()
+
+      // A save that worked clears it.
+      await fillAll(page, lang, course.id, date)
+      await form.locator("button[type=submit]").click()
+      await page.waitForURL(/class=\d+/)
+      await page.goto("/admin")
+      await add.press("Enter")
+      await expect(form).toBeVisible()
+      await expectEmpty(page)
+      await expect(restoredLine(page)).toBeEmpty()
+    } finally {
+      await cleanUp(course)
     }
   })
 }

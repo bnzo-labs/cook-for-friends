@@ -99,3 +99,5 @@
 .cff-keep__actions { display: flex; flex-wrap: wrap; gap: 8px; }
 .cff-keep .cff-keep__main { background: var(--cf-brand); border-color: var(--cf-brand); color: white; font-weight: 600; }
 .cff-keep .cff-keep__main:hover { background: var(--cf-brand-dark); }
+.cff-restored { display: flex; flex-wrap: wrap; align-items: baseline; gap: 0 12px; margin-top: 14px; }
+.cff-create .cff-restored__reset { min-height: 44px; padding: 0; background: none; border: 0; color: var(--cf-brand); font: inherit; text-decoration: underline; text-underline-offset: 3px; cursor: pointer; }

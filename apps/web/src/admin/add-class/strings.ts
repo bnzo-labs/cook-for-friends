@@ -12,7 +12,7 @@ export const labels = {
     seats: "Enter a whole number of at least 1.", url: "Enter a full http or https link.",
     level: "Level", levelNone: "Same as the course", beginner: "Beginner", intermediate: "Intermediate", advanced: "Advanced",
     notes: "Notes", notesHint: "Internal notes. Participants don’t see them.", levelBad: "Choose one of the levels.",
-    timeHint: "h:mm p.m.",keepTitle: "Discard this class?", keepBody: "What you typed has not been saved.",
+    timeHint: "h:mm p.m.", restored: "We kept what you typed.", startOver: "Start over", keepTitle: "Discard this class?", keepBody: "What you typed has not been saved.",
     keep: "Keep editing", discard: "Discard",
   },
   es: {
@@ -28,7 +28,7 @@ export const labels = {
     seats: "Indica un número entero de al menos 1.", url: "Indica un enlace completo con http o https.",
     level: "Nivel", levelNone: "El del curso", beginner: "Principiante", intermediate: "Intermedio", advanced: "Avanzado",
     notes: "Notas", notesHint: "Notas internas. Los participantes no las ven.", levelBad: "Elige uno de los niveles.",
-    timeHint: "h:mm p.m.",keepTitle: "¿Descartar esta clase?", keepBody: "Lo que escribiste no se ha guardado.",
+    timeHint: "h:mm p.m.", restored: "Guardamos lo que escribiste.", startOver: "Empezar de nuevo", keepTitle: "¿Descartar esta clase?", keepBody: "Lo que escribiste no se ha guardado.",
     keep: "Seguir editando", discard: "Descartar",
   },
 }

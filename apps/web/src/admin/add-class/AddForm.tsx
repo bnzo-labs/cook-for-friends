@@ -5,6 +5,7 @@ import { strings, type Lang } from "../frame/strings"
 import { longDate } from "../home/format"
 import { mondayOf } from "../home/week"
 import { previous, sameDay, saveClass } from "./data"
+import { clearDraft, draftKey, readDraft, writeDraft } from "./draft"
 import { DayPicker, TimePicker } from "./Pickers"
 import { blank, validDay, validate, type Draft, type Errors } from "./rules"
 import { labels } from "./strings"
@@ -14,7 +15,7 @@ type Course = { id: number; title: string; price: number; draft: boolean; sync: 
 type Field = keyof Draft
 const LEVELS = ["beginner", "intermediate", "advanced"] as const
 
-export function AddForm({ courses, admin, lang, heading }: { courses: Course[]; admin: string; lang: Lang; heading: string; closeHref?: string }) {
+export function AddForm({ courses, admin, lang, heading, user }: { courses: Course[]; admin: string; user: string; lang: Lang; heading: string; closeHref?: string }) {
   const t = labels[lang]
   const [draft, setDraft] = useState(blank)
   const [errors, setErrors] = useState<Errors>({})
@@ -27,7 +28,48 @@ export function AddForm({ courses, admin, lang, heading }: { courses: Course[]; 
   const course = courses.find(c => String(c.id) === draft.course)
   // Text that is not a valid date or time yet counts too: it is in the draft as typed.
   const dirty = (Object.keys(blank) as Field[]).some(k => draft[k] !== blank[k])
-  const { dialog, leave, onClose, discard } = useLeaveGuard(dirty)
+  const storageKey = user ? draftKey(user) : null
+  const [restored, setRestored] = useState(false)
+  const [ready, setReady] = useState(false)
+  const frozen = useRef(false)
+  const started = useRef(false)
+  const { dialog, leave, onClose, discard } = useLeaveGuard(dirty, () => {
+    frozen.current = true
+    if (storageKey) clearDraft(storageKey)
+  })
+
+  // Read after mount, so the server and the first browser render match. Nothing loads over what comes back.
+  useEffect(() => {
+    if (started.current) return
+    started.current = true
+    const saved = storageKey ? readDraft(storageKey) : null
+    /* eslint-disable react-hooks/set-state-in-effect -- storage only exists in the browser, so it is read after mount */
+    if (saved) {
+      setDraft({ ...saved, course: courses.some(c => String(c.id) === saved.course) ? saved.course : "" })
+      setRestored(true)
+    }
+    setReady(true)
+    /* eslint-enable react-hooks/set-state-in-effect */
+  }, [storageKey, courses])
+
+  // Keep the typed values while the form is dirty. A failed save changes nothing, so the draft stays.
+  useEffect(() => {
+    if (!ready || !storageKey || frozen.current) return
+    if (dirty) writeDraft(storageKey, draft)
+    else clearDraft(storageKey)
+  }, [ready, dirty, draft, storageKey])
+
+  function startOver() {
+    sequence.current++
+    if (storageKey) clearDraft(storageKey)
+    setDraft(blank)
+    setErrors({})
+    setNotice("")
+    setSchedule("")
+    setLoading(false)
+    setRestored(false)
+    document.getElementById("add-course")?.focus()
+  }
 
   useEffect(() => {
     document.getElementById(heading)?.focus()
@@ -86,6 +128,8 @@ export function AddForm({ courses, admin, lang, heading }: { courses: Course[]; 
     try {
       const result = await saveClass(draft, lang)
       if ("id" in result) {
+        frozen.current = true
+        if (storageKey) clearDraft(storageKey)
         leave()
         window.location.replace(admin + "?week=" + mondayOf(draft.date) + "&class=" + result.id)
         return
@@ -152,6 +196,9 @@ export function AddForm({ courses, admin, lang, heading }: { courses: Course[]; 
   const place = [draft.name, draft.address, draft.city, draft.postalCode].filter(Boolean).join(", ")
   return (
     <form className="cff-create" noValidate onSubmit={submit}>
+      <div role="status" className="cff-restored">
+        {restored && <><span>{t.restored}</span><button type="button" className="cff-restored__reset" disabled={saving} onClick={startOver}>{t.startOver}</button></>}
+      </div>
       <fieldset disabled={saving}>
         {field("course")}
         <div aria-live="polite">

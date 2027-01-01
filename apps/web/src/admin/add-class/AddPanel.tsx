@@ -20,7 +20,7 @@ export async function AddPanel({ req, lang, closeHref }: { req: PayloadRequest; 
     <section className="cff-panel" aria-labelledby={PANEL_HEADING}>
       <PanelHead closeHref={closeHref} words={t} title={t.addClass} />
       {result ? (
-        <AddForm admin={admin} closeHref={closeHref} lang={lang} heading={PANEL_HEADING} courses={result.docs.map(c => ({
+        <AddForm user={req.user ? String(req.user.id) : ""} admin={admin} closeHref={closeHref} lang={lang} heading={PANEL_HEADING} courses={result.docs.map(c => ({
           id: c.id, title: c.title, price: c.price, draft: c._status !== "published" || c.status !== "published", sync: c.stripeSyncStatus !== "synced" || !c.stripePriceId,
         }))} />
       ) : (

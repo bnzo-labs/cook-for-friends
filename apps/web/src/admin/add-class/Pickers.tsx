@@ -1,7 +1,7 @@
 "use client"
 
 import { DatePicker } from "@payloadcms/ui"
-import { useEffect, useId, useLayoutEffect, useRef, useState, type KeyboardEvent, type Ref } from "react"
+import { useEffect, useId, useLayoutEffect, useRef, useState, type FocusEvent, type KeyboardEvent, type Ref } from "react"
 import type { Lang } from "../frame/strings"
 import { formatTime, weekdayDate } from "../home/format"
 import { dayKeyOf } from "../home/week"
@@ -43,13 +43,27 @@ function Shell({ id, label, error, children, ...rest }: { id: string; label: str
 const errorId = (c: Common) => (c.error ? "err-" + c.id.replace(/^add-/, "") : undefined)
 
 /** The text box the calendar shows: it keeps whatever was typed, even when it is not a date yet. */
-function DayInput({ text, onText, ref, ...props }: { text: string; onText: (text: string) => void; ref?: Ref<HTMLInputElement> } & Record<string, unknown>) {
+function DayInput({ text, onText, onEnter, ref, ...props }: { text: string; onText: (text: string) => void; onEnter: () => void; ref?: Ref<HTMLInputElement> } & Record<string, unknown>) {
   // The calendar's own onChange would throw away text it cannot read, so typing never goes to it.
   const rest = { ...props }
   delete rest.value
   delete rest.onChange
-  return <input {...rest} ref={ref} type="text" value={text} onChange={e => onText(e.target.value)} />
+  const calendarKeys = rest.onKeyDown as ((e: KeyboardEvent<HTMLInputElement>) => void) | undefined
+  delete rest.onKeyDown
+  // Enter with text in the box is about that text. The calendar's own Enter would pick its preselected day (today).
+  const onKeyDown = (e: KeyboardEvent<HTMLInputElement>) => {
+    if (e.key === "Enter" && text.trim()) {
+      e.preventDefault()
+      onEnter()
+      return
+    }
+    calendarKeys?.(e)
+  }
+  return <input {...rest} ref={ref} type="text" value={text} onKeyDown={onKeyDown} onChange={e => onText(e.target.value)} />
 }
+
+/** Closes the calendar the way a click elsewhere does: the calendar listens for that on the document. */
+const closeCalendar = () => document.body.dispatchEvent(new MouseEvent("mousedown", { bubbles: true }))
 
 export function DayPicker(c: Common & { now?: Date }) {
   const guard = useEscapeGuard()
@@ -70,8 +84,18 @@ export function DayPicker(c: Common & { now?: Date }) {
     if (day) setText(dayLabel(day, c.lang))
     c.onBlur?.(day ?? text.trim())
   }
+  // Enter: a date that reads is kept as typed, one that doesn't stays typed with its error.
+  const enter = () => {
+    blur()
+    closeCalendar()
+  }
+  // The calendar closes when focus leaves the field and the calendar, whichever way it goes.
+  const focusOut = (e: FocusEvent<HTMLDivElement>) => {
+    const next = e.relatedTarget as Node | null
+    if (next && !e.currentTarget.contains(next)) closeCalendar()
+  }
   return (
-    <Shell id={c.id} label={c.label} error={c.error} {...guard}>
+    <Shell id={c.id} label={c.label} error={c.error} onBlur={focusOut} {...guard}>
       <DatePicker
         value={dayToDate(c.value)} readOnly={c.disabled} minDate={today} placeholder="yyyy-mm-dd"
         pickerAppearance="default" displayFormat="yyyy-MM-dd"
@@ -84,7 +108,7 @@ export function DayPicker(c: Common & { now?: Date }) {
           // Payload's own onChange moves the time of day; the draft wants the calendar day as it was clicked.
           onChange: (d: Date | null) => { if (d instanceof Date && !Number.isNaN(+d)) c.onChange(dateToDay(d)) },
           onBlur: blur,
-          customInput: <DayInput text={text} onText={onText} />,
+          customInput: <DayInput text={text} onText={onText} onEnter={enter} />,
         }}
       />
     </Shell>
@@ -129,11 +153,11 @@ export function TimePicker(c: Common & { after?: string }) {
   }, [shown])
 
   const current = slots.indexOf(c.value)
+  // Only when the list opens or the active row changes: scrolling by hand renders too, and must not be undone.
+  const target = active >= 0 ? slots[active] : slots[current]
   useEffect(() => {
-    if (!shown) return
-    const item = active >= 0 ? slots[active] : slots[current]
-    if (item) menu.current?.querySelector<HTMLElement>("#" + CSS.escape(optionId(item)))?.scrollIntoView({ block: "nearest" })
-  })
+    if (shown && target) menu.current?.querySelector<HTMLElement>("#" + CSS.escape(`${list}-${target.replace(":", "")}`))?.scrollIntoView({ block: "nearest" })
+  }, [shown, target, list])
 
   const close = () => { setOpen(false); setActive(-1) }
   const choose = (slot: string) => {
