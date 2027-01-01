@@ -128,28 +128,152 @@
 .template-default:has([data-testid="session-doc-title"]) .step-nav > span:has(+ .step-nav__last) {
   display: none;
 }
-.doc-controls__wrapper,
-.doc-controls__content,
-.doc-controls__meta {
+
+/* ── Edit screens (W6-10c): one title, one row with the save buttons ──────────
+   Top to bottom: breadcrumb (above), title, then a single row with "Modified · Created" at the
+   left and Save at the right. The row stays at the top while a long form scrolls. */
+:root {
+  --doc-controls-height: 52px;
+}
+.doc-header {
+  margin: 0;
+  padding: 8px 0;
+}
+.doc-header::after {
+  content: none;
+}
+.doc-header__header {
+  min-height: 0;
+  gap: 8px 16px;
+}
+.doc-header__title {
+  padding: 0;
+  font: 600 20px/28px "Source Sans 3", system-ui, sans-serif;
+  letter-spacing: -0.005em;
+  color: var(--cf-ink);
+}
+/* "API" is a developer tab: nobody sees it. With only "Edit" left, the tab strip goes too. */
+.doc-tabs__tabs > li:has(a[href$="/api"]) {
+  display: none;
+}
+.doc-tabs:not(:has(.doc-tabs__tabs > li:nth-child(3))) {
+  display: none;
+}
+/* A new record has no name yet, so Payload's title would read "[Untitled]". The row below
+   already says what is being created ("New class"): that line becomes the title. */
+.template-default:has(.collection-edit:not(.collection-edit--is-editing)) .doc-header__title {
+  display: none;
+}
+.collection-edit:not(.collection-edit--is-editing) .doc-controls__list-item > .doc-controls__value {
+  overflow: visible;
+  text-transform: lowercase;
+  white-space: normal;
+  font: 600 20px/28px "Source Sans 3", system-ui, sans-serif;
+  letter-spacing: -0.005em;
+  color: var(--cf-ink);
+}
+.collection-edit:not(.collection-edit--is-editing) .doc-controls__list-item > .doc-controls__value::first-letter {
+  text-transform: uppercase;
+}
+
+.doc-controls {
+  background: #fff;
+  border-bottom: 1px solid var(--cf-line);
+  box-shadow: none;
+}
+/* Payload blurs what scrolls under its bar; here the bar is plain white. */
+.doc-controls::before,
+.doc-controls::after,
+.doc-controls__divider {
+  content: none;
+  display: none;
+}
+.doc-controls__wrapper {
+  align-items: center;
+  gap: 8px 16px;
+  height: auto;
+  min-height: var(--doc-controls-height);
+  padding: 0;
+}
+.doc-controls__content {
+  flex: 1 1 0;
   min-width: 0;
+  padding: 0;
+  overflow: visible;
+}
+.doc-controls__meta {
   flex-wrap: wrap;
+  align-items: center;
+  gap: 0 8px;
+  min-width: 0;
+  font: 400 13px/18px "Source Sans 3", system-ui, sans-serif;
+  color: var(--cf-soft);
 }
 .doc-controls__list-item,
 .doc-controls__value {
+  min-width: 0;
   white-space: normal;
   overflow: visible;
   text-overflow: clip;
   overflow-wrap: anywhere;
 }
-@media (max-width: 820px) {
+.doc-controls__label,
+.doc-controls__value-wrap .doc-controls__value {
+  color: var(--cf-soft);
+  font: 400 13px/18px "Source Sans 3", system-ui, sans-serif;
+}
+.doc-controls__value-wrap + .doc-controls__value-wrap::before {
+  content: "·";
+  margin-right: 8px;
+}
+.doc-controls__controls-wrapper {
+  flex-shrink: 0;
+}
+.document-fields__edit {
+  padding-top: 20px;
+}
+.cff-doc-title {
+  margin-bottom: 8px;
+}
+
+/* Up to 1024px Payload puts the meta line above the buttons and keeps only the buttons at
+   the top. Same here, but the row sticks to the top of the form itself, not the top of the
+   screen minus a fixed guess, and the bottom bar is never covered. */
+@media (max-width: 1024px) {
+  .doc-controls,
   .doc-controls__wrapper {
-    flex-direction: column;
-    align-items: stretch;
-    gap: 8px;
+    display: contents;
   }
+  .doc-controls__content {
+    padding: 4px var(--gutter-h) 8px;
+  }
+  .doc-controls__controls-wrapper {
+    position: sticky;
+    top: 0;
+    z-index: 5;
+    width: 100%;
+    min-height: var(--doc-controls-height);
+    padding: 0 var(--gutter-h);
+    background: #fff;
+    border-top: 1px solid var(--cf-line);
+    border-bottom: 1px solid var(--cf-line);
+    box-sizing: border-box;
+  }
+  .doc-controls__controls {
+    padding-left: 0;
+  }
+  /* The create row is the title: it keeps its own place above the buttons. */
+  .doc-controls__meta {
+    width: 100%;
+  }
+}
+@media (max-width: 820px) {
   .doc-controls__meta {
     flex-direction: column;
     align-items: flex-start;
     gap: 2px;
+  }
+  .doc-controls__value-wrap + .doc-controls__value-wrap::before {
+    content: none;
   }
 }

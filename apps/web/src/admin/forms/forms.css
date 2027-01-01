@@ -931,6 +931,204 @@ html .field-type.rich-text-lexical.error > .rich-text-lexical__wrap:focus-within
   }
 }
 
+/* ── Dialogs (W6-10c): a white box with a border on a plain dimmed page, no blur ─────────
+   Payload draws the page behind with two layers (a tint and a blur). The blur goes, the tint
+   becomes a flat dark layer so the box is the only bright thing. */
+.confirmation-modal::before {
+  background: var(--cf-ink);
+  opacity: 0.45;
+}
+.confirmation-modal::after {
+  content: none;
+  backdrop-filter: none;
+}
+.drawer__blur-bg::before {
+  background: var(--cf-ink);
+  opacity: 0.45;
+}
+.drawer__blur-bg::after {
+  backdrop-filter: none;
+}
+.confirmation-modal__wrapper {
+  box-sizing: border-box;
+  width: min(480px, calc(100vw - 32px));
+  max-width: none;
+  padding: 24px;
+  gap: 20px;
+  border: 1px solid var(--cf-edge);
+  border-radius: 8px;
+  background: #fff;
+  color: var(--cf-ink);
+}
+.confirmation-modal__content {
+  gap: 8px;
+}
+.confirmation-modal__content h1 {
+  font: 600 18px/24px "Source Sans 3", system-ui, sans-serif;
+  letter-spacing: 0;
+}
+.confirmation-modal__content p {
+  font: 400 15px/22px "Source Sans 3", system-ui, sans-serif;
+}
+.confirmation-modal__controls {
+  flex-wrap: wrap;
+  justify-content: flex-end;
+  gap: 8px;
+}
+@media (max-width: 820px) {
+  .confirmation-modal__controls .btn {
+    flex: 1 1 140px;
+    min-height: 44px;
+  }
+}
+/* Deleting: a red button, and its words say what it does (DeleteLabel.tsx sets the words).
+   While the request runs Payload's own "Deleting…" shows instead. */
+.delete-document #confirm-action {
+  --bg-color: var(--cf-red);
+  --btn-border: 1px solid var(--cf-red);
+  --hover-bg: #8f1c13;
+  --hover-btn-border: 1px solid #8f1c13;
+}
+.delete-document #confirm-action:active {
+  background-color: #6f150e;
+  border-color: #6f150e;
+}
+.delete-document #confirm-action:focus-visible {
+  outline-color: var(--cf-red);
+}
+.delete-document:not(:has(#confirm-cancel:disabled)) #confirm-action .btn__label {
+  font-size: 0;
+}
+.delete-document:not(:has(#confirm-cancel:disabled)) #confirm-action .btn__label::after {
+  content: var(--cf-delete-label, "");
+  font-size: 14px;
+}
+/* Leaving with unsaved changes: staying is the main button, leaving is the quiet one. */
+.modal--slug-leave-without-saving #confirm-cancel {
+  --color: #fff;
+  --bg-color: var(--cf-brand);
+  --btn-border: 1px solid var(--cf-brand);
+  --hover-color: #fff;
+  --hover-bg: var(--cf-brand-dark);
+  --hover-btn-border: 1px solid var(--cf-brand-dark);
+  font-weight: 600;
+}
+.modal--slug-leave-without-saving #confirm-cancel:active:not(:disabled) {
+  background-color: var(--cf-brand-press);
+  border-color: var(--cf-brand-press);
+}
+.modal--slug-leave-without-saving #confirm-action {
+  --color: var(--cf-ink);
+  --bg-color: #fff;
+  --btn-border: 1px solid var(--cf-edge);
+  --hover-color: var(--cf-ink);
+  --hover-bg: var(--cf-fill);
+  --hover-btn-border: 1px solid var(--cf-edge);
+  font-weight: 500;
+}
+.modal--slug-leave-without-saving #confirm-action:active {
+  background-color: var(--cf-press);
+}
+
+/* ── Staff: email and password line up with the other fields ──────────────────────────
+   Payload puts them in a padded grey box that pushed them 40px in. */
+.auth-fields {
+  padding: 0;
+  gap: var(--spacing-field);
+  background: none;
+}
+.collection-edit__auth {
+  margin-bottom: var(--spacing-field);
+}
+.auth-fields__controls {
+  gap: 8px;
+}
+
+/* ── Order: the amounts are one block, label left and amount right, total last ─────────
+   MoneyDisplay writes each amount as its own field; only the order screen gets this. */
+.collection-edit--orders :is(
+    [data-testid="money-subtotal"],
+    [data-testid="money-discountTotal"],
+    [data-testid="money-taxGst"],
+    [data-testid="money-taxQst"],
+    [data-testid="money-total"]
+  ) {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 16px;
+  box-sizing: border-box;
+  max-width: 360px;
+  margin: 0 !important; /* MoneyDisplay sets a margin inline */
+  padding: 8px 0;
+  border-bottom: 1px solid var(--cf-line);
+}
+.collection-edit--orders :is(
+    [data-testid="money-subtotal"],
+    [data-testid="money-discountTotal"],
+    [data-testid="money-taxGst"],
+    [data-testid="money-taxQst"],
+    [data-testid="money-total"]
+  ) .field-label {
+  margin: 0 !important;
+  padding: 0;
+  color: var(--cf-soft);
+}
+.collection-edit--orders :is(
+    [data-testid="money-subtotal"],
+    [data-testid="money-discountTotal"],
+    [data-testid="money-taxGst"],
+    [data-testid="money-taxQst"],
+    [data-testid="money-total"]
+  ) output {
+  text-align: right;
+  font-size: var(--cf-fs) !important; /* MoneyDisplay sets 16px inline */
+}
+.collection-edit--orders [data-testid="money-subtotal"] {
+  margin-top: 20px !important;
+  border-top: 1px solid var(--cf-line);
+}
+.collection-edit--orders [data-testid="money-total"] {
+  margin-bottom: 20px !important;
+  border-top: 1px solid var(--cf-edge);
+  border-bottom: 0;
+}
+.collection-edit--orders [data-testid="money-total"] .field-label {
+  color: var(--cf-ink);
+  font-weight: 700;
+}
+.collection-edit--orders [data-testid="money-total"] output {
+  font-weight: 700;
+  font-size: 18px !important;
+}
+
+/* ── A titled group (Stripe ids on an order): a quiet heading and a line, no grey box ── */
+/* Only the layout field (.collapsible-field__collapsible), not the rows of arrays and blocks. */
+.collapsible-field__collapsible.collapsible--style-default {
+  border: 0;
+  border-top: 1px solid var(--cf-line);
+  border-radius: 0;
+  background: none;
+}
+.collapsible-field__collapsible.collapsible--style-default:hover {
+  border-color: var(--cf-line);
+}
+.collapsible-field__collapsible.collapsible--style-default > .collapsible__toggle-wrap {
+  padding: 12px 0 8px;
+  border-radius: 0;
+  background: none;
+}
+.collapsible-field__collapsible.collapsible--style-default > .collapsible__toggle-wrap:not(.toggle-disabled):hover {
+  background: none;
+}
+.collapsible-field__collapsible.collapsible--style-default > .collapsible__toggle-wrap .row-label {
+  font: 600 15px/24px "Source Sans 3", system-ui, sans-serif;
+  color: var(--cf-ink);
+}
+.collapsible-field__collapsible.collapsible--style-default .collapsible__content {
+  padding: 0 0 4px;
+}
+
 @media (prefers-reduced-motion: reduce) {
   .field-type :is(input, textarea),
   .react-select .rs__control,

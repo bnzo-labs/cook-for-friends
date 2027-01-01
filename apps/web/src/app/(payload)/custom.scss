@@ -1,13 +1,13 @@
 /**
- * custom.scss — CFF admin theme (W4-20 polish, v2)
+ * custom.scss — CFF admin theme (what is left of the W4 theme).
  *
- * Strategy:
- *  1. Payload CSS custom-property overrides in :root — propagate through all
- *     components that read them without touching any class name.
- *  2. Targeted component rules using ONLY the exact BEM class names found in
- *     @payloadcms/next/dist/prod/styles.css. No wildcard [class*="..."]
- *     selectors. No descendant input/button/div blanket rules.
- *  3. React-select hidden input explicitly reset so it stays invisible.
+ * The menu, top bar, Home, lists, login, forms, buttons and dialogs have their own files in
+ * src/admin (frame/, forms/, lists/, home/). Those sit outside Payload's cascade layer and need
+ * no !important. What stays here:
+ *  1. Payload colour, font and radius variables (propagate to every Payload component).
+ *  2. Rules for Payload's own list tables and the older CFF list header / empty state.
+ *  3. A few small global rules (focus ring, checkbox, scrollbar, phone breadcrumb).
+ * Exact Payload BEM class names only: no wildcard selectors on inputs, buttons or divs.
  */
 
 /* ── Fonts — self-hosted (CSP: font-src 'self') ─────────────────────── */
@@ -22,15 +22,8 @@
   font-display: swap;
 }
 
-/* Older admin rules below still name "Nunito" and "Fredoka". Both names now load the same
-   Source Sans 3 file, so every admin screen uses one face and no brand font is downloaded. */
-@font-face {
-  font-family: "Fredoka";
-  src: url("/admin/fonts/source-sans-3-latin-var.woff2") format("woff2");
-  font-weight: 200 900;
-  font-style: normal;
-  font-display: swap;
-}
+/* Some admin components still name "Nunito" inline. The name loads the same Source Sans 3 file,
+   so every admin screen uses one face and no brand font is downloaded. */
 @font-face {
   font-family: "Nunito";
   src: url("/admin/fonts/source-sans-3-latin-var.woff2") format("woff2");
@@ -49,18 +42,12 @@
   /* W6-02: the approved admin palette. Purple marks the main action and where you are. */
   --cff-purple:        #73408d;
   --cff-purple-light:  #f4edf8;
-  --cff-purple-dark:   #5b3071;
-  --cff-amber:         #f8aa40;
-  --cff-amber-light:   #fef0d0;
-  --cff-blue:          #4dc1ea;
   --cff-cream:         #ffffff;
   --cff-surface:       #ffffff;
   --cff-surface-2:     #f4f2f6;
-  --cff-surface-3:     #eae6ee;
   --cff-ink:           #221d27;
   --cff-muted:         #5e5766;
   --cff-border:        #e6e2ea;
-  --cff-border-strong: #c9c2d0;
 
   /* ── Payload theme-variable overrides (light only) ────────────── */
   /* Background and surfaces */
@@ -95,7 +82,7 @@
 }
 
 /* ═══════════════════════════════════════════════════════════════════════
-   LAYER 2 — COMPONENT OVERRIDES (exact Payload BEM class names)
+   LAYER 2 — COMPONENT OVERRIDES
    ═══════════════════════════════════════════════════════════════════════ */
 
 /* ── Global body font ──────────────────────────────────────────────── */
@@ -105,139 +92,11 @@ html, body {
   color: var(--cff-ink);
 }
 
-/* Payload's own top bar is reduced to a quiet row in admin/frame/frame.css. */
+/* Payload's own top bar is reduced to a quiet row in admin/frame/pages.css;
+   the menu is admin/frame/AdminNav; login is admin/frame/login.css;
+   buttons, tabs, labels, fields and dialogs are admin/forms/forms.css. */
 
-/* ── Sidebar nav ───────────────────────────────────────────────────── */
-.nav {
-  background: var(--cff-surface) !important;
-  border-right: 1.5px solid var(--cff-border) !important;
-}
-
-.nav__scroll {
-  /* Extra top padding clears the mobile-close button that overlays
-     the first nav group at expanded widths. */
-  padding: 48px 8px 12px !important;
-}
-
-/* Nav group — spacing between groups */
-.nav-group {
-  margin-bottom: 4px;
-}
-
-/* Group label button */
-.nav-group__toggle {
-  font-family: "Nunito", sans-serif !important;
-  font-size: 10px !important;
-  font-weight: 800 !important;
-  letter-spacing: 0.1em !important;
-  text-transform: uppercase !important;
-  color: var(--cff-muted) !important;
-  padding: 8px 12px 4px !important;
-}
-
-/* Nav link — idle */
-.nav__link {
-  font-family: "Nunito", sans-serif !important;
-  font-size: 14px !important;
-  font-weight: 500 !important;
-  color: var(--cff-ink) !important;
-  border-radius: 10px !important;
-  padding: 9px 12px !important;
-  margin: 1px 0 !important;
-  transition: background 0.15s ease, color 0.15s ease !important;
-  text-decoration: none !important;
-}
-
-/* Nav link — hover (non-active) */
-.nav__link:hover {
-  background: var(--cff-purple-light) !important;
-  color: var(--cff-purple-dark) !important;
-  text-decoration: none !important;
-}
-
-/* Nav link — active purple pill */
-/* Payload adds the .active class (simple class, not BEM modifier) */
-.nav__link.active {
-  background: var(--cff-purple) !important;
-  color: #fff !important;
-  font-weight: 700 !important;
-}
-.nav__link.active:hover {
-  background: var(--cff-purple-dark) !important;
-  color: #fff !important;
-}
-
-/* Hide the left-edge indicator bar; using full background pill instead */
-.nav__link-indicator {
-  display: none !important;
-}
-
-/* ── Dashboard collection-card sections ────────────────────────────── */
-/* Payload renders group headings as .collections__label (h2).
-   Also target the h2 fallback selector for safety. */
-.collections__label,
-.dashboard > h2,
-.dashboard > div > h2 {
-  font-family: "Fredoka", system-ui, sans-serif !important;
-  font-size: 20px !important;
-  font-weight: 600 !important;
-  color: var(--cff-ink) !important;
-  letter-spacing: -0.01em;
-  margin-bottom: 12px !important;
-  margin-top: 32px !important;
-}
-
-/* Card grid gap */
-.collections__card-list {
-  gap: 12px !important;
-}
-
-/* Individual card — ONLY the .card element, never .card__* children */
-.collections__card-list .card {
-  background: var(--cff-surface) !important;
-  border: 1.5px solid var(--cff-border) !important;
-  border-radius: 14px !important;
-  box-shadow: 0 2px 8px rgba(157, 36, 178, 0.05) !important;
-  overflow: hidden;
-  position: relative;
-  transition: box-shadow 0.2s ease, transform 0.15s ease, border-color 0.15s ease !important;
-}
-
-/* Top accent bar — ::before pseudo-element on .card itself.
-   Child elements (.card__title, .card__actions, .card__click) are NOT
-   affected because ::before is not inherited or cascaded to children. */
-.collections__card-list .card::before {
-  content: "";
-  display: block;
-  height: 3px;
-  background: linear-gradient(90deg, var(--cff-purple), var(--cff-blue));
-  position: absolute;
-  top: 0;
-  left: 0;
-  right: 0;
-  opacity: 0.45;
-  transition: opacity 0.2s ease;
-  pointer-events: none;
-}
-.collections__card-list .card:hover::before {
-  opacity: 1;
-}
-.collections__card-list .card:hover {
-  box-shadow: 0 8px 24px rgba(157, 36, 178, 0.11) !important;
-  transform: translateY(-2px) !important;
-  border-color: var(--cff-border-strong) !important;
-}
-
-/* ── Collection list page ──────────────────────────────────────────── */
-/* Page title */
-.collection-list__header h1 {
-  font-family: "Fredoka", system-ui, sans-serif !important;
-  font-weight: 600 !important;
-  letter-spacing: -0.02em;
-  color: var(--cff-ink) !important;
-}
-
-/* Table wrapper */
+/* ── Payload's own list tables ─────────────────────────────────────── */
 .table-wrap {
   border: 1.5px solid var(--cff-border) !important;
   border-radius: 14px !important;
@@ -245,13 +104,11 @@ html, body {
   box-shadow: 0 2px 8px rgba(157, 36, 178, 0.04) !important;
 }
 
-/* Table header row */
 .table-wrap thead tr {
   background: var(--cff-surface-2) !important;
   border-bottom: 1.5px solid var(--cff-border) !important;
 }
 
-/* Column headers */
 .table-wrap thead th {
   font-family: "Nunito", sans-serif !important;
   font-size: 11px !important;
@@ -263,19 +120,17 @@ html, body {
   white-space: nowrap;
 }
 
-/* Body rows */
 .table-wrap tbody tr {
   border-bottom: 1px solid var(--cff-border) !important;
-  transition: background 0.1s ease !important;
+  transition: background 0.12s ease, box-shadow 0.12s ease !important;
 }
 .table-wrap tbody tr:last-child {
   border-bottom: none !important;
 }
 .table-wrap tbody tr:hover {
-  background: var(--cff-surface-2) !important;
+  background: color-mix(in srgb, var(--cff-purple) 5%, transparent) !important;
 }
 
-/* Body cells */
 .table-wrap tbody td {
   font-family: "Nunito", sans-serif !important;
   font-size: 14px !important;
@@ -291,13 +146,6 @@ html, body {
 }
 .table-wrap tbody a:hover {
   text-decoration: underline !important;
-}
-
-/* Buttons, tabs, labels and fields: admin/forms/forms.css. */
-
-/* ── Login page ────────────────────────────────────────────────────── */
-.template-minimal {
-  background: var(--cff-cream) !important;
 }
 
 /* ── Locale switcher ───────────────────────────────────────────────── */
@@ -339,12 +187,16 @@ input[type="checkbox"] {
   background: var(--cff-purple-light);
 }
 
-/* ── Responsive ────────────────────────────────────────────────────── */
-@media (max-width: 768px) {
-  .collections__card-list .card:hover {
-    transform: none !important;
-  }
+/* ── Toasts ────────────────────────────────────────────────────────── */
+.payload-toast,
+[class*="toast"] {
+  font-family: "Nunito", sans-serif !important;
+  font-size: 14px !important;
+  border-radius: 10px !important;
+}
 
+/* ── Phone ─────────────────────────────────────────────────────────── */
+@media (max-width: 768px) {
   /* Participants table: scroll in its own box so attendance and actions stay reachable.
      The row menu opens in the row, because the box would cut off a floating one. */
   .cff-attendees-scroll {
@@ -354,11 +206,6 @@ input[type="checkbox"] {
   }
   .cff-row-menu {
     position: static !important;
-  }
-
-  /* 100vw includes the scrollbar, so the closed nav made every page scroll sideways. */
-  .nav {
-    max-width: 100% !important;
   }
 
   /* Top bar: keep the locale switcher and account visible, shorten page names. */
@@ -397,68 +244,9 @@ input[type="checkbox"] {
   }
 }
 
-/* ── Reduced motion ────────────────────────────────────────────────── */
-@media (prefers-reduced-motion: reduce) {
-  .collections__card-list .card,
-  .nav__link {
-    transition: none !important;
-  }
-}
-
 /* ═══════════════════════════════════════════════════════════════════════
-   W4-22 — CRM-GRADE POLISH
+   CFF list header and empty state (components: /admin/ListHeader, /admin/EmptyState)
    ═══════════════════════════════════════════════════════════════════════ */
-
-/* ── 1. Hide stock Payload collection-card grid on the dashboard ─── */
-/* OwnerDashboard is beforeDashboard; stock grid renders after. Hide it
-   so the dashboard shows the custom view only. */
-.dashboard .collections {
-  display: none !important;
-}
-
-/* ── 4. Persistent sidebar ≥1024px Hub-style ────────────────────── */
-@media (min-width: 1024px) {
-  .template-default .nav {
-    transform: none !important;
-    left: 0 !important;
-    display: flex !important;
-    visibility: visible !important;
-  }
-
-  .nav .nav__header {
-    display: block !important;
-  }
-}
-
-/* ── 5. Hub-style list header ───────────────────────────────────── */
-.collection-list__header {
-  display: flex !important;
-  align-items: center !important;
-  justify-content: space-between !important;
-  gap: 16px !important;
-  flex-wrap: wrap !important;
-  padding-bottom: 20px !important;
-  border-bottom: 1.5px solid var(--cff-border) !important;
-  margin-bottom: 20px !important;
-}
-
-.collection-list__header h1 {
-  font-family: "Fredoka", system-ui, sans-serif !important;
-  font-size: 28px !important;
-  font-weight: 600 !important;
-  letter-spacing: -0.02em !important;
-  color: var(--cff-ink) !important;
-  margin: 0 !important;
-}
-
-.collection-list__header .collection-list__subheader {
-  font-family: "Nunito", sans-serif !important;
-  font-size: 13px !important;
-  color: var(--cff-muted) !important;
-  font-weight: 600 !important;
-}
-
-/* ── 8. Muffi empty state (component: /admin/EmptyState) ─────────── */
 .cff-empty-state {
   display: flex;
   flex-direction: column;
@@ -487,7 +275,6 @@ input[type="checkbox"] {
   font-size: 13px;
 }
 
-/* ── 8b. List header (component: /admin/ListHeader) ─────────────── */
 .cff-list-header {
   padding: 24px var(--gutter-h) 16px;
 }
@@ -506,7 +293,7 @@ input[type="checkbox"] {
 }
 .cff-list-header__title {
   margin: 0;
-  font-family: "Fredoka", sans-serif;
+  font-family: "Source Sans 3", system-ui, sans-serif;
   font-size: 28px;
   font-weight: 600;
   color: var(--cff-ink);
@@ -551,68 +338,11 @@ input[type="checkbox"] {
   background: var(--cff-purple);
   color: #fff;
 }
+
+/* ── Reduced motion ────────────────────────────────────────────────── */
 @media (prefers-reduced-motion: reduce) {
   .cff-filter-pill { transition: none; }
-}
-
-/* ── 9. Motion — row hover, focus rings, transitions ───────────── */
-.table-wrap tbody tr {
-  transition: background 0.12s ease, box-shadow 0.12s ease !important;
-}
-.table-wrap tbody tr:hover {
-  background: color-mix(in srgb, var(--cff-purple) 5%, transparent) !important;
-}
-
-.payload-toast,
-[class*="toast"] {
-  font-family: "Nunito", sans-serif !important;
-  font-size: 14px !important;
-  border-radius: 10px !important;
-}
-
-/* ── 10. Dashboard skeleton shimmer ─────────────────────────────── */
-.cff-skeleton {
-  background: linear-gradient(
-    90deg,
-    var(--cff-border) 25%,
-    color-mix(in srgb, var(--cff-purple) 15%, var(--cff-border)) 50%,
-    var(--cff-border) 75%
-  );
-  background-size: 200% 100%;
-  animation: cff-shimmer 1.4s ease infinite;
-  border-radius: 8px;
-}
-
-@keyframes cff-shimmer {
-  0%   { background-position: -200% 0; }
-  100% { background-position:  200% 0; }
-}
-
-/* ── 11. Foundation — heading scale + 8pt field rhythm ──────────── */
-.doc-header {
-  padding-bottom: 16px !important;
-  border-bottom: 1.5px solid var(--cff-border) !important;
-  margin-bottom: 24px !important;
-}
-
-.nav svg,
-.nav__link svg {
-  stroke-width: 1.75 !important;
-}
-
-/* ── W4-22 Responsive additions ─────────────────────────────────── */
-@media (max-width: 768px) {
-  .collection-list__header {
-    flex-direction: column !important;
-    align-items: flex-start !important;
-  }
-}
-
-/* ── W4-22 Reduced motion additions ─────────────────────────────── */
-@media (prefers-reduced-motion: reduce) {
-  .table-wrap tbody tr,
-  .cff-skeleton {
+  .table-wrap tbody tr {
     transition: none !important;
-    animation: none !important;
   }
 }

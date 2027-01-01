@@ -68,6 +68,15 @@ export const Orders: CollectionConfig = {
       admin: { readOnly: true, components: { Cell: "/admin/cells/StatusPillCell#StatusPillCell" } },
     },
     {
+      name: "currency",
+      admin: { readOnly: true },
+      type: "select",
+      required: true,
+      defaultValue: "cad",
+      label: { fr: "Devise", en: "Currency", es: "Moneda" },
+      options: [{ value: "cad", label: { es: "CAD", en: "CAD", fr: "CAD" } }],
+    },
+    {
       name: "items",
       admin: { readOnly: true },
       type: "array",
@@ -99,18 +108,6 @@ export const Orders: CollectionConfig = {
     moneyField({ name: "taxGst", required: true, defaultValue: 0, label: { fr: "TPS", en: "GST", es: "GST" } }),
     moneyField({ name: "taxQst", required: true, defaultValue: 0, label: { fr: "TVQ", en: "QST", es: "QST" } }),
     moneyField({ name: "total", required: true, defaultValue: 0, label: { fr: "Total", en: "Total", es: "Total" } }),
-    {
-      name: "currency",
-      admin: { readOnly: true },
-      type: "select",
-      required: true,
-      defaultValue: "cad",
-      label: { fr: "Devise", en: "Currency", es: "Moneda" },
-      options: [{ value: "cad", label: { es: "CAD", en: "CAD", fr: "CAD" } }],
-    },
-    { admin: { readOnly: true }, name: "stripeCheckoutSessionId", type: "text", unique: true, index: true, label: { fr: "Stripe : session de paiement", en: "Stripe Checkout session", es: "Sesión de pago de Stripe" } },
-    { admin: { readOnly: true, placeholder: "—" }, name: "stripePaymentIntentId", type: "text", index: true, label: { fr: "Stripe : paiement", en: "Stripe payment intent", es: "Intención de pago de Stripe" } },
-    { admin: { readOnly: true, placeholder: "—" }, name: "stripeInvoiceId", type: "text", label: { fr: "Stripe : facture", en: "Stripe invoice", es: "Factura de Stripe" } },
     { admin: { readOnly: true, placeholder: "—" }, name: "invoicePdfUrl", type: "text", label: { fr: "Lien du reçu (PDF)", en: "Receipt link (PDF)", es: "Enlace al recibo (PDF)" } },
     { admin: { readOnly: true, placeholder: "—" }, name: "promotionCode", type: "text", label: { fr: "Code promo utilisé", en: "Promotion code", es: "Código promocional" } },
     { name: "paidAt", type: "date", label: { fr: "Payée le", en: "Paid at", es: "Fecha de pago" }, admin: { readOnly: true, components: { Cell: "/admin/cells/DateCell#DateCell" } } },
@@ -135,6 +132,18 @@ export const Orders: CollectionConfig = {
           relationTo: "enrollments",
           label: { fr: "Place (inscription)", en: "Seat (enrollment)", es: "Plaza (inscripción)" },
         },
+      ],
+    },
+    // Stripe ids come last, under one heading: they are for support, not for the daily read.
+    // A layout field only: nothing is stored under it, so no data or schema changes.
+    {
+      type: "collapsible",
+      label: { fr: "Stripe", en: "Stripe", es: "Stripe" },
+      admin: { initCollapsed: false, readOnly: true },
+      fields: [
+        { admin: { readOnly: true }, name: "stripeCheckoutSessionId", type: "text", unique: true, index: true, label: { fr: "Stripe : session de paiement", en: "Stripe Checkout session", es: "Sesión de pago de Stripe" } },
+        { admin: { readOnly: true, placeholder: "—" }, name: "stripePaymentIntentId", type: "text", index: true, label: { fr: "Stripe : paiement", en: "Stripe payment intent", es: "Intención de pago de Stripe" } },
+        { admin: { readOnly: true, placeholder: "—" }, name: "stripeInvoiceId", type: "text", label: { fr: "Stripe : facture", en: "Stripe invoice", es: "Factura de Stripe" } },
       ],
     },
   ],

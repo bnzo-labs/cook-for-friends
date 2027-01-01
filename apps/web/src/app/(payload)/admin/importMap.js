@@ -44,6 +44,7 @@ import { MoneyField as MoneyField_8c0d5b8d9ff8677dcdd11134a72d3a1b } from '../..
 import { ArrayCell as ArrayCell_8c0d5b8d9ff8677dcdd11134a72d3a1b } from '../../../modules/desserts/Money'
 import { SettingsWarnings as SettingsWarnings_24922c60fa7440d9215647e3fd14b05c } from '../../../modules/desserts/SettingsWarnings'
 import { AdminNav as AdminNav_70e31a898b2c68d2eb0aec02ff1a4994 } from '@/admin/frame/AdminNav'
+import { DeleteLabel as DeleteLabel_0133f680e4ce9b3209eff5cc764a5645 } from '@/admin/forms/DeleteLabel'
 import { AdminHeader as AdminHeader_2e02e8c85b919acae5ce5d09325ad978 } from '@/admin/frame/AdminHeader'
 import { Icon as Icon_9c7f21efe338c769559b882b536c0ff7 } from '@/admin/Icon'
 import { Logo as Logo_e7bd77da3186b43b37d9ef658548455c } from '@/admin/Logo'
@@ -101,6 +102,7 @@ export const importMap = {
   "/modules/desserts/Money#MoneyField": MoneyField_8c0d5b8d9ff8677dcdd11134a72d3a1b,
   "/modules/desserts/Money#ArrayCell": ArrayCell_8c0d5b8d9ff8677dcdd11134a72d3a1b,
   "/modules/desserts/SettingsWarnings#SettingsWarnings": SettingsWarnings_24922c60fa7440d9215647e3fd14b05c,
+  "@/admin/forms/DeleteLabel#DeleteLabel": DeleteLabel_0133f680e4ce9b3209eff5cc764a5645,
   "@/admin/frame/AdminNav#AdminNav": AdminNav_70e31a898b2c68d2eb0aec02ff1a4994,
   "@/admin/frame/AdminHeader#AdminHeader": AdminHeader_2e02e8c85b919acae5ce5d09325ad978,
   "@/admin/Icon#Icon": Icon_9c7f21efe338c769559b882b536c0ff7,
