@@ -919,6 +919,14 @@ html .field-type.rich-text-lexical.error > .rich-text-lexical__wrap:focus-within
 .rich-text-lexical .ContentEditable__root {
   padding-right: 12px;
 }
+/* Without Payload's left gutter (phones) the text would touch the border: same inner space
+   as the other fields, for the text and for the placeholder. */
+.rich-text-lexical:not(.rich-text-lexical--show-gutter) .ContentEditable__root {
+  padding-left: 12px;
+}
+.rich-text-lexical:not(.rich-text-lexical--show-gutter) .LexicalEditorTheme__placeholder {
+  left: 12px;
+}
 
 /* ── Upload field ─────────────────────────────────────────────────────── */
 .upload__dropzoneContent__buttons {

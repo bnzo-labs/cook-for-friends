@@ -147,6 +147,11 @@
   white-space: normal;
   overflow-wrap: anywhere;
 }
+/* Until our words replace Payload's placeholder ("[Untitled]") the title keeps its space but is
+   not drawn, so it does not flash. */
+.doc-header__title[title^="["] {
+  visibility: hidden;
+}
 /* The "API" tab is switched off in the config (`hideAPIURL`). With only "Edit" left the strip
    goes too; "Versions" stays where a collection has it. */
 .doc-tabs:not(:has(.doc-tabs__tabs > :nth-child(2))) {
@@ -214,14 +219,32 @@
 .document-fields__edit {
   padding-top: 12px;
 }
+/* Payload gives the main column 66.66% and the side column at least 325px. Between 1025 and about
+   1175px those two are wider than the screen (25px sideways scroll at 1100px). The main column
+   takes what the side column leaves instead. */
+@media (min-width: 1025px) {
+  .document-fields--has-sidebar .document-fields__main {
+    flex: 1 1 0;
+    width: auto;
+    min-width: 0;
+  }
+}
 
 /* Up to 1024px Payload stacks the meta line above the buttons and scrolls the meta line. From
    821 to 1024px the desktop row stays: one line, "Created" dropped to make room. */
 @media (min-width: 821px) and (max-width: 1024px) {
+  /* Payload's own rules below 1024px: a negative `top` and no side padding on the bar, and
+     `width: 100%` plus a border and fade on the buttons. All undone here: the bar sticks at the
+     top with the same side padding as the fields. */
+  .doc-controls {
+    top: 0;
+    padding-inline: var(--gutter-h);
+  }
   .doc-controls__wrapper {
     flex-direction: row;
     align-items: center;
     gap: 8px 16px;
+    height: auto;
   }
   .doc-controls__content {
     width: auto;
@@ -230,6 +253,23 @@
   }
   .doc-controls__meta {
     width: auto;
+  }
+  .doc-controls__meta::after,
+  .doc-controls__controls::after {
+    content: none;
+    display: none;
+  }
+  .doc-controls__controls-wrapper {
+    width: auto;
+    height: auto;
+    padding: 0;
+    background: transparent;
+    border-top: 0;
+    transform: none;
+  }
+  .doc-controls__controls {
+    padding-left: 0;
+    overflow: visible;
   }
 }
 @media (max-width: 1100px) {

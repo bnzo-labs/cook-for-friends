@@ -72,7 +72,7 @@ test("existing records: first field within 260px, title and fields start at the 
   const session = await makeSession(payload, course.id)
   const buyer = await makeNamedCustomer(payload)
   const order = await makePaidOrder(payload, buyer.id, course as never)
-  const [pageDoc] = (await payload.find({ collection: "pages", limit: 1, depth: 0 })).docs
+  const pageDoc = await payload.create({ collection: "pages", data: { title: `Page ${uid()}`, slug: `page-${uid()}`, _status: "draft" } })
   try {
     await signIn(page, baseURL!, admin)
     for (const width of [390, 1024, 1440]) {
@@ -81,7 +81,7 @@ test("existing records: first field within 260px, title and fields start at the 
         ["class", `/admin/collections/sessions/${session.id}`],
         ["course", `/admin/collections/courses/${course.id}`],
         ["order", `/admin/collections/orders/${order.id}`],
-        ...(pageDoc ? [["page", `/admin/collections/pages/${pageDoc.id}`]] : []),
+        ["page", `/admin/collections/pages/${pageDoc.id}`],
       ] as const
       for (const [name, url] of screens) {
         await page.goto(url)
@@ -99,6 +99,7 @@ test("existing records: first field within 260px, title and fields start at the 
     await page.goto(`/admin/collections/sessions/${session.id}`)
     await expect(page.locator("h1.doc-header__title")).toContainText(",")
   } finally {
+    await payload.delete({ collection: "pages", id: pageDoc.id })
     await payload.delete({ collection: "orders", id: order.id })
     await payload.delete({ collection: "customers", id: buyer.id })
     await payload.delete({ collection: "sessions", id: session.id })
@@ -113,12 +114,17 @@ test("save stays reachable while an existing class scrolls, and never covers the
   const session = await makeSession(payload, course.id)
   try {
     await signIn(page, baseURL!, admin)
-    for (const width of [390, 1440]) {
+    const widths = [390, 1440]
+    for (const [index, width] of widths.entries()) {
       await page.setViewportSize({ width, height: 800 })
       await page.goto(`/admin/collections/sessions/${session.id}`)
       await expect(page.locator('form[data-form-ready="true"]').first()).toBeVisible()
-      await page.locator(".field-type.number input").first().fill("9")
+      // A value that differs from what is saved now, so each width has something to save.
+      const input = page.locator(".field-type.number input").first()
+      const next = Number(await input.inputValue()) + 1 + index
+      await input.fill(String(next))
       const save = page.locator("#action-save, #action-save-draft").first()
+      await expect(save, `save enabled at ${width}`).toBeEnabled()
       await page.evaluate(() => window.scrollTo(0, document.documentElement.scrollHeight))
       await expect.poll(() => page.evaluate(() => window.scrollY), { message: `page scrolled at ${width}` }).toBeGreaterThan(300)
       await expect(save, `save visible after scrolling at ${width}`).toBeInViewport()
@@ -266,7 +272,7 @@ test("dialogs: plain dimmed page, bordered white box, a red delete button named 
   const session = await makeSession(payload, course.id)
   const openDelete = async () => {
     await page.locator(".doc-controls__popup .popup-button").click()
-    await page.locator("#action-delete, .popup-button-list__button", { hasText: /delete|eliminar/i }).first().click()
+    await page.locator(".popup-button-list__button:visible", { hasText: /delete|eliminar/i }).click()
     const dialog = page.locator("dialog.confirmation-modal").first()
     await expect(dialog).toBeVisible()
     return dialog
@@ -321,10 +327,21 @@ test("dialogs: plain dimmed page, bordered white box, a red delete button named 
       await page.locator(".relationship--single-value__drawer-toggler").first().click()
       await expect(drawer).toBeVisible()
       await drawer.locator(".doc-controls__popup .popup-button").click()
-      await page.locator("#action-delete, .popup-button-list__button", { hasText: /delete|eliminar/i }).first().click()
-      const inPanel = page.locator("dialog.confirmation-modal").first()
-      await expect(inPanel.getByRole("button", { name: lang === "en" ? "Delete course" : "Eliminar curso", exact: true })).toBeVisible()
-      await inPanel.locator("#confirm-cancel").click()
+      await page.locator(".popup-button-list__button:visible", { hasText: /delete|eliminar/i }).click()
+      // Class and course can share an id (each table counts from 1), and then both dialogs open.
+      // Each one names only its own collection, or just says Delete.
+      const dialogs = page.locator("dialog.confirmation-modal:visible")
+      await expect(dialogs.first()).toBeVisible()
+      const courseName = lang === "en" ? "Delete course" : "Eliminar curso"
+      for (const dialog of await dialogs.all()) {
+        const title = await dialog.locator("strong").first().innerText()
+        const words = (await dialog.locator(".confirmation-modal__content").innerText()).split(title)[0]!
+        const button = (await dialog.locator("#confirm-action").innerText()).trim()
+        const expected = /curso|course/i.test(words) ? courseName : name
+        expect([expected, DELETE_NAMES[lang].list], `${lang}: dialog "${words.trim()}"`).toContain(button)
+      }
+      await expect(dialogs.last().getByRole("button", { name: courseName, exact: true })).toBeVisible()
+      for (const dialog of (await dialogs.all()).reverse()) await dialog.locator("#confirm-cancel").click()
     }
   } finally {
     await payload.delete({ collection: "sessions", id: session.id })
@@ -404,5 +421,117 @@ test("no sideways scroll on the form screens at five widths", async ({ page, bas
       const overflow = await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth)
       expect(overflow, `${url} at ${width}`).toBeLessThanOrEqual(0)
     }
+  }
+})
+
+test("new records: the title says what is created, in both languages, and is still right after 2 seconds", async ({ page, baseURL, admin }) => {
+  test.setTimeout(180_000)
+  await page.setViewportSize({ width: 1440, height: 900 })
+  const expected = {
+    en: { sessions: "New class", courses: "New course", pages: "New page" },
+    es: { sessions: "Nueva clase", courses: "Nuevo curso", pages: "Nueva página" },
+  } as const
+  for (const lang of ["en", "es"] as const) {
+    await signIn(page, baseURL!, admin, lang)
+    for (const slug of ["sessions", "courses", "pages", "discount-codes", "users"]) {
+      await page.goto(`/admin/collections/${slug}/create`)
+      await expect(page.locator(".document-fields .field-type").first()).toBeVisible()
+      await page.waitForTimeout(2000)
+      const heading = page.locator("h1.doc-header__title")
+      await expect(heading, `${lang} ${slug}: visible title`).toBeVisible()
+      expect(await visibleText(page), `${lang} ${slug}: no placeholder`).not.toMatch(/\[(Untitled|Sin título)\]/)
+      const known = (expected[lang] as Record<string, string>)[slug]
+      if (known) await expect(heading).toHaveText(known)
+    }
+  }
+})
+
+test("821 and 1024px: one save row, sticky, no sideways scroll, title and fields at the same x", async ({ page, baseURL, admin }) => {
+  test.setTimeout(240_000)
+  const payload = await getTestPayload()
+  const course = await makeCourse(payload, "in_person")
+  const session = await makeSession(payload, course.id)
+  const pageDoc = await payload.create({ collection: "pages", data: { title: `Page ${uid()}`, slug: `page-${uid()}`, _status: "draft" } })
+  try {
+    await signIn(page, baseURL!, admin)
+    const screens = [
+      ["class", `/admin/collections/sessions/${session.id}`],
+      ["course", `/admin/collections/courses/${course.id}`],
+      ["page", `/admin/collections/pages/${pageDoc.id}`],
+    ] as const
+    for (const width of [821, 1024]) {
+      await page.setViewportSize({ width, height: 700 })
+      for (const [name, url] of screens) {
+        await page.goto(url)
+        await expect(page.locator(".document-fields .field-type").first()).toBeVisible()
+        const label = `${name} at ${width}`
+        const overflow = await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth)
+        expect(overflow, `${label}: no sideways scroll`).toBeLessThanOrEqual(0)
+        const bar = page.locator(".doc-controls")
+        expect((await bar.boundingBox())!.height, `${label}: save row at most 52px`).toBeLessThanOrEqual(52)
+        const title = (await page.locator("h1.doc-header__title").boundingBox())!
+        const field = (await page.locator(".document-fields .field-type").first().boundingBox())!
+        expect(Math.abs(title.x - field.x), `${label}: title and first field at the same x`).toBeLessThanOrEqual(1)
+        const meta = page.locator(".doc-controls__meta")
+        if (await meta.isVisible()) expect((await meta.boundingBox())!.height, `${label}: date line is one line`).toBeLessThanOrEqual(24)
+        await page.evaluate(() => window.scrollTo(0, document.documentElement.scrollHeight))
+        await expect.poll(() => page.evaluate(() => window.scrollY), { message: `${label}: page scrolled` }).toBeGreaterThan(0)
+        await expect(bar, `${label}: save row still in view`).toBeInViewport()
+        expect((await bar.boundingBox())!.y, `${label}: save row at the top`).toBeLessThan(10)
+      }
+    }
+  } finally {
+    await payload.delete({ collection: "pages", id: pageDoc.id })
+    await payload.delete({ collection: "sessions", id: session.id })
+    await payload.delete({ collection: "courses", id: course.id })
+  }
+})
+
+test("a course has no sideways scroll at any width from 320 to 1440", async ({ page, baseURL, admin }) => {
+  test.setTimeout(240_000)
+  const payload = await getTestPayload()
+  const course = await makeCourse(payload, "in_person")
+  try {
+    await signIn(page, baseURL!, admin)
+    for (const width of [320, 390, 768, 821, 1024, 1100, 1180, 1280, 1440]) {
+      await page.setViewportSize({ width, height: 900 })
+      await page.goto(`/admin/collections/courses/${course.id}`)
+      await expect(page.locator(".document-fields .field-type").first()).toBeVisible()
+      const overflow = await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth)
+      expect(overflow, `course at ${width}`).toBeLessThanOrEqual(0)
+    }
+  } finally {
+    await payload.delete({ collection: "courses", id: course.id })
+  }
+})
+
+test("the class title follows a saved change of the date", async ({ page, baseURL, admin }) => {
+  test.setTimeout(120_000)
+  const payload = await getTestPayload()
+  const course = await makeCourse(payload, "in_person")
+  const session = await makeSession(payload, course.id)
+  try {
+    await signIn(page, baseURL!, admin)
+    await page.setViewportSize({ width: 1440, height: 900 })
+    await page.goto(`/admin/collections/sessions/${session.id}`)
+    const heading = page.locator("h1.doc-header__title")
+    await expect(heading).toHaveText(/,/)
+    const before = await heading.innerText()
+    await expect(page.locator(".date-time-field .date-time-picker").first()).toBeVisible()
+    const date = page.locator(".date-time-field input").first()
+    const next = new Date(new Date(session.startsAt).getTime() + 3 * 86_400_000)
+    await date.fill(next.toISOString().slice(0, 16).replace("T", " "))
+    await date.press("Enter")
+    const save = page.locator("#action-save, #action-save-draft").first()
+    await expect(save).toBeEnabled()
+    await save.click()
+    await expect(page.locator('[data-sonner-toast][data-type="success"]').first()).toBeVisible()
+    await expect(heading, "the title shows the saved date without a reload").not.toHaveText(before)
+    const saved = await heading.innerText()
+    await page.reload()
+    await expect(heading).toHaveText(saved)
+  } finally {
+    await payload.delete({ collection: "sessions", id: session.id })
+    await payload.delete({ collection: "courses", id: course.id })
   }
 })
