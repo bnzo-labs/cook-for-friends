@@ -52,9 +52,10 @@ function DayInput({ text, onText, onEnter, ref, ...props }: { text: string; onTe
   delete rest.onKeyDown
   // Enter with text in the box is about that text. The calendar's own Enter would pick its preselected day (today).
   const onKeyDown = (e: KeyboardEvent<HTMLInputElement>) => {
-    if (e.key === "Enter" && text.trim()) {
+    if (e.key === "Enter") {
       e.preventDefault()
-      onEnter()
+      // Empty box: nobody picked a day, so nothing is chosen. The calendar's Enter is for a day reached with the arrows.
+      if (text.trim()) onEnter()
       return
     }
     calendarKeys?.(e)
@@ -77,9 +78,14 @@ export function DayPicker(c: Common & { now?: Date }) {
   }
   const onText = (next: string) => {
     setText(next)
-    c.onChange(parseDay(next) ?? next.trim())
+    const day = parseDay(next)
+    c.onChange(day ?? next.trim())
+    // A whole valid date is done: the calendar must not sit over the next field.
+    if (day) closeCalendar()
   }
   const blur = () => {
+    // The field shows the long label of the current value: check the value, the label is not a typed date.
+    if (validDay(c.value) && text === dayLabel(c.value, c.lang)) return c.onBlur?.(c.value)
     const day = parseDay(text)
     if (day) setText(dayLabel(day, c.lang))
     c.onBlur?.(day ?? text.trim())
@@ -90,12 +96,15 @@ export function DayPicker(c: Common & { now?: Date }) {
     closeCalendar()
   }
   // The calendar closes when focus leaves the field and the calendar, whichever way it goes.
+  // No next target (input.blur(), a click on nothing) closes it too, except a press inside the calendar itself.
+  const pressing = useRef(false)
   const focusOut = (e: FocusEvent<HTMLDivElement>) => {
     const next = e.relatedTarget as Node | null
-    if (next && !e.currentTarget.contains(next)) closeCalendar()
+    if (next ? !e.currentTarget.contains(next) : !pressing.current) closeCalendar()
   }
   return (
-    <Shell id={c.id} label={c.label} error={c.error} onBlur={focusOut} {...guard}>
+    <Shell id={c.id} label={c.label} error={c.error} onBlur={focusOut}
+      onMouseDownCapture={() => { pressing.current = true; setTimeout(() => { pressing.current = false }, 300) }} {...guard}>
       <DatePicker
         value={dayToDate(c.value)} readOnly={c.disabled} minDate={today} placeholder="yyyy-mm-dd"
         pickerAppearance="default" displayFormat="yyyy-MM-dd"

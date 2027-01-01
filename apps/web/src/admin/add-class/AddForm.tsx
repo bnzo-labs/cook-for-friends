@@ -195,7 +195,7 @@ export function AddForm({ courses, admin, lang, heading, user }: { courses: Cour
 
   const place = [draft.name, draft.address, draft.city, draft.postalCode].filter(Boolean).join(", ")
   return (
-    <form className="cff-create" noValidate onSubmit={submit}>
+    <form className="cff-create" noValidate data-ready={ready || undefined} onSubmit={submit}>
       <div role="status" className="cff-restored">
         {restored && <><span>{t.restored}</span><button type="button" className="cff-restored__reset" disabled={saving} onClick={startOver}>{t.startOver}</button></>}
       </div>
