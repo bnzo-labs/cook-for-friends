@@ -1,4 +1,4 @@
-import type { Locator, Page } from "@playwright/test"
+import type { Locator, Page, Route } from "@playwright/test"
 import type { Lang } from "../src/admin/frame/strings"
 import { weekdayDate } from "../src/admin/home/format"
 import { makeCourse, makeSession } from "../test/fixtures"
@@ -81,19 +81,15 @@ async function expectEmpty(page: Page) {
   }
 }
 
-/** Refuses the next save: the server action is the one POST that carries a `next-action` header. Resolves once it was refused. */
-async function failNextSave(page: Page) {
-  let refused!: () => void
-  const done = new Promise<void>(resolve => { refused = resolve })
-  let used = false
-  await page.route("**/*", route => {
+/** Refuses every server action (a POST with a `next-action` header) until the returned function is called. The panel sends
+ *  others besides the save, such as the classes of that day, so refusing only the first one could miss the save. */
+async function blockActions(page: Page) {
+  const refuse = (route: Route) => {
     const req = route.request()
-    if (used || req.method() !== "POST" || !("next-action" in req.headers())) return route.fallback()
-    used = true
-    refused()
-    return route.abort("failed")
-  })
-  return done
+    return req.method() === "POST" && "next-action" in req.headers() ? route.abort("failed") : route.fallback()
+  }
+  await page.route("**/*", refuse)
+  return () => page.unroute("**/*", refuse)
 }
 
 const restoredLine = (page: Page) => page.locator(".cff-restored")
@@ -291,20 +287,14 @@ for (const lang of ["en", "es"]) {
     await date.press("Enter")
     await expect(date).toHaveValue("")
     // Choosing a day with the arrow keys and Enter inside the calendar still works.
-    await date.fill("")
+    // From a known date, Down enters the calendar on that day and Right goes one further.
+    await date.fill(good)
     await date.click()
     await expect(popper).toBeVisible()
     await page.keyboard.press("ArrowDown")
     await page.keyboard.press("ArrowRight")
     await page.keyboard.press("Enter")
-    // The arrows start from today (the later of the browser's and Montréal's) and go down one week and right one day.
-    const [browserDay, montrealDay] = await Promise.all([
-      page.evaluate(() => { const d = new Date(); return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}` }),
-      page.evaluate(() => new Intl.DateTimeFormat("en-CA", { timeZone: "America/Montreal" }).format(new Date())),
-    ])
-    const startDay = browserDay > montrealDay ? browserDay : montrealDay
-    const reached = new Date(Date.parse(startDay + "T00:00:00Z") + 8 * 86400000).toISOString().slice(0, 10)
-    await expect(date).toHaveValue(longDay(lang, reached))
+    await expect(date).toHaveValue(longDay(lang, year() + "-01-16"))
     await expect(popper).toHaveCount(0)
     // Fix 1: a day chosen in the calendar, then leaving, is not marked wrong. A second visit neither.
     await date.press("Tab")
@@ -456,10 +446,10 @@ for (const lang of ["en", "es"]) {
       await page.fill("#add-end", "8:15 p.m.")
       await page.keyboard.press("Tab")
       await page.fill("#add-capacity", "8")
-      const refused = await failNextSave(page)
+      const unblock = await blockActions(page)
       await form.locator("button[type=submit]").click()
-      await refused
       await expect(form.getByRole("alert")).toBeVisible()
+      await unblock()
       await expect(page.locator("#add-city")).toHaveValue("Québec")
       await expect(page.locator("#add-capacity")).toHaveValue("8")
       await expect(page.locator("#add-start")).toHaveValue(exact(clock(lang, 18, 30)))
@@ -514,10 +504,10 @@ for (const lang of ["en", "es"]) {
       await expectFilled(page, lang, course.id, date)
 
       // A failed save keeps the draft.
-      const refused = await failNextSave(page)
+      const unblock = await blockActions(page)
       await form.locator("button[type=submit]").click()
-      await refused
       await expect(form.getByRole("alert")).toBeVisible()
+      await unblock()
       await page.goBack()
       await expect(form).toHaveCount(0)
       await page.goForward()
