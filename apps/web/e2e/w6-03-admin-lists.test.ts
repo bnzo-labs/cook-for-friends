@@ -255,14 +255,9 @@ test.describe.serial("W6-03 admin lists", () => {
       await expect(page.locator("h1.doc-header__title")).toBeVisible()
       await expect(page.locator("h1:visible")).toHaveCount(1)
       // The course and the date, in the one visible heading.
-      // Checked apart: the course name comes before the first comma, the date (with digits) after it.
-      // Compared with the fixture's real course name and start date, not just its shape.
-      const [namePart, ...rest] = (await page.locator("h1.doc-header__title").innerText()).split(",")
-      expect((namePart ?? "").trim(),`course name at ${width}px`).toBe(busy.courseTitle.trim())
-      const start = new Date(busy.startsAt)
-      const days = [start.getUTCDate(), start.getDate(), Number(start.toLocaleDateString("en", { day: "numeric", timeZone: "Europe/Paris" }))]
-      expect(rest.join(",").match(/\d+/g)?.map(Number) ?? [], `date at ${width}px`).toEqual(expect.arrayContaining([expect.any(Number)]))
-      expect(days.some((d) => new RegExp(`\\b${d}\\b`).test(rest.join(","))), `start day ${days.join("/")} in "${rest.join(",")}"`).toBe(true)
+      // The admin shows Montréal time, whatever the hour and zone the test runs in. Waits: Payload's own title shows first.
+      const day = new Date(busy.startsAt).toLocaleDateString("en-CA", { weekday: "long", month: "long", day: "numeric", timeZone: "America/Toronto" })
+      await expect(page.locator("h1.doc-header__title"), `course and date at ${width}px`).toContainText(`${busy.courseTitle.trim()}, ${day}`)
       const cut = await page.locator(".doc-controls__meta, .doc-controls__content").evaluateAll((els) => els.filter((el) => el.scrollWidth > el.clientWidth + 1).length)
       expect(cut, `last-modified line cut at ${width}px`).toBe(0)
     }

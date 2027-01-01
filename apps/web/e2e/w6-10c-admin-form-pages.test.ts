@@ -562,7 +562,11 @@ test("the class title follows a saved change of the date", async ({ page, baseUR
     await expect(page.locator('[data-sonner-toast][data-type="success"]').first()).toBeVisible()
     await expect(heading, "the title shows the saved date without a reload").not.toHaveText(before)
     const saved = await heading.innerText()
-    expect(saved, "the title has the new date itself").toMatch(new RegExp(`\\b${next.getUTCDate()}\\b`))
+    // The date the server holds, in Montréal time, whatever the hour and zone the test runs in.
+    const { startsAt } = await payload.findByID({ collection: "sessions", id: session.id, depth: 0 })
+    expect(startsAt, "the new date was saved").not.toBe(session.startsAt)
+    const day = new Date(startsAt).toLocaleDateString("en-CA", { weekday: "long", month: "long", day: "numeric", timeZone: "America/Toronto" })
+    expect(saved, "the title has the new date itself").toContain(day)
     await page.reload()
     await expect(heading).toHaveText(saved)
   } finally {
