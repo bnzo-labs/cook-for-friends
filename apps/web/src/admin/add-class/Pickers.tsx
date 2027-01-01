@@ -1,23 +1,25 @@
 "use client"
 
 import { DatePicker } from "@payloadcms/ui"
-import { useRef, type KeyboardEvent } from "react"
+import { useEffect, useId, useLayoutEffect, useRef, useState, type KeyboardEvent, type Ref } from "react"
+import type { Lang } from "../frame/strings"
+import { formatTime, weekdayDate } from "../home/format"
 import { dayKeyOf } from "../home/week"
-import { labels } from "./strings"
+import { parseDay, parseTime, timeSlots, validDay, validTime } from "./rules"
 
-type Words = (typeof labels)["en"]
-type Common = { id: string; label: string; value: string; invalid: boolean; error?: string; required?: boolean; disabled?: boolean; onChange: (value: string) => void }
+type Common = { id: string; label: string; value: string; invalid: boolean; error?: string; required?: boolean; disabled?: boolean; lang: Lang; placeholder?: string; onChange: (value: string) => void; onBlur?: (value: string) => void }
 
-const pad = (n: number) => String(n).padStart(2, "0")
-// Typing accepts the list's own format and 24-hour times such as 18:15.
-const TIME_FORMATS = ["h:mm aa", "H:mm", "HH:mm"]
 const STEP = 30
+const OLD = new Date("1900-01-01T12:00Z")
 
-/** The draft keeps Montréal text. The picker speaks browser-local Dates, so both sides use local parts only. */
-const dayToDate = (day: string) => (/^\d{4}-\d\d-\d\d$/.test(day) ? new Date(+day.slice(0, 4), +day.slice(5, 7) - 1, +day.slice(8, 10)) : undefined)
-const dateToDay = (d: Date) => `${String(d.getFullYear()).padStart(4, "0")}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`
-const timeToDate = (time: string) => (/^\d\d:\d\d$/.test(time) ? new Date(2000, 0, 1, +time.slice(0, 2), +time.slice(3, 5)) : undefined)
-const dateToTime = (d: Date) => `${pad(d.getHours())}:${pad(d.getMinutes())}`
+/** "Wed Jan 27, 2027": the weekday is what gets checked, so it is always shown, and the year too. */
+export const dayLabel = (day: string, lang: Lang) => (validDay(day) ? weekdayDate(day, lang, OLD) : day)
+/** "6:30 p.m.", as the rest of the admin writes times. January 1 has no clock change in Montréal. */
+export const timeLabel = (time: string, lang: Lang) => (validTime(time) ? formatTime("2000-01-01T" + time + ":00-05:00", lang) : time)
+
+/** The draft keeps Montréal text. The calendar speaks browser-local Dates, so both sides use local parts only. */
+const dayToDate = (day: string) => (validDay(day) ? new Date(+day.slice(0, 4), +day.slice(5, 7) - 1, +day.slice(8, 10)) : undefined)
+const dateToDay = (d: Date) => `${String(d.getFullYear()).padStart(4, "0")}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`
 
 /** An Escape that closes a list must not reach anything else that listens for it. */
 function useEscapeGuard() {
@@ -28,9 +30,9 @@ function useEscapeGuard() {
   }
 }
 
-function Shell({ id, label, error, guard, children }: { id: string; label: string; error?: string; guard: ReturnType<typeof useEscapeGuard>; children: React.ReactNode }) {
+function Shell({ id, label, error, children, ...rest }: { id: string; label: string; error?: string; children: React.ReactNode } & Record<string, unknown>) {
   return (
-    <div className="cff-picker" {...guard}>
+    <div className="cff-picker" {...rest}>
       <label htmlFor={id}>{label}</label>
       {children}
       {error && <span className="cff-error" id={"err-" + id.replace(/^add-/, "")}>{error}</span>}
@@ -38,48 +40,161 @@ function Shell({ id, label, error, guard, children }: { id: string; label: strin
   )
 }
 
-const shared = (c: Common) => ({
-  id: c.id, name: c.id.replace(/^add-/, ""), autoComplete: "off", ariaInvalid: c.invalid ? "true" : "false",
-  ariaDescribedBy: c.error ? "err-" + c.id.replace(/^add-/, "") : undefined, ariaRequired: c.required ? "true" : undefined,
-  popperProps: { strategy: "fixed" as const }, popperPlacement: "bottom-start" as const,
-  shouldCloseOnSelect: true,
-})
+const errorId = (c: Common) => (c.error ? "err-" + c.id.replace(/^add-/, "") : undefined)
 
-export function DayPicker(c: Common & { words: Words; now?: Date }) {
+/** The text box the calendar shows: it keeps whatever was typed, even when it is not a date yet. */
+function DayInput({ text, onText, ref, ...props }: { text: string; onText: (text: string) => void; ref?: Ref<HTMLInputElement> } & Record<string, unknown>) {
+  // The calendar's own onChange would throw away text it cannot read, so typing never goes to it.
+  const rest = { ...props }
+  delete rest.value
+  delete rest.onChange
+  return <input {...rest} ref={ref} type="text" value={text} onChange={e => onText(e.target.value)} />
+}
+
+export function DayPicker(c: Common & { now?: Date }) {
   const guard = useEscapeGuard()
   const today = dayToDate(dayKeyOf(c.now ?? new Date()))
+  const [text, setText] = useState(dayLabel(c.value, c.lang))
+  // A day chosen in the calendar, a cleared field or a reset replaces the text. Typing never does.
+  const [seen, setSeen] = useState(c.value)
+  if (seen !== c.value) {
+    setSeen(c.value)
+    if (c.value !== (parseDay(text) ?? text.trim())) setText(dayLabel(c.value, c.lang))
+  }
+  const onText = (next: string) => {
+    setText(next)
+    c.onChange(parseDay(next) ?? next.trim())
+  }
+  const blur = () => {
+    const day = parseDay(text)
+    if (day) setText(dayLabel(day, c.lang))
+    c.onBlur?.(day ?? text.trim())
+  }
   return (
-    <Shell id={c.id} label={c.label} error={c.error} guard={guard}>
+    <Shell id={c.id} label={c.label} error={c.error} {...guard}>
       <DatePicker
         value={dayToDate(c.value)} readOnly={c.disabled} minDate={today} placeholder="yyyy-mm-dd"
         pickerAppearance="default" displayFormat="yyyy-MM-dd"
-        onChange={d => c.onChange(d instanceof Date && !Number.isNaN(+d) ? dateToDay(d) : "")}
-        overrides={{ ...shared(c), dateFormat: ["yyyy-MM-dd"], strictParsing: true }}
+        onChange={() => c.onChange("")}
+        overrides={{
+          id: c.id, name: c.id.replace(/^add-/, ""), autoComplete: "off", ariaInvalid: c.invalid ? "true" : "false",
+          ariaDescribedBy: errorId(c), ariaRequired: c.required ? "true" : undefined,
+          popperProps: { strategy: "fixed" as const }, popperPlacement: "bottom-start" as const,
+          shouldCloseOnSelect: true, strictParsing: true,
+          // Payload's own onChange moves the time of day; the draft wants the calendar day as it was clicked.
+          onChange: (d: Date | null) => { if (d instanceof Date && !Number.isNaN(+d)) c.onChange(dateToDay(d)) },
+          onBlur: blur,
+          customInput: <DayInput text={text} onText={onText} />,
+        }}
       />
     </Shell>
   )
 }
 
-/** The first list slot after `time`, so an end time is always later than the start. */
-function after(time: string) {
-  const d = timeToDate(time)
-  if (!d) return undefined
-  const minutes = Math.min((Math.floor((d.getHours() * 60 + d.getMinutes()) / STEP) + 1) * STEP, 24 * 60 - STEP)
-  return new Date(2000, 0, 1, 0, minutes)
-}
+/** A text box with a list of times: the combobox pattern, so focus stays in the box and the list follows it. */
+export function TimePicker(c: Common & { after?: string }) {
+  const list = useId()
+  const box = useRef<HTMLInputElement>(null)
+  const menu = useRef<HTMLUListElement>(null)
+  const slots = timeSlots(STEP, c.after ?? "")
+  const [text, setText] = useState(timeLabel(c.value, c.lang))
+  const [seen, setSeen] = useState(c.value)
+  if (seen !== c.value) {
+    setSeen(c.value)
+    if (c.value !== (parseTime(text) ?? text.trim())) setText(timeLabel(c.value, c.lang))
+  }
+  const [open, setOpen] = useState(false)
+  const [active, setActive] = useState(-1)
+  const [place, setPlace] = useState<{ top?: number; bottom?: number; left: number; width: number; maxHeight: number }>({ left: 0, width: 0, maxHeight: 240 })
+  const shown = open && slots.length > 0
+  const optionId = (slot: string) => `${list}-${slot.replace(":", "")}`
 
-export function TimePicker(c: Common & { words: Words; after?: string }) {
-  const guard = useEscapeGuard()
-  const min = c.after ? after(c.after) : undefined
+  // The list is fixed to the screen so the panel never cuts it off. It opens upward when there is more room there.
+  useLayoutEffect(() => {
+    if (!shown) return
+    const fit = () => {
+      const r = box.current?.getBoundingClientRect()
+      if (!r) return
+      const below = window.innerHeight - r.bottom - 8
+      const above = r.top - 8
+      const up = below < 200 && above > below
+      setPlace(up
+        ? { bottom: window.innerHeight - r.top + 4, left: r.left, width: r.width, maxHeight: Math.min(260, above - 4) }
+        : { top: r.bottom + 4, left: r.left, width: r.width, maxHeight: Math.min(260, below - 4) })
+    }
+    fit()
+    window.addEventListener("resize", fit)
+    window.addEventListener("scroll", fit, true)
+    return () => { window.removeEventListener("resize", fit); window.removeEventListener("scroll", fit, true) }
+  }, [shown])
+
+  const current = slots.indexOf(c.value)
+  useEffect(() => {
+    if (!shown) return
+    const item = active >= 0 ? slots[active] : slots[current]
+    if (item) menu.current?.querySelector<HTMLElement>("#" + CSS.escape(optionId(item)))?.scrollIntoView({ block: "nearest" })
+  })
+
+  const close = () => { setOpen(false); setActive(-1) }
+  const choose = (slot: string) => {
+    setText(timeLabel(slot, c.lang))
+    c.onChange(slot)
+    c.onBlur?.(slot)
+    close()
+  }
+  const onText = (next: string) => {
+    setText(next)
+    setOpen(true)
+    setActive(-1)
+    c.onChange(parseTime(next) ?? next.trim())
+  }
+  const move = (step: number) => {
+    if (!slots.length) return
+    setOpen(true)
+    setActive(a => (a < 0 ? (current >= 0 ? current : step > 0 ? 0 : slots.length - 1) : Math.min(slots.length - 1, Math.max(0, a + step))))
+  }
+  const onKeyDown = (e: KeyboardEvent<HTMLInputElement>) => {
+    if (e.key === "ArrowDown" || e.key === "ArrowUp") {
+      e.preventDefault()
+      move(e.key === "ArrowDown" ? 1 : -1)
+    } else if (e.key === "Enter" && shown && active >= 0) {
+      e.preventDefault()
+      choose(slots[active] ?? "")
+    } else if (e.key === "Escape" && open) {
+      // Closes the list only. The focus never left the box, so it stays there.
+      e.preventDefault()
+      e.stopPropagation()
+      e.nativeEvent.stopImmediatePropagation()
+      close()
+    }
+  }
+  const onBlur = () => {
+    close()
+    const time = parseTime(text)
+    if (time) setText(timeLabel(time, c.lang))
+    c.onBlur?.(time ?? text.trim())
+  }
+
   return (
-    <Shell id={c.id} label={c.label} error={c.error} guard={guard}>
-      <DatePicker
-        value={timeToDate(c.value)} readOnly={c.disabled} placeholder={c.words.timeHint}
-        pickerAppearance="timeOnly" timeIntervals={STEP} timeFormat="h:mm aa" displayFormat="h:mm aa"
-        minTime={min} maxTime={min ? new Date(2000, 0, 1, 23, 59) : undefined}
-        onChange={d => c.onChange(d instanceof Date && !Number.isNaN(+d) ? dateToTime(d) : "")}
-        overrides={{ ...shared(c), dateFormat: TIME_FORMATS, showTimeSelectOnly: true, timeCaption: c.words.timeCaption, strictParsing: true }}
+    <Shell id={c.id} label={c.label} error={c.error}>
+      <input
+        ref={box} id={c.id} name={c.id.replace(/^add-/, "")} type="text" role="combobox" autoComplete="off" autoCapitalize="off" spellCheck={false}
+        value={text} placeholder={c.placeholder} disabled={c.disabled} required={c.required}
+        aria-expanded={shown} aria-controls={shown ? list : undefined} aria-autocomplete="none" aria-haspopup="listbox"
+        aria-activedescendant={shown && active >= 0 ? optionId(slots[active] ?? "") : undefined}
+        aria-invalid={c.invalid} aria-describedby={errorId(c)}
+        onChange={e => onText(e.target.value)} onKeyDown={onKeyDown} onFocus={() => setOpen(true)} onClick={() => setOpen(true)} onBlur={onBlur}
       />
+      {shown && (
+        <ul ref={menu} id={list} role="listbox" aria-label={c.label} className="cff-times" style={place}>
+          {slots.map((slot, i) => (
+            <li
+              key={slot} id={optionId(slot)} role="option" aria-selected={slot === c.value} data-active={i === active || undefined}
+              onMouseDown={e => e.preventDefault()} onClick={() => choose(slot)}
+            >{timeLabel(slot, c.lang)}</li>
+          ))}
+        </ul>
+      )}
     </Shell>
   )
 }

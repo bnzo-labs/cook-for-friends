@@ -1,6 +1,5 @@
 "use client"
 
-import { useRouter } from "next/navigation"
 import { useEffect, useRef, useState, type FormEvent } from "react"
 import { strings, type Lang } from "../frame/strings"
 import { longDate } from "../home/format"
@@ -9,14 +8,14 @@ import { previous, sameDay, saveClass } from "./data"
 import { DayPicker, TimePicker } from "./Pickers"
 import { blank, validDay, validate, type Draft, type Errors } from "./rules"
 import { labels } from "./strings"
+import { useLeaveGuard } from "./useLeaveGuard"
 
 type Course = { id: number; title: string; price: number; draft: boolean; sync: boolean }
 type Field = keyof Draft
 const LEVELS = ["beginner", "intermediate", "advanced"] as const
 
-export function AddForm({ courses, admin, lang, heading, closeHref }: { courses: Course[]; admin: string; lang: Lang; heading: string; closeHref: string }) {
+export function AddForm({ courses, admin, lang, heading }: { courses: Course[]; admin: string; lang: Lang; heading: string; closeHref?: string }) {
   const t = labels[lang]
-  const router = useRouter()
   const [draft, setDraft] = useState(blank)
   const [errors, setErrors] = useState<Errors>({})
   const [notice, setNotice] = useState("")
@@ -24,35 +23,16 @@ export function AddForm({ courses, admin, lang, heading, closeHref }: { courses:
   const [saving, setSaving] = useState(false)
   const [schedule, setSchedule] = useState("")
   const locked = useRef(false)
-  const leaving = useRef(false)
   const sequence = useRef(0)
-  const ask = useRef<HTMLDialogElement>(null)
   const course = courses.find(c => String(c.id) === draft.course)
+  // Text that is not a valid date or time yet counts too: it is in the draft as typed.
   const dirty = (Object.keys(blank) as Field[]).some(k => draft[k] !== blank[k])
+  const { dialog, leave, onClose, discard } = useLeaveGuard(dirty)
 
   useEffect(() => {
     document.getElementById(heading)?.focus()
     return () => document.querySelector<HTMLElement>(".cff-add")?.focus({ preventScroll: true })
   }, [heading])
-
-  // With something typed, the panel's Close and Back links ask first. With nothing typed they just close.
-  useEffect(() => {
-    if (!dirty) return
-    const intercept = (e: MouseEvent) => {
-      const link = (e.target as Element | null)?.closest?.("a.cff-panel__close, a.cff-panel__back")
-      if (!link || e.button !== 0 || e.metaKey || e.ctrlKey || e.shiftKey || e.altKey) return
-      e.preventDefault()
-      e.stopPropagation()
-      if (!ask.current?.open) ask.current?.showModal()
-    }
-    const warn = (e: BeforeUnloadEvent) => { if (!leaving.current) e.preventDefault() }
-    document.addEventListener("click", intercept, true)
-    window.addEventListener("beforeunload", warn)
-    return () => {
-      document.removeEventListener("click", intercept, true)
-      window.removeEventListener("beforeunload", warn)
-    }
-  }, [dirty])
 
   async function choose(id: string) {
     const request = ++sequence.current
@@ -106,7 +86,7 @@ export function AddForm({ courses, admin, lang, heading, closeHref }: { courses:
     try {
       const result = await saveClass(draft, lang)
       if ("id" in result) {
-        leaving.current = true
+        leave()
         window.location.replace(admin + "?week=" + mondayOf(draft.date) + "&class=" + result.id)
         return
       }
@@ -154,12 +134,19 @@ export function AddForm({ courses, admin, lang, heading, closeHref }: { courses:
     )
   }
 
+  // A field the person just left: say now what is wrong with it. Empty stays quiet until Save.
+  const check = (key: "date" | "start" | "end", value: string) => {
+    if (!value) return
+    const found = validate({ ...draft, [key]: value }, lang).errors[key]
+    setErrors(old => ({ ...old, [key]: found }))
+  }
   const pick = (key: "date" | "start" | "end") => ({
-    id: "add-" + key, label: t[key], value: draft[key], invalid: !!errors[key], error: errors[key], required: true, words: t,
+    id: "add-" + key, label: t[key], value: draft[key], invalid: !!errors[key], error: errors[key], required: true, lang,
     onChange: (value: string) => {
       set(key, value)
       if (key === "date") setSchedule(validDay(value) ? t.loading : "")
     },
+    onBlur: (value: string) => check(key, value),
   })
 
   const place = [draft.name, draft.address, draft.city, draft.postalCode].filter(Boolean).join(", ")
@@ -173,8 +160,8 @@ export function AddForm({ courses, admin, lang, heading, closeHref }: { courses:
         </div>
         <div className="cff-create__pair"><DayPicker {...pick("date")} />{field("capacity")}</div>
         <div className="cff-create__pair">
-          <TimePicker {...pick("start")} disabled={loading} />
-          <TimePicker {...pick("end")} disabled={loading} after={draft.start} />
+          <TimePicker {...pick("start")} placeholder={t.timeHint} disabled={loading} />
+          <TimePicker {...pick("end")} placeholder={t.timeHint} disabled={loading} after={draft.start} />
         </div>
         <div className="cff-soft">{t.zone}</div>
         <div aria-live="polite">{schedule}</div>
@@ -196,12 +183,12 @@ export function AddForm({ courses, admin, lang, heading, closeHref }: { courses:
         {notice && <p role="alert" className="cff-error">{notice}</p>}
         <button type="submit" className="cff-btn" disabled={loading || saving}>{saving ? t.saving : strings(lang).addClass}</button>
       </fieldset>
-      <dialog ref={ask} className="cff-keep" aria-labelledby="cff-keep-h" aria-describedby="cff-keep-b">
+      <dialog ref={dialog} className="cff-keep" aria-labelledby="cff-keep-h" aria-describedby="cff-keep-b" onClose={onClose}>
         <h3 id="cff-keep-h">{t.keepTitle}</h3>
         <p id="cff-keep-b">{t.keepBody}</p>
         <div className="cff-keep__actions">
-          <button type="button" className="cff-btn cff-keep__main" autoFocus onClick={() => ask.current?.close()}>{t.keep}</button>
-          <button type="button" className="cff-btn" onClick={() => { leaving.current = true; ask.current?.close(); router.push(closeHref, { scroll: false }) }}>{t.discard}</button>
+          <button type="button" className="cff-btn cff-keep__main" autoFocus onClick={() => dialog.current?.close()}>{t.keep}</button>
+          <button type="button" className="cff-btn" onClick={discard}>{t.discard}</button>
         </div>
       </dialog>
     </form>
