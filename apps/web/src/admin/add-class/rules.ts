@@ -2,7 +2,7 @@ import { dayKeyOf } from "../home/week"
 import type { Lang } from "../frame/strings"
 import { labels } from "./strings"
 
-export const blank = { course: "", date: "", start: "", end: "", capacity: "", name: "", address: "", city: "", postalCode: "", mapsUrl: "" }
+export const blank = { course: "", date: "", start: "", end: "", capacity: "", name: "", address: "", city: "", postalCode: "", mapsUrl: "", level: "", notes: "" }
 export type Draft = typeof blank
 export type Errors = Partial<Record<keyof Draft, string>>
 const clock = new Intl.DateTimeFormat("en-GB", { timeZone: "America/Toronto", hour: "2-digit", minute: "2-digit", hourCycle: "h23" })
@@ -38,5 +38,6 @@ export function validate(d: Draft, lang: Lang, now = new Date()) {
   else if (start && end && end <= start) errors.end = t.later
   if (!/^\d+$/.test(d.capacity) || !Number.isSafeInteger(Number(d.capacity)) || Number(d.capacity) < 1) errors.capacity = t.seats
   if (d.mapsUrl && (!/^https?:\/\//i.test(d.mapsUrl) || !URL.canParse(d.mapsUrl))) errors.mapsUrl = t.url
+  if (d.level && !["beginner", "intermediate", "advanced"].includes(d.level)) errors.level = t.levelBad
   return { errors, start, end }
 }

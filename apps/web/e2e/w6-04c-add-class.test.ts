@@ -76,7 +76,7 @@ for (const lang of ["en", "es"]) {
       await page.fill("#add-capacity", "0")
       await submit.press("Enter")
       await expect(page.locator("#add-capacity")).toBeFocused()
-      await expect(page.locator("#add-start")).toHaveValue("18:30")
+      await expect(page.locator("#add-start")).toHaveValue(/^6:30\s?p/i)
       await page.fill("#add-capacity", "7")
       for (const width of [390, 768, 1024, 1440]) {
         await page.setViewportSize({ width, height: 900 })

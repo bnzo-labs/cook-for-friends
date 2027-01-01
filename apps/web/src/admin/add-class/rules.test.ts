@@ -27,6 +27,13 @@ it("checks each field against the Montréal date and start instant", () => {
   expect(Object.keys(validate(blank, "en", now).errors)).toEqual(["course", "date", "start", "end", "capacity"])
 })
 
+it("accepts an empty or known level and refuses another", () => {
+  const now = new Date("2027-01-16T00:00Z")
+  const draft = { ...blank, date: "2027-01-15", start: "19:30", end: "21:30", course: "1", capacity: "6" }
+  expect(validate({ ...draft, level: "advanced", notes: "x" }, "en", now).errors).toEqual({})
+  expect(validate({ ...draft, level: "expert" }, "en", now).errors.level).toBeTruthy()
+})
+
 it("counts every paid order beyond 500 and subtracts partial refunds", async () => {
   const paidAt = "2027-01-15T16:00Z"
   const orders = Array.from({ length: 620 }, () => ({ status: "paid", paidAt, total: 100 }))

@@ -36,3 +36,30 @@
 .cff-panel .cff-create-more { display: inline-flex; align-items: center; min-height: 44px; text-decoration: underline; text-underline-offset: 3px; }
 .cff-create-more[aria-disabled=true] { opacity: .7; }
 .cff-create :disabled { opacity: .7; }
+.cff-create textarea {
+  box-sizing: border-box;
+  width: 100%;
+  padding: 6px 8px;
+  background: white;
+  color: var(--cf-ink);
+  border: 1px solid var(--cf-edge);
+  border-radius: 5px;
+  font: inherit;
+  resize: vertical;
+}
+.cff-create details + details { margin-top: -4px; }
+/* Pickers: the text keeps room for the clear button and the calendar icon. */
+.cff-picker .date-time-picker { max-width: none; }
+.cff-picker .react-datepicker-wrapper,
+.cff-picker .react-datepicker__input-container { display: block; width: 100%; }
+.cff-picker .react-datepicker__input-container input { padding-right: 60px; cursor: pointer; }
+.cff-picker .date-time-picker__clear-button { top: 10px; right: 30px; }
+.cff-picker .icon--calendar { top: 12px; right: 10px; }
+.react-datepicker-popper { z-index: 30; }
+.cff-keep { max-width: min(360px, calc(100vw - 32px)); padding: 20px; border: 1px solid var(--cf-edge); border-radius: 8px; color: var(--cf-ink); }
+.cff-keep::backdrop { background: rgba(34, 29, 39, 0.4); }
+.cff-keep h3 { margin: 0 0 8px; font-size: 1.1rem; }
+.cff-keep p { margin: 0 0 16px; }
+.cff-keep__actions { display: flex; flex-wrap: wrap; gap: 8px; }
+.cff-keep .cff-keep__main { background: var(--cf-brand); border-color: var(--cf-brand); color: white; font-weight: 600; }
+.cff-keep .cff-keep__main:hover { background: var(--cf-brand-dark); }
