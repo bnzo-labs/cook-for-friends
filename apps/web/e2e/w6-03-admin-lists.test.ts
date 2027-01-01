@@ -253,7 +253,9 @@ test.describe.serial("W6-03 admin lists", () => {
       await expect(page.locator("h1.doc-header__title")).toBeVisible()
       await expect(page.locator("h1:visible")).toHaveCount(1)
       // The course and the date, in the one visible heading.
-      await expect(page.locator("h1.doc-header__title")).toHaveText(/.+,.+\d/)
+      // Checked apart: the course name comes before the first comma, the date (with digits) after it.
+      await expect(page.locator("h1.doc-header__title")).toHaveText(/^[^,\d][^,]*,/)
+      await expect(page.locator("h1.doc-header__title")).toHaveText(/,.*\d/)
       const cut = await page.locator(".doc-controls__meta, .doc-controls__content").evaluateAll((els) => els.filter((el) => el.scrollWidth > el.clientWidth + 1).length)
       expect(cut, `last-modified line cut at ${width}px`).toBe(0)
     }

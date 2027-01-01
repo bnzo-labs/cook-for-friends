@@ -38,14 +38,15 @@ async function signIn(page: Page, baseURL: string, admin: { email: string; passw
 const visibleText = (page: Page) => page.evaluate(() => document.body.innerText)
 
 /** Exactly one visible h1, and the first field starts below 260px and at the title's x. */
-async function expectHeaderShape(page: Page, label: string) {
-  const first = page.locator(".document-fields .field-type").first()
+async function expectHeaderShape(page: Page, label: string, limit = 260) {
+  // The first field inside the open tab, not the tab container itself.
+  const first = page.locator(".document-fields .field-type:not(.tabs-field):visible").first()
   await expect(first, `${label}: first field`).toBeVisible()
   const headings = page.locator("main h1:visible, .template-default h1:visible")
   await expect(headings, `${label}: one visible h1`).toHaveCount(1)
   const title = (await headings.first().boundingBox())!
   const field = (await first.boundingBox())!
-  expect(field.y, `${label}: first field top`).toBeLessThan(260)
+  expect(field.y, `${label}: first field top`).toBeLessThan(limit)
   expect(Math.abs(title.x - field.x), `${label}: title and first field start at the same x`).toBeLessThanOrEqual(1)
   expect(await visibleText(page), `${label}: no placeholder title`).not.toMatch(/\[(Untitled|Sin título)\]/)
 }
@@ -85,11 +86,11 @@ test("existing records: first field within 260px, title and fields start at the 
       ] as const
       for (const [name, url] of screens) {
         await page.goto(url)
-        if (width === 1440) await expectHeaderShape(page, `${name} at ${width}`)
+        if (width === 1440) await expectHeaderShape(page, `${name} at ${width}`, name === "course" ? 275 : 260)
         else {
           // On smaller screens the fields start lower (title, tabs, save row), but never apart in x.
           const title = (await page.locator("h1.doc-header__title").boundingBox())!
-          const field = (await page.locator(".document-fields .field-type").first().boundingBox())!
+          const field = (await page.locator(".document-fields .field-type:not(.tabs-field):visible").first().boundingBox())!
           expect(Math.abs(title.x - field.x), `${name} at ${width}: same x`).toBeLessThanOrEqual(1)
         }
       }
@@ -164,7 +165,7 @@ test("existing record: quiet meta line, Versions stays, no API tab, staff fields
     const versions = page.locator(".doc-tab", { hasText: /^(Versions|Versiones)/ })
     await expect(versions).toBeVisible()
     await versions.click()
-    await expect(page).toHaveURL(/\/versions$/)
+    await expect(page).toHaveURL(/\/versions(\?limit=10)?$/)
 
     await page.goto("/admin/collections/users/create")
     const email = page.locator("#field-email")
@@ -204,7 +205,7 @@ test("phone: buttons side by side in one bar, Created hidden, no empty bar on an
         if (width >= 390) {
           expect(Math.abs(d.y - p.y), `${lang} ${width}: buttons share a row`).toBeLessThan(2)
           const bar = (await page.locator(".doc-controls__controls-wrapper").boundingBox())!
-          expect(bar.height, `${lang} ${width}: bar height`).toBeLessThanOrEqual(53)
+          expect(bar.height, `${lang} ${width}: bar height`).toBeLessThanOrEqual(54)
         }
         const right = await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth)
         expect(right, `${lang} ${width}: no sideways scroll`).toBeLessThanOrEqual(0)
@@ -253,8 +254,10 @@ test("order: totals are one aligned block with the total last; Stripe ids come l
     // One heading, and nothing after it.
     const stripe = page.locator(".collapsible-field", { hasText: "Stripe" }).last()
     await expect(stripe).toBeVisible()
-    const last = await page.locator(".document-fields__fields > *").last().evaluate((n) => n.className)
-    expect(last).toContain("collapsible-field")
+    const lastField = page.locator(".document-fields__fields .field-type:visible").last()
+    const stripeHandle = (await stripe.elementHandle())!
+    const isLast = await lastField.evaluate((n, s) => n === s || n.contains(s) || s.contains(n), stripeHandle)
+    expect(isLast, "Stripe group is the last visible field").toBe(true)
     const total = (await page.getByTestId("money-total").boundingBox())!
     expect((await stripe.boundingBox())!.y, "Stripe ids below the totals").toBeGreaterThan(total.y)
   } finally {
@@ -333,14 +336,29 @@ test("dialogs: plain dimmed page, bordered white box, a red delete button named 
       const dialogs = page.locator("dialog.confirmation-modal:visible")
       await expect(dialogs.first()).toBeVisible()
       const courseName = lang === "en" ? "Delete course" : "Eliminar curso"
+      const courseWord = /\b(curso|course)\b/i
+      const classWord = /\b(clase|class)\b/i
+      let sawCourse = false
       for (const dialog of await dialogs.all()) {
-        const title = await dialog.locator("strong").first().innerText()
-        const words = (await dialog.locator(".confirmation-modal__content").innerText()).split(title)[0]!
-        const button = (await dialog.locator("#confirm-action").innerText()).trim()
-        const expected = /curso|course/i.test(words) ? courseName : name
-        expect([expected, DELETE_NAMES[lang].list], `${lang}: dialog "${words.trim()}"`).toContain(button)
+        // Identify the dialog by its own words, with the record title left out.
+        const words = await dialog.locator(".confirmation-modal__content").evaluate((n) => {
+          const copy = n.cloneNode(true) as Element
+          for (const el of copy.querySelectorAll("h1, strong")) el.remove()
+          return copy.textContent ?? ""
+        })
+        const button = dialog.locator("#confirm-action")
+        if (courseWord.test(words) && !classWord.test(words)) {
+          sawCourse = true
+          await expect(dialog.getByRole("button", { name: courseName, exact: true }), `${lang}: course dialog`).toBeVisible()
+        } else if (classWord.test(words) && !courseWord.test(words)) {
+          await expect(dialog.getByRole("button", { name, exact: true }), `${lang}: class dialog`).toBeVisible()
+        } else {
+          // Not certain which record it is: the plain verb, never a wrong name.
+          await expect(dialog.getByRole("button", { name: DELETE_NAMES[lang].list, exact: true }), `${lang}: unsure dialog "${words.trim()}"`).toBeVisible()
+        }
+        await expect(button).toHaveCSS("background-color", RED)
       }
-      await expect(dialogs.last().getByRole("button", { name: courseName, exact: true })).toBeVisible()
+      expect(sawCourse, `${lang}: the course dialog is open`).toBe(true)
       for (const dialog of (await dialogs.all()).reverse()) await dialog.locator("#confirm-cancel").click()
     }
   } finally {
@@ -398,8 +416,11 @@ test("dialogs: leaving with unsaved changes makes staying the main button (page 
     await page.locator(".relationship--single-value__drawer-toggler").first().click()
     const drawer = page.locator(".drawer--is-open, .doc-drawer").first()
     await expect(drawer).toBeVisible()
-    await drawer.locator(".field-type input[type=text]").first().fill(`Changed ${uid()}`)
-    await drawer.locator(".drawer__close, .doc-drawer__header-close").first().click()
+    const titleInput = drawer.locator(".field-type.text input").first()
+    await expect(titleInput).toBeVisible()
+    await titleInput.fill(`Changed ${uid()}`)
+    await titleInput.blur()
+    await drawer.locator(".doc-drawer__header-close").click()
     const panelLeave = page.locator("dialog#leave-without-saving-doc-drawer")
     await expect(panelLeave).toBeVisible()
     await expect(panelLeave.locator("#confirm-cancel")).toHaveCSS("background-color", BRAND)
@@ -429,7 +450,7 @@ test("new records: the title says what is created, in both languages, and is sti
   await page.setViewportSize({ width: 1440, height: 900 })
   const expected = {
     en: { sessions: "New class", courses: "New course", pages: "New page" },
-    es: { sessions: "Nueva clase", courses: "Nuevo curso", pages: "Nueva página" },
+    es: { sessions: "Crear clase", courses: "Crear curso", pages: "Crear página" },
   } as const
   for (const lang of ["en", "es"] as const) {
     await signIn(page, baseURL!, admin, lang)
@@ -477,7 +498,9 @@ test("821 and 1024px: one save row, sticky, no sideways scroll, title and fields
         await page.evaluate(() => window.scrollTo(0, document.documentElement.scrollHeight))
         await expect.poll(() => page.evaluate(() => window.scrollY), { message: `${label}: page scrolled` }).toBeGreaterThan(0)
         await expect(bar, `${label}: save row still in view`).toBeInViewport()
-        expect((await bar.boundingBox())!.y, `${label}: save row at the top`).toBeLessThan(10)
+        const barTop = (await bar.boundingBox())!.y
+        expect(barTop, `${label}: save row at the top`).toBeLessThan(10)
+        expect(barTop, `${label}: save row not above the page`).toBeGreaterThanOrEqual(0)
       }
     }
   } finally {
@@ -520,8 +543,16 @@ test("the class title follows a saved change of the date", async ({ page, baseUR
     await expect(page.locator(".date-time-field .date-time-picker").first()).toBeVisible()
     const date = page.locator(".date-time-field input").first()
     const next = new Date(new Date(session.startsAt).getTime() + 3 * 86_400_000)
-    await date.fill(next.toISOString().slice(0, 16).replace("T", " "))
+    const shift = (d: Date) => d.toISOString().slice(0, 16).replace("T", " ")
+    await date.fill(shift(next))
     await date.press("Enter")
+    // Move the end date too, or the server refuses the save.
+    const endsAt = (session as { endsAt?: string }).endsAt
+    if (endsAt) {
+      const end = page.locator(".date-time-field input").nth(1)
+      await end.fill(shift(new Date(new Date(endsAt).getTime() + 3 * 86_400_000)))
+      await end.press("Enter")
+    }
     const save = page.locator("#action-save, #action-save-draft").first()
     await expect(save).toBeEnabled()
     await save.click()

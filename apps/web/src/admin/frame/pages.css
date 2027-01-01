@@ -149,7 +149,8 @@
 }
 /* Until our words replace Payload's placeholder ("[Untitled]") the title keeps its space but is
    not drawn, so it does not flash. */
-.doc-header__title[title^="["] {
+.doc-header__title[title="[Sin título]"],
+.doc-header__title[title="[Untitled]"] {
   visibility: hidden;
 }
 /* The "API" tab is switched off in the config (`hideAPIURL`). With only "Edit" left the strip

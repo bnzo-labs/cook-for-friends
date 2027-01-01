@@ -35,17 +35,14 @@ function buttonTextNode(dialog: Element): Text | null {
   return walker.nextNode() as Text | null
 }
 
-/** The words Payload writes before the record's title: "… eliminar <collection> <strong>title</strong>". */
-function wordsBeforeTitle(dialog: Element): string {
+/** The dialog's words on both sides of the record title (English puts the collection before it, Spanish after). */
+function wordsAroundTitle(dialog: Element): string {
   const content = dialog.querySelector(".confirmation-modal__content")
-  const title = content?.querySelector("strong")
-  if (!content || !title) return ""
-  const range = document.createRange()
-  const heading = content.querySelector("h1")
-  if (heading) range.setStartAfter(heading)
-  else range.setStart(content, 0)
-  range.setEndBefore(title)
-  return range.toString().toLocaleLowerCase()
+  if (!content) return ""
+  const copy = content.cloneNode(true) as Element
+  copy.querySelector("h1")?.remove()
+  for (const title of copy.querySelectorAll("strong")) title.remove()
+  return (copy.textContent ?? "").toLocaleLowerCase()
 }
 
 const escapeRegExp = (text: string) => text.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")
@@ -58,7 +55,7 @@ const escapeRegExp = (text: string) => text.replace(/[.*+?^${}()|[\]\\]/g, "\\$&
 function labelFromDialog(dialog: Element, id: string): string | undefined {
   const candidates = owners.filter((o) => String(o.id) === id)
   if (candidates.length === 0) return undefined
-  const before = wordsBeforeTitle(dialog)
+  const before = wordsAroundTitle(dialog)
   const matching = candidates.filter(
     (o) => o.noun && new RegExp(`(^|[^\\p{L}])${escapeRegExp(o.noun)}([^\\p{L}]|$)`, "u").test(before),
   )
