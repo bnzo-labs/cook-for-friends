@@ -31,6 +31,9 @@ import { NewRecordTitle as NewRecordTitle_a66829533c7983ed64b0e62748d85df9 } fro
 import { SessionDocTitle as SessionDocTitle_0d1d5728092e6d89cd2544a37db0b770 } from '../../../admin/SessionDocTitle'
 import { DateCell as DateCell_269911e44dce1f7f9181c12933658c05 } from '../../../admin/cells/DateCell'
 import { SeatsMiniBarCell as SeatsMiniBarCell_1e7a7820d2dc40efe564eb9801869656 } from '../../../admin/cells/SeatsMiniBarCell'
+import { PriceCell as PriceCell_5d1c0a7e3b9f4c2a8e6d7f1b2a3c4d5e } from '../../../admin/cells/ValueCells'
+import { DiscountValueCell as DiscountValueCell_6e2d1b8f4c0a5d3b9f7e8a2c3b4d5e6f } from '../../../admin/cells/ValueCells'
+import { YesNoCell as YesNoCell_7f3e2c9a5d1b6e4c0a8f9b3d4c5e6f70 } from '../../../admin/cells/ValueCells'
 import { SessionAttendees as SessionAttendees_317044b54943ea577258bad2d62c8439 } from '../../../admin/SessionAttendees'
 import { ClassesListView as ClassesListView_2f3b887dccff76cb5fe71e3d19dcf0fa } from '../../../admin/lists/ClassesListView'
 import { LessonVideoField as LessonVideoField_91e6a70634796dd7d366b06a5963ac6b } from '../../../modules/video/admin/LessonVideoField'
@@ -91,6 +94,9 @@ export const importMap = {
   "/admin/SessionDocTitle#SessionDocTitle": SessionDocTitle_0d1d5728092e6d89cd2544a37db0b770,
   "/admin/cells/DateCell#DateCell": DateCell_269911e44dce1f7f9181c12933658c05,
   "/admin/cells/SeatsMiniBarCell#SeatsMiniBarCell": SeatsMiniBarCell_1e7a7820d2dc40efe564eb9801869656,
+  "/admin/cells/ValueCells#PriceCell": PriceCell_5d1c0a7e3b9f4c2a8e6d7f1b2a3c4d5e,
+  "/admin/cells/ValueCells#DiscountValueCell": DiscountValueCell_6e2d1b8f4c0a5d3b9f7e8a2c3b4d5e6f,
+  "/admin/cells/ValueCells#YesNoCell": YesNoCell_7f3e2c9a5d1b6e4c0a8f9b3d4c5e6f70,
   "/admin/SessionAttendees#SessionAttendees": SessionAttendees_317044b54943ea577258bad2d62c8439,
   "/admin/lists/ClassesListView#ClassesListView": ClassesListView_2f3b887dccff76cb5fe71e3d19dcf0fa,
   "/modules/video/admin/LessonVideoField#LessonVideoField": LessonVideoField_91e6a70634796dd7d366b06a5963ac6b,

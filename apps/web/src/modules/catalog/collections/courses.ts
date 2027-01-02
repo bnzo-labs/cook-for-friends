@@ -1,4 +1,4 @@
-import type { CollectionAfterChangeHook, CollectionBeforeValidateHook, CollectionConfig } from "payload"
+import type { CollectionAfterChangeHook, CollectionBeforeValidateHook, CollectionConfig, TextField } from "payload"
 
 import { isStaffOrAdmin, publishedOrStaff } from "@/modules/identity"
 import { catalogGroup } from "../fields/labels"
@@ -36,6 +36,12 @@ export const enqueueStripeSync: CollectionAfterChangeHook = async ({ doc, previo
 /** W4-07: the admin edits `priceDollars` (virtual); stored cents `price` are derived here. */
 export const priceFromDollars: CollectionBeforeValidateHook = ({ data, originalDoc, req }) =>
   data ? applyDollarMirror(data, originalDoc, [["priceDollars", "price"]], req) : data
+
+/** The list shows "$110.00" (or "No price") instead of the bare dollars text. Display only. */
+const withPriceCell = (field: TextField): TextField => ({
+  ...field,
+  admin: { ...field.admin, components: { ...field.admin?.components, Cell: "/admin/cells/ValueCells#PriceCell" } },
+})
 
 /**
  * `courses` — CONTRACT §3.1. Drafts enabled. Stripe fields are written only by
@@ -218,17 +224,19 @@ export const Courses: CollectionConfig = {
               label: { fr: "Prix (taxes en sus)", en: "Price (tax-exclusive)", es: "Precio (sin impuestos)" },
               admin: { hidden: true },
             }),
-            dollarsField({
-              name: "priceDollars",
-              cents: "price",
-              required: true,
-              label: { fr: "Prix", en: "Price", es: "Precio" },
-              description: {
-                fr: "En dollars canadiens. Ex. : 45 ou 45,50.",
-                en: "In Canadian dollars. E.g. 45 or 45.50.",
-                es: "En dólares canadienses. Ej.: 45 o 45,50.",
-              },
-            }),
+            withPriceCell(
+              dollarsField({
+                name: "priceDollars",
+                cents: "price",
+                required: true,
+                label: { fr: "Prix", en: "Price", es: "Precio" },
+                description: {
+                  fr: "En dollars canadiens. Ex. : 45 ou 45,50.",
+                  en: "In Canadian dollars. E.g. 45 or 45.50.",
+                  es: "En dólares canadienses. Ej.: 45 o 45,50.",
+                },
+              }),
+            ),
             {
               name: "certificateEnabled",
               type: "checkbox",

@@ -51,6 +51,10 @@
   font: inherit;
   cursor: pointer;
 }
+.cff-listhead__filters button span {
+  font-weight: 400;
+  color: var(--cf-soft);
+}
 .cff-listhead__filters button:hover {
   color: var(--cf-ink);
 }
@@ -60,8 +64,12 @@
   border-color: var(--cf-brand);
 }
 @media (max-width: 820px) {
+  .cff-listhead__filters {
+    gap: 0 12px;
+  }
   .cff-listhead__filters button {
     height: 44px;
+    white-space: nowrap;
   }
 }
 .cff-listhead a:focus-visible,

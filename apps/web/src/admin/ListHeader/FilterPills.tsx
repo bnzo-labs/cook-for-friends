@@ -3,39 +3,41 @@
 import { usePathname, useRouter, useSearchParams } from "next/navigation"
 import { useCallback } from "react"
 
-type FilterPill = { value: string; label: string }
+type FilterPill = { value: string; label: string; count: number }
 
 type Props = {
   pills: FilterPill[]
   field: string
   allLabel: string
+  allCount: number
   /** Accessible name of the group. */
   label: string
 }
 
-/** Status filters of a native list, drawn like the filters of Classes and Orders (plain words, underline on the current one). */
-export function FilterPills({ pills, field, allLabel, label }: Props) {
+/** Status filters of a native list, drawn like the tabs of Classes and Orders: plain words with their count, underline on the current one. */
+export function FilterPills({ pills, field, allLabel, allCount, label }: Props) {
   const router = useRouter()
   const pathname = usePathname()
   const searchParams = useSearchParams()
 
-  const currentValue = searchParams.get(`where[${field}][equals]`) ?? ""
+  const equalsKey = `where[${field}][equals]`
+  const existsKey = `where[${field}][exists]`
+  const currentValue = searchParams.get(equalsKey) ?? ""
 
   const setFilter = useCallback(
     (value: string) => {
       const params = new URLSearchParams(searchParams.toString())
-      if (value) {
-        params.set(`where[${field}][equals]`, value)
-      } else {
-        params.delete(`where[${field}][equals]`)
-      }
+      params.delete(equalsKey)
+      params.delete(existsKey)
+      // "All" is written out, so a list that opens on one status can tell it from "no choice yet".
+      params.set(value ? equalsKey : existsKey, value || "true")
       params.set("page", "1")
       router.push(`${pathname}?${params.toString()}`)
     },
-    [router, pathname, searchParams, field],
+    [router, pathname, searchParams, equalsKey, existsKey],
   )
 
-  const all = [{ value: "", label: allLabel }, ...pills]
+  const all = [{ value: "", label: allLabel, count: allCount }, ...pills]
   return (
     <div className="cff-listhead__filters" role="group" aria-label={label}>
       {all.map((p) => (
@@ -46,7 +48,7 @@ export function FilterPills({ pills, field, allLabel, label }: Props) {
           className={currentValue === p.value ? "is-current" : undefined}
           aria-pressed={currentValue === p.value}
         >
-          {p.label}
+          {p.label} <span>{p.count}</span>
         </button>
       ))}
     </div>
