@@ -68,12 +68,14 @@ export const Lessons: CollectionConfig = {
             { value: "bunny", label: "Bunny Stream" },
             { value: "fake", label: "Fake (dev/test)" },
           ],
+          // Internal ids of the video module: not for staff to pick as columns or filters.
+          admin: { disableListColumn: true, disableListFilter: true },
         },
-        { name: "assetId", type: "text" },
-        { name: "playbackId", type: "text" },
-        { name: "durationSec", type: "number", min: 0, validate: validateInteger(0) },
+        { name: "assetId", type: "text", admin: { disableListColumn: true, disableListFilter: true } },
+        { name: "playbackId", type: "text", admin: { disableListColumn: true, disableListFilter: true } },
+        { name: "durationSec", type: "number", min: 0, validate: validateInteger(0), admin: { disableListColumn: true, disableListFilter: true } },
         // CCR-W3-1: set by the video module (direct upload + provider webhook).
-        { name: "uploadId", type: "text", admin: { readOnly: true } },
+        { name: "uploadId", type: "text", admin: { readOnly: true, disableListColumn: true, disableListFilter: true } },
         {
           name: "status",
           type: "select",

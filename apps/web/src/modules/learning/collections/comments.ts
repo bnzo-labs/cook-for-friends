@@ -124,5 +124,18 @@ export const Comments: CollectionConfig = {
       label: { fr: "Réponse à", en: "Reply to", es: "Respuesta a" },
       validate: ((v, { req }) => validateParent(v, { req })) as Validate,
     },
+    // Declared exactly as Payload adds it on its own (date, indexed, hidden on the form, no bulk edit)
+    // so the database does not change; only the label and the list cell are ours.
+    {
+      name: "createdAt",
+      type: "date",
+      index: true,
+      label: { fr: "Date", en: "Date", es: "Fecha" },
+      admin: {
+        disableBulkEdit: true,
+        hidden: true,
+        components: { Cell: "/admin/cells/ValueCells#CreatedCell" },
+      },
+    },
   ],
 }

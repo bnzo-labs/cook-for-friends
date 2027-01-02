@@ -124,7 +124,7 @@ export const DiscountCodes: CollectionConfig = {
       name: "expiresAt",
       type: "date",
       label: { fr: "Expire le", en: "Expires at", es: "Vence el" },
-      admin: { components: { Cell: "/admin/cells/DateCell#DateCell" } },
+      admin: { components: { Cell: "/admin/cells/ValueCells#ExpiryCell" } },
     },
     {
       name: "appliesTo",

@@ -19,6 +19,16 @@ it("reads the status filter from the address", () => {
   expect(statusChoice({ "where[status][equals]": "pending" })).toEqual({ kind: "value", value: "pending" })
   expect(statusChoice({ "where[status][exists]": "true" })).toEqual({ kind: "all" })
   expect(statusChoice({ where: { status: { equals: "draft" } } })).toEqual({ kind: "value", value: "draft" })
+  // Payload's own Filters menu nests the condition.
+  expect(statusChoice({ "where[or][0][and][0][status][equals]": "approved" })).toEqual({ kind: "value", value: "approved" })
+  expect(statusChoice({ "where[and][0][status][equals]": "draft" })).toEqual({ kind: "value", value: "draft" })
+  expect(statusChoice({ where: { or: [{ and: [{ status: { equals: "draft" } }] }] } })).toEqual({ kind: "value", value: "draft" })
+  // Any other condition, alone or next to the status, marks no tab.
+  expect(statusChoice({ "where[or][0][and][0][title][like]": "x" })).toEqual({ kind: "none" })
+  expect(statusChoice({ "where[or][0][and][0][status][equals]": "draft", "where[or][0][and][1][title][like]": "x" })).toEqual({ kind: "none" })
+  expect(statusChoice({ "where[or][0][and][0][status][not_equals]": "draft" })).toEqual({ kind: "none" })
+  // The link from "Needs you".
+  expect(statusChoice({ "where[and][0][status][equals]": "published", "where[and][1][stripeSyncStatus][equals]": "error" })).toEqual({ kind: "none" })
   expect(hasAnyWhere({ sort: "title" })).toBe(false)
   expect(hasAnyWhere({ "where[or][0][status][equals]": "x" })).toBe(true)
 })
@@ -39,15 +49,31 @@ const walk = (fields: Node[], out: Node[] = []): Node[] => {
   }
   return out
 }
-const inAll = (l: unknown) => !!l && typeof l === "object" && ["fr", "en", "es"].every((k) => typeof (l as Record<string, unknown>)[k] === "string")
+const internalVideoFields = ["provider", "assetId", "playbackId", "durationSec", "uploadId"]
+const inAll =(l: unknown) => !!l && typeof l === "object" && ["fr", "en", "es"].every((k) => typeof (l as Record<string, unknown>)[k] === "string")
 
 it("gives Lessons and Comments every label, choice and note in French, English and Spanish", () => {
   // Provider ids are internal (set by the video module), not shown to staff as words.
-  const internal = ["provider", "assetId", "playbackId", "durationSec", "uploadId"]
+  const internal = internalVideoFields
   const shown = (fields: Node[]) => walk(fields).filter((f) => f.name && !internal.includes(f.name) && !f.admin?.hidden)
   for (const f of [...shown(Lessons.fields as Node[]), ...shown(Comments.fields as Node[])]) {
     expect(inAll(f.label), `${f.name}: label`).toBe(true)
     for (const o of f.options ?? []) expect(inAll(o.label), `${f.name}.${o.value}`).toBe(true)
   }
   expect(inAll(Comments.admin?.description)).toBe(true)
+})
+
+it("keeps the video module's internal ids out of Columns and Filters", () => {
+  const video = (Lessons.fields as (Node & { type?: string })[]).find((f) => f.name === "video")
+  for (const name of internalVideoFields) {
+    const f = video?.fields?.find((x) => x.name === name) as { admin?: { disableListColumn?: boolean; disableListFilter?: boolean } } | undefined
+    expect(f?.admin?.disableListColumn, `${name}: column`).toBe(true)
+    expect(f?.admin?.disableListFilter, `${name}: filter`).toBe(true)
+  }
+})
+
+it("gives Comments a createdAt exactly like Payload's own, with our label and cell", () => {
+  const f = (Comments.fields as unknown as { name?: string; type?: string; index?: boolean; label?: unknown; admin?: Record<string, unknown> }[]).find((x) => x.name === "createdAt")
+  expect(f).toMatchObject({ type: "date", index: true, admin: { disableBulkEdit: true, hidden: true } })
+  expect(inAll(f?.label)).toBe(true)
 })

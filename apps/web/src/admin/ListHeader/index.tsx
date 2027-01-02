@@ -27,26 +27,42 @@ const STATUS_PILLS: Record<string, { value: string; label: { es: string; en: str
 const ALL_LABEL: { es: string; en: string } = { es: "Todos", en: "All" }
 const FILTERS_LABEL: { es: string; en: string } = { es: "Filtrar por estado", en: "Filter by status" }
 
-type Counted = { all: number; by: Record<string, number> }
+/** A count that could not be read is `null`: its tab shows no number, never a 0 that says nobody waits. */
+type Counted = { all: number | null; by: Record<string, number | null> }
 
-/** How many records each status holds, as the signed-in person may see them. A failed count shows 0, never an error page. */
+/**
+ * How many records each status holds, as the signed-in person may see them and counted the way the
+ * list reads them: Payload's list asks for the newest draft (`draft: true`), so a course archived as
+ * a draft is "Archived" here too (`payload.count` reads the published copy and would disagree).
+ * `limit: 1` with pagination on loads one record and still returns the total.
+ */
 async function countByStatus(
   payload: BeforeListServerProps["payload"],
   user: BeforeListServerProps["user"],
   collection: string,
   values: string[],
 ): Promise<Counted> {
-  const one = async (where?: Where): Promise<number> => {
+  const one = async (where?: Where): Promise<number | null> => {
     try {
-      const r = await payload.count({ collection: collection as never, where, user, overrideAccess: false })
+      const r = await payload.find({
+        collection: collection as never,
+        where,
+        user,
+        overrideAccess: false,
+        draft: true,
+        limit: 1,
+        pagination: true,
+        depth: 0,
+        select: { status: true } as never,
+      })
       return r.totalDocs
     } catch (e) {
       console.error("list.count.failed", e instanceof Error ? e.name : "unknown")
-      return 0
+      return null
     }
   }
   const [all, ...each] = await Promise.all([one(), ...values.map((v) => one({ status: { equals: v } }))])
-  return { all: all ?? 0, by: Object.fromEntries(values.map((v, i) => [v, each[i] ?? 0])) }
+  return { all: all ?? null, by: Object.fromEntries(values.map((v, i) => [v, each[i] ?? null])) }
 }
 
 /**
@@ -87,7 +103,7 @@ export async function ListHeader({ collectionSlug, collectionConfig, hasCreatePe
           label={FILTERS_LABEL[lang]}
           allLabel={ALL_LABEL[lang]}
           allCount={counts.all}
-          pills={pills.map((p) => ({ value: p.value, label: p.label[lang], count: counts.by[p.value] ?? 0 }))}
+          pills={pills.map((p) => ({ value: p.value, label: p.label[lang], count: counts.by[p.value] ?? null }))}
         />
       ) : null}
     </header>
