@@ -213,16 +213,32 @@ test.describe("admin lists: one look, one main button", () => {
     await search.fill("")
     await expect(page.locator(".collection-list table tbody tr").first()).toBeVisible()
 
-    // Sort: ascending and descending give opposite orders.
-    await page.goto("/admin/collections/courses")
-    const title = page.locator("th#heading-title")
-    await title.locator(".sort-column__asc").click()
-    await expect(page).toHaveURL(/sort=title(&|$)/)
-    await expect(page.locator(".collection-list table tbody tr").first()).toBeVisible()
-    const asc = await firstCells(page)
-    await title.locator(".sort-column__desc").click()
-    await expect(page).toHaveURL(/sort=-title/)
-    await expect.poll(async () => (await firstCells(page)).join("|")).toBe([...asc].reverse().join("|"))
+    // Sort: compare two seeded courses (French names, so pin locale=fr), not the whole list:
+    // page 1 differs between the two orders when there are more than 10 courses.
+    const first = "Gâteaux de fête"
+    const second = "Les bases de la pâtisserie"
+    // Both names must be found; -1 means "not on the page yet", so the poll keeps waiting.
+    const order = async () => {
+      const names = (await firstCells(page)).map((t) => t.trim())
+      const a = names.indexOf(first)
+      const b = names.indexOf(second)
+      if (a < 0 || b < 0) return "missing"
+      return a < b ? "first-before-second" : "second-before-first"
+    }
+    try {
+      await page.goto("/admin/collections/courses?limit=100&locale=fr")
+      const title = page.locator("th#heading-title")
+      await title.locator(".sort-column__asc").click()
+      await expect(page).toHaveURL(/sort=title(&|$)/)
+      await expect.poll(order).toBe("first-before-second")
+      await title.locator(".sort-column__desc").click()
+      await expect(page).toHaveURL(/sort=-title/)
+      await expect.poll(order).toBe("second-before-first")
+    } finally {
+      // Payload saves the limit for the user: put the default back.
+      await page.goto("/admin/collections/courses?limit=10")
+      await expect(page.locator(".cff-listhead h1")).toBeVisible()
+    }
 
     // Filter by status.
     await page.goto("/admin/collections/courses")
