@@ -41,16 +41,19 @@ for (const lang of ["en", "es"]) {
       const form = page.locator(".cff-create")
       const add = page.locator(".cff-add")
       const submit = form.locator("button[type=submit]")
-      for (const slug of ["sessions", "waitlist-entries", "orders", "customers"]) {
-        const path = "/admin/collections/" + slug
+      // "Add class" is the main button of Home and Classes only (W6-11b).
+      for (const path of ["/admin/collections/waitlist-entries", "/admin/collections/orders", "/admin/collections/customers", "/admin/revenue"]) {
         await page.goto(path)
-        await add.press("Enter")
-        await expect(form).toBeVisible()
-        expect(new URL(page.url()).pathname).toBe(path)
-        await page.goBack()
-        await expect(form).toHaveCount(0)
+        await expect(page.locator(".cff-top"), path + ": page").toBeVisible()
+        await expect(add, path + ": no Add class").toHaveCount(0)
       }
-      await page.goto("/admin/revenue")
+      await page.goto("/admin/collections/sessions")
+      await add.press("Enter")
+      await expect(form).toBeVisible()
+      expect(new URL(page.url()).pathname).toBe("/admin/collections/sessions")
+      await page.goBack()
+      await expect(form).toHaveCount(0)
+      await page.goto("/admin")
       await add.press("Enter")
       await expect(form).toBeVisible()
       expect(new URL(page.url()).pathname).toBe("/admin")

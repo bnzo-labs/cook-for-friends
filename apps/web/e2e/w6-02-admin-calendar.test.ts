@@ -329,7 +329,7 @@ test.describe("W6-02 pictures", () => {
           ["class-edit", `/admin/collections/sessions/${editId}`],
         ] as const) {
           await page.goto(path)
-          await expect(page.locator("nav.cff-nav")).toBeVisible()
+          await expect(page.locator(".cff-top")).toBeVisible() // the menu is hidden on a phone on purpose
           await settle()
           await shot(name)
         }

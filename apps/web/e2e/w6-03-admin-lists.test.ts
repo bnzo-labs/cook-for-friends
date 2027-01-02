@@ -250,7 +250,8 @@ test.describe.serial("W6-03 admin lists", () => {
     await login(page, "en", baseURL!)
     for (const width of [320, 390, 1440]) {
       await page.setViewportSize({ width, height: 900 })
-      await page.goto(`/admin/collections/sessions/${busy.id}`)
+      // `?locale=fr` pins the content language: earlier tests may have left it on another one.
+      await page.goto(`/admin/collections/sessions/${busy.id}?locale=fr`)
       await settle(page)
       await expect(page.locator("h1.doc-header__title")).toBeVisible()
       await expect(page.locator("h1:visible")).toHaveCount(1)
@@ -304,7 +305,7 @@ test.describe("W6-03 pictures", () => {
           ["class-edit", `/admin/collections/sessions/${busy.id}`],
         ] as const) {
           await page.goto(path)
-          await expect(page.locator("nav.cff-nav")).toBeVisible()
+          await expect(page.locator(".cff-top")).toBeVisible() // the menu is hidden on a phone on purpose
           await settle(page)
           await shot(name)
         }

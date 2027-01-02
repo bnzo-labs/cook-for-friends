@@ -87,6 +87,52 @@
   display: none;
 }
 
+/* Payload's own head is empty once its title and button are hidden: drop it, and with it the band
+   of space between our title and the search. The same small gap everywhere, as in Classes. */
+.collection-list:has(.cff-listhead) .list-header:not(:has(.list-header__actions, .list-header__title-actions > :not(.list-create-new-doc__create-new-button))) {
+  display: none;
+}
+.collection-list:has(.cff-listhead) .collection-list__wrap > *:not(:last-child) {
+  margin-bottom: 12px;
+}
+.cff-listhead {
+  padding-bottom: 4px;
+}
+.cff-listhead .cff-titlebar {
+  margin-bottom: 4px;
+}
+.cff-listhead h1 {
+  overflow-wrap: anywhere;
+}
+
+/* ── Search: starts at the title's left edge ──────────────────────── */
+.collection-list:has(.cff-listhead) .search-bar {
+  --icon-width: 28px;
+  --search-bg: transparent;
+  min-height: 40px;
+  border-bottom: 1px solid var(--cf-line);
+  border-radius: 0;
+  background: transparent;
+}
+.collection-list:has(.cff-listhead) .search-bar .icon--search {
+  justify-self: start;
+  width: 20px;
+}
+.collection-list:has(.cff-listhead) .search-bar .search-filter,
+.collection-list:has(.cff-listhead) .search-bar .search-filter input {
+  background: transparent;
+}
+.collection-list:has(.cff-listhead) .search-bar .search-filter input {
+  padding-inline-start: 28px;
+}
+
+/* ── Empty checkboxes: a border you can see (3:1 on white) ─────────── */
+.collection-list:has(.cff-listhead) .checkbox-input:not(.checkbox-input--checked) .checkbox-input__input {
+  border: 1.5px solid #857d8f;
+  background: #fff;
+  box-shadow: none;
+}
+
 /* ── Quiet row with the content language ──────────────────────────── */
 /* No breadcrumb: the title is right below. Where no field is translated there is no language row. */
 .template-default:has(.cff-listhead) .app-header .step-nav {

@@ -108,11 +108,18 @@ html, body {
 .localizer-button__label {
   display: flex !important;
   color: var(--cff-muted) !important;
+  font-size: 11px !important;
+  font-weight: 800 !important;
+  letter-spacing: 0.06em !important;
+  text-transform: uppercase !important;
+  margin-right: 4px;
+}
+/* Only on the lists with our head (W6-11b): quiet, no capitals. Edit screens keep the values above. */
+.template-default:has(.cff-listhead) .localizer-button__label {
   font-size: 13px !important;
   font-weight: 400 !important;
   letter-spacing: normal !important;
   text-transform: none !important;
-  margin-right: 4px;
 }
 
 /* ── Checkbox ──────────────────────────────────────────────────────── */

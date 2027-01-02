@@ -13,8 +13,8 @@ import { mediaReadAccess } from "../server/material-media"
 export const Media: CollectionConfig = {
   slug: "media",
   labels: {
-    singular: { fr: "Média", en: "Media", es: "Archivo multimedia" },
-    plural: { fr: "Médias", en: "Media", es: "Archivos multimedia" },
+    singular: { fr: "Image", en: "Image", es: "Imagen" },
+    plural: { fr: "Images", en: "Images", es: "Imágenes" },
   },
   admin: {
     useAsTitle: "filename",

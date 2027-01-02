@@ -1,4 +1,5 @@
 import { getTranslation } from "@payloadcms/translations"
+import Link from "next/link"
 import type { DefaultServerCellComponentProps } from "payload"
 
 type Words = { es: string; en: string }
@@ -38,18 +39,35 @@ function optionLabel(field: unknown, value: string, i18n: I18n): string | null {
   }
 }
 
+/** The field's own translated option first (a cancelled order is "Cancelado"), the shared words as fallback. */
 export function statusWord(value: string, language: string | undefined, field?: unknown, i18n?: I18n): string {
+  const own = i18n ? optionLabel(field, value, i18n) : null
+  if (own) return own
   const known = STATUS_WORDS[value]
   if (known) return language === "en" ? known.en : known.es
-  return (i18n && optionLabel(field, value, i18n)) || value
+  return value
 }
 
 /**
  * The status column in every list: a plain word, amber only when it needs her.
+ * When it is the first column, Payload hands us `link` and we must keep the link to the record
+ * (a custom cell replaces the one that holds it).
  * (Kept under its old file name so collections keep pointing at the same component.)
  */
-export function StatusPillCell({ cellData, i18n, field }: DefaultServerCellComponentProps) {
+export function StatusPillCell({ cellData, i18n, field, link, linkURL, collectionSlug, rowData, payload }: DefaultServerCellComponentProps) {
   const value = typeof cellData === "string" ? cellData : ""
-  if (!value) return null
-  return <span className={NEEDS_ATTENTION.has(value) ? "cff-status cff-status--amber" : "cff-status"}>{statusWord(value, i18n.language, field, i18n)}</span>
+  const word = value ? statusWord(value, i18n.language, field, i18n) : ""
+  const text = value ? (
+    <span className={NEEDS_ATTENTION.has(value) ? "cff-status cff-status--amber" : "cff-status"}>{word}</span>
+  ) : null
+  if (!link) return text
+  const admin = payload?.config?.routes?.admin ?? "/admin"
+  const id = (rowData as { id?: string | number } | undefined)?.id
+  const href = linkURL ?? (id !== undefined ? `${admin}/collections/${collectionSlug}/${encodeURIComponent(String(id))}` : undefined)
+  if (!href) return text
+  return (
+    <Link href={href} prefetch={false}>
+      {text ?? <span className="cff-status">—</span>}
+    </Link>
+  )
 }

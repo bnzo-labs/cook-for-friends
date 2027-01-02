@@ -45,7 +45,7 @@ export const Comments: CollectionConfig = {
     plural: { fr: "Commentaires", en: "Comments", es: "Comentarios" },
   },
   admin: {
-    defaultColumns: ["status", "body", "lesson", "customer", "createdAt"],
+    defaultColumns: ["body", "status", "lesson", "customer", "createdAt"],
     listSearchableFields: ["body"],
     description: {
       fr: "Modération : filtrez sur le statut « En attente », puis passez le statut à Approuvé ou Rejeté. Approuver envoie un courriel à l'auteur·e.",

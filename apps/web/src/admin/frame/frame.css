@@ -111,9 +111,23 @@
   border-color: var(--cf-tint);
   color: var(--cf-brand);
 }
-/* A page title with its one main button at the right. Also on a phone. */
+/* Inside a view, `.cff-view a` would turn the label dark: keep it white in every state. */
+.cff-view a.cff-add,
+.cff-view a.cff-add:hover,
+.cff-view a.cff-add:focus,
+.cff-view a.cff-add:focus-visible,
+.cff-view a.cff-add:active {
+  color: #fff;
+  text-decoration: none;
+}
+.cff-view a.cff-add[aria-current] {
+  color: var(--cf-brand);
+}
+/* A page title with its one main button at the right. Also on a phone.
+   The button wraps under the title when a long label does not fit. */
 .cff-titlebar {
   display: flex;
+  flex-wrap: wrap;
   align-items: center;
   justify-content: space-between;
   gap: 12px;
