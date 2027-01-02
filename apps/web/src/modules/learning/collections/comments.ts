@@ -93,6 +93,7 @@ export const Comments: CollectionConfig = {
       defaultValue: "pending",
       index: true,
       access: { create: isStaffField, update: isStaffField },
+      admin: { components: { Cell: "/admin/cells/StatusPillCell#StatusPillCell" } },
       options: [
         { value: "pending", label: { fr: "En attente", en: "Pending", es: "Pendiente" } },
         { value: "approved", label: { fr: "Approuvé", en: "Approved", es: "Aprobado" } },

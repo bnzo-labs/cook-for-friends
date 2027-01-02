@@ -96,57 +96,7 @@ html, body {
    the menu is admin/frame/AdminNav; login is admin/frame/login.css;
    buttons, tabs, labels, fields and dialogs are admin/forms/forms.css. */
 
-/* ── Payload's own list tables ─────────────────────────────────────── */
-.table-wrap {
-  border: 1.5px solid var(--cff-border) !important;
-  border-radius: 14px !important;
-  overflow: hidden !important;
-  box-shadow: 0 2px 8px rgba(157, 36, 178, 0.04) !important;
-}
-
-.table-wrap thead tr {
-  background: var(--cff-surface-2) !important;
-  border-bottom: 1.5px solid var(--cff-border) !important;
-}
-
-.table-wrap thead th {
-  font-family: "Nunito", sans-serif !important;
-  font-size: 11px !important;
-  font-weight: 800 !important;
-  letter-spacing: 0.08em !important;
-  text-transform: uppercase !important;
-  color: var(--cff-muted) !important;
-  padding: 10px 16px !important;
-  white-space: nowrap;
-}
-
-.table-wrap tbody tr {
-  border-bottom: 1px solid var(--cff-border) !important;
-  transition: background 0.12s ease, box-shadow 0.12s ease !important;
-}
-.table-wrap tbody tr:last-child {
-  border-bottom: none !important;
-}
-.table-wrap tbody tr:hover {
-  background: color-mix(in srgb, var(--cff-purple) 5%, transparent) !important;
-}
-
-.table-wrap tbody td {
-  font-family: "Nunito", sans-serif !important;
-  font-size: 14px !important;
-  color: var(--cff-ink) !important;
-  padding: 12px 16px !important;
-}
-
-/* Row links — purple */
-.table-wrap tbody a {
-  color: var(--cff-purple) !important;
-  font-weight: 600 !important;
-  text-decoration: none !important;
-}
-.table-wrap tbody a:hover {
-  text-decoration: underline !important;
-}
+/* Payload's own list tables are restyled in admin/lists/native.css (W6-11b). */
 
 /* ── Locale switcher ───────────────────────────────────────────────── */
 /* Text label override is handled in payload.config.ts i18n translations */
@@ -158,10 +108,10 @@ html, body {
 .localizer-button__label {
   display: flex !important;
   color: var(--cff-muted) !important;
-  font-size: 11px !important;
-  font-weight: 800 !important;
-  letter-spacing: 0.06em !important;
-  text-transform: uppercase !important;
+  font-size: 13px !important;
+  font-weight: 400 !important;
+  letter-spacing: normal !important;
+  text-transform: none !important;
   margin-right: 4px;
 }
 
@@ -245,7 +195,7 @@ input[type="checkbox"] {
 }
 
 /* ═══════════════════════════════════════════════════════════════════════
-   CFF list header and empty state (components: /admin/ListHeader, /admin/EmptyState)
+   CFF empty state (component: /admin/EmptyState). The list head is admin/ListHeader + lists/native.css
    ═══════════════════════════════════════════════════════════════════════ */
 .cff-empty-state {
   display: flex;
@@ -275,74 +225,3 @@ input[type="checkbox"] {
   font-size: 13px;
 }
 
-.cff-list-header {
-  padding: 24px var(--gutter-h) 16px;
-}
-.cff-list-header__top {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 16px;
-  margin-bottom: 14px;
-  flex-wrap: wrap;
-}
-.cff-list-header__title-row {
-  display: flex;
-  align-items: baseline;
-  gap: 12px;
-}
-.cff-list-header__title {
-  margin: 0;
-  font-family: "Source Sans 3", system-ui, sans-serif;
-  font-size: 28px;
-  font-weight: 600;
-  color: var(--cff-ink);
-  line-height: 1.1;
-}
-.cff-list-header__count {
-  font-size: 14px;
-  color: var(--cff-muted);
-  font-family: "Nunito", sans-serif;
-}
-.cff-list-header__cta {
-  white-space: nowrap;
-}
-.cff-filter-pills {
-  display: flex;
-  gap: 8px;
-  flex-wrap: wrap;
-}
-.cff-filter-pill {
-  padding: 4px 14px;
-  border-radius: 100px;
-  border: 1px solid var(--cff-border);
-  background: transparent;
-  font-family: "Nunito", sans-serif;
-  font-size: 13px;
-  font-weight: 500;
-  color: var(--cff-muted);
-  cursor: pointer;
-  transition: all 0.15s ease;
-}
-.cff-filter-pill:hover {
-  border-color: var(--cff-purple);
-  color: var(--cff-purple);
-  background: color-mix(in srgb, var(--cff-purple) 8%, transparent);
-}
-.cff-filter-pill--active {
-  background: var(--cff-purple);
-  border-color: var(--cff-purple);
-  color: #fff;
-}
-.cff-filter-pill--active:hover {
-  background: var(--cff-purple);
-  color: #fff;
-}
-
-/* ── Reduced motion ────────────────────────────────────────────────── */
-@media (prefers-reduced-motion: reduce) {
-  .cff-filter-pill { transition: none; }
-  .table-wrap tbody tr {
-    transition: none !important;
-  }
-}

@@ -111,6 +111,31 @@
   border-color: var(--cf-tint);
   color: var(--cf-brand);
 }
+/* A page title with its one main button at the right. Also on a phone. */
+.cff-titlebar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  min-height: var(--cf-ctl);
+  margin-bottom: 12px;
+}
+.cff-view .cff-titlebar h1 {
+  min-width: 0;
+  margin: 0;
+}
+.cff-titlebar .cff-add {
+  flex-shrink: 0;
+}
+
+/* The status column in every list: a plain word, amber only when it needs her. */
+.cff-status {
+  color: inherit;
+  font-weight: 400;
+}
+.cff-status--amber {
+  color: var(--cf-amber);
+}
 .cff-btn.is-lead {
   border-color: var(--cf-brand);
   color: var(--cf-brand);
@@ -311,6 +336,12 @@
   margin-right: 8px;
   font-size: 20px;
   line-height: 28px;
+}
+.cff-bar__break {
+  display: none;
+}
+.cff-bar__main {
+  margin-left: auto;
 }
 .cff-btn__short {
   display: none;
@@ -599,6 +630,9 @@
     display: block;
     flex: 0 0 66px;
   }
+  .cff-top__slot {
+    flex: 1 1 auto;
+  }
   .cff-add,
   .cff-btn {
     min-height: 44px;
@@ -642,8 +676,22 @@
   .cff-btn__short {
     display: inline;
   }
+  /* Title and main button on the first row, the week buttons on the second. */
   .cff-bar h2 {
-    margin-right: auto;
+    order: -2;
+    flex: 1 1 0;
+    min-width: 0;
+    margin-right: 0;
+  }
+  .cff-bar__main {
+    order: -1;
+    margin-left: 0;
+  }
+  .cff-bar__break {
+    display: block;
+    flex-basis: 100%;
+    height: 0;
+    margin: -8px 0 0;
   }
 
   /* The calendar becomes a list by day. */

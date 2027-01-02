@@ -56,7 +56,6 @@ export const Courses: CollectionConfig = {
     defaultColumns: ["title", "format", "priceDollars", "status"],
     group: catalogGroup,
     components: {
-      beforeList: ["/admin/ListHeader#ListHeader"],
       afterList: ["/admin/EmptyState#EmptyState"],
     },
   },

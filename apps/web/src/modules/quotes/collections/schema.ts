@@ -102,6 +102,7 @@ export const requests: CollectionConfig = {
       required: true,
       defaultValue: "new",
       label: label("Statut", "Status", "Estado"),
+      admin: { components: { Cell: "/admin/cells/StatusPillCell#StatusPillCell" } },
       options: [
         { value: "new", label: label("Nouvelle", "New", "Nueva") },
         { value: "quoted", label: label("Devis envoyé", "Quoted", "Cotizada") },

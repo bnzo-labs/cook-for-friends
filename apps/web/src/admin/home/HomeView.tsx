@@ -1,3 +1,4 @@
+import { AddLink } from "../add-class/AddLink"
 import { AddPanel } from "../add-class/AddPanel"
 import Link from "next/link"
 import { redirect } from "next/navigation"
@@ -5,6 +6,7 @@ import type { AdminViewServerProps } from "payload"
 
 import { isStaff } from "@/modules/identity"
 
+import { canCreate } from "../frame/frame-data"
 import { langOf, strings } from "../frame/strings"
 import { Calendar } from "./Calendar"
 import { fetchCalendarClasses, groupByDay, type CalendarClass } from "./calendar-data"
@@ -78,6 +80,7 @@ export async function HomeView({ initPageResult, searchParams }: AdminViewServer
       <div className="cff-home__main">
         <div className="cff-bar">
           <h2>{rangeLabel(weeks.start, last, lang)}</h2>
+          <span className="cff-bar__break" aria-hidden="true" />
           <Link href={href(weeks.prev, classId)} className="cff-btn" aria-label={t.prevWeek} prefetch={false} scroll={false}>
             <span className="cff-btn__long">{t.prevWeek}</span>
             <span className="cff-btn__short" aria-hidden="true">{t.prev}</span>
@@ -90,6 +93,11 @@ export async function HomeView({ initPageResult, searchParams }: AdminViewServer
             <Link href={href(null, classId)} className="cff-btn" prefetch={false} scroll={false}>
               {t.thisWeek}
             </Link>
+          ) : null}
+          {canCreate(initPageResult.permissions, "sessions") ? (
+            <span className="cff-bar__main">
+              <AddLink admin={admin}>{t.addClass}</AddLink>
+            </span>
           ) : null}
         </div>
         {failed ? <p role="alert" className="cff-error">{t.loadError}</p> : null}

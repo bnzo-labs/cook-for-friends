@@ -1,0 +1,184 @@
+/*
+ * Payload's own lists (Courses, Lessons, Comments, Discount codes, Pages, Images and the lists under
+ * "More") in the look of Classes and Orders (W6-11b): the same left edge, a 20px title, plain
+ * column headers, thin lines, no box, no capitals. Search, Columns, Filters, sorting, row selection
+ * and paging stay Payload's own, only restyled. Tokens come from frame/frame.css.
+ * Everything is scoped to a list that shows our head (`.cff-listhead`, ListHeader/index.tsx), so
+ * drawers and the lists with their own screen are untouched. Payload's CSS sits in a cascade layer,
+ * so these unlayered rules win without !important.
+ */
+
+.collection-list:has(.cff-listhead) {
+  --gutter-h: var(--cf-pad);
+  font-variant-numeric: tabular-nums lining-nums;
+}
+@media (max-width: 820px) {
+  .collection-list:has(.cff-listhead) {
+    --gutter-h: 16px;
+  }
+}
+
+/* ── Head: one title, one main button, status filters ─────────────── */
+.cff-listhead {
+  padding: 16px var(--cf-pad) 0;
+  color: var(--cf-ink);
+  font: 400 15px/1.4 "Source Sans 3", system-ui, sans-serif;
+}
+@media (max-width: 820px) {
+  .cff-listhead {
+    padding: 12px 16px 0;
+  }
+}
+.cff-listhead h1 {
+  margin: 0;
+  font: 600 20px/28px "Source Sans 3", system-ui, sans-serif;
+  letter-spacing: normal;
+  color: var(--cf-ink);
+}
+.cff-listhead__filters {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0 20px;
+  margin: 4px 0 0;
+}
+.cff-listhead__filters button {
+  height: 40px;
+  padding: 0;
+  border: 0;
+  border-bottom: 2px solid transparent;
+  background: none;
+  color: var(--cf-soft);
+  font: inherit;
+  cursor: pointer;
+}
+.cff-listhead__filters button:hover {
+  color: var(--cf-ink);
+}
+.cff-listhead__filters button.is-current {
+  color: var(--cf-ink);
+  font-weight: 600;
+  border-color: var(--cf-brand);
+}
+@media (max-width: 820px) {
+  .cff-listhead__filters button {
+    height: 44px;
+  }
+}
+.cff-listhead a:focus-visible,
+.cff-listhead button:focus-visible {
+  outline: 2px solid var(--cf-brand);
+  outline-offset: 2px;
+}
+
+/* Payload's own title and "Create New" are replaced by the head above. The bulk actions stay, and so
+   does Images' "Bulk upload" (a secondary button). */
+.collection-list:has(.cff-listhead) .list-header__title,
+.collection-list:has(.cff-listhead) .list-create-new-doc__create-new-button {
+  display: none;
+}
+.collection-list:has(.cff-listhead) .list-header__title-actions:not(:has(> :not(.list-create-new-doc__create-new-button))) {
+  display: none;
+}
+.collection-list:has(.cff-listhead) .list-header__content {
+  display: block;
+}
+/* An empty list keeps one button, the one in the head. */
+.collection-list:has(.cff-listhead) .no-results__actions {
+  display: none;
+}
+
+/* ── Quiet row with the content language ──────────────────────────── */
+/* No breadcrumb: the title is right below. Where no field is translated there is no language row. */
+.template-default:has(.cff-listhead) .app-header .step-nav {
+  display: none;
+}
+.template-default:has(.cff-listhead[data-translated="false"]) .app-header {
+  display: none;
+}
+
+/* ── Table ────────────────────────────────────────────────────────── */
+.collection-list:has(.cff-listhead) .table {
+  margin-bottom: 0;
+}
+.collection-list:has(.cff-listhead) .table table {
+  border-collapse: collapse;
+  width: 100%;
+}
+.collection-list:has(.cff-listhead) .table thead {
+  background: #fff;
+  color: var(--cf-soft);
+}
+.collection-list:has(.cff-listhead) .table th {
+  height: 32px;
+  padding: 0 14px 0 0;
+  box-shadow: inset 0 -1px 0 var(--cf-edge);
+  border: 0;
+  font: 400 13px/1.3 "Source Sans 3", system-ui, sans-serif;
+  letter-spacing: normal;
+  text-transform: none;
+  color: var(--cf-soft);
+  vertical-align: middle;
+  white-space: nowrap;
+}
+.collection-list:has(.cff-listhead) .table th * {
+  font: inherit;
+  letter-spacing: inherit;
+  text-transform: none;
+}
+.collection-list:has(.cff-listhead) .table td {
+  height: 44px;
+  padding: 0 14px 0 0;
+  border: 0;
+  border-bottom: 1px solid var(--cf-line);
+  vertical-align: middle;
+  font: 400 15px/1.4 "Source Sans 3", system-ui, sans-serif;
+  color: var(--cf-ink);
+}
+.collection-list:has(.cff-listhead) .table th:first-child,
+.collection-list:has(.cff-listhead) .table td:first-child {
+  padding-inline-start: 8px;
+}
+.collection-list:has(.cff-listhead) .table tbody tr,
+.collection-list:has(.cff-listhead) .table tbody tr:nth-child(odd) {
+  background: transparent;
+  border-radius: 0;
+}
+.collection-list:has(.cff-listhead) .table tbody tr:hover {
+  background: var(--cf-hover);
+}
+.collection-list:has(.cff-listhead) .table tbody a {
+  color: var(--cf-ink);
+  font-weight: 600;
+  text-decoration: underline;
+  text-decoration-color: transparent;
+  text-underline-offset: 3px;
+}
+.collection-list:has(.cff-listhead) .table tbody a:hover {
+  text-decoration-color: currentColor;
+}
+.collection-list:has(.cff-listhead) .table tbody a:focus-visible {
+  outline: 2px solid var(--cf-brand);
+  outline-offset: 2px;
+}
+/* The column headers that sort keep their arrows, quietly. */
+.collection-list:has(.cff-listhead) .sort-column__label {
+  color: inherit;
+}
+
+/* Up to a tablet the columns share the width and wrap instead of scrolling the page. */
+@media (max-width: 820px) {
+  .collection-list:has(.cff-listhead) .table th,
+  .collection-list:has(.cff-listhead) .table td {
+    min-width: 0;
+    padding-right: 8px;
+    overflow-wrap: anywhere;
+  }
+  .collection-list:has(.cff-listhead) .table td {
+    height: 48px;
+    padding-block: 6px;
+  }
+  .collection-list:has(.cff-listhead) .table th {
+    white-space: normal;
+    vertical-align: bottom;
+  }
+}

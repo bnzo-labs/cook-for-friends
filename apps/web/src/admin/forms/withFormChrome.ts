@@ -2,6 +2,8 @@ import type { CollectionConfig, GlobalConfig } from "payload"
 
 const DELETE_LABEL = "@/admin/forms/DeleteLabel#DeleteLabel"
 const NEW_TITLE = "@/admin/forms/NewRecordTitle#NewRecordTitle"
+// Same key as the import map's existing entry (`app/(payload)/admin/importMap.js`).
+const LIST_HEAD = "/admin/ListHeader#ListHeader"
 
 function withEntry(list: unknown[] | undefined, entry: string): unknown[] {
   const current = list ?? []
@@ -24,6 +26,9 @@ export function withFormChrome(collection: CollectionConfig): CollectionConfig {
       hideAPIURL: true,
       components: {
         ...components,
+        // One title and one main button on every list that still uses Payload's table
+        // (lists with their own screen never render this slot) (`ListHeader`).
+        beforeList: withEntry(components?.beforeList, LIST_HEAD) as never,
         beforeListTable: withEntry(components?.beforeListTable, DELETE_LABEL) as never,
         edit: {
           ...edit,

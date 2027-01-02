@@ -304,7 +304,7 @@ test.describe("W6-03 pictures", () => {
           ["class-edit", `/admin/collections/sessions/${busy.id}`],
         ] as const) {
           await page.goto(path)
-          await expect(page.locator(".cff-add")).toBeVisible()
+          await expect(page.locator("nav.cff-nav")).toBeVisible()
           await settle(page)
           await shot(name)
         }
