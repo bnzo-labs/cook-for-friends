@@ -20,21 +20,44 @@ test("the footer follows publication of the localized privacy page", async ({ pa
   }
 
   await expectAbsent()
-  const title = `Page ${uid()}`
+  const titles = { fr: `Page FR ${uid()}`, en: `Page EN ${uid()}` }
+  async function switchLanguage(locale: "fr" | "en", home = false) {
+    const path = home ? `/${locale}` : `/${locale}/${PRIVACY_SLUGS[locale]}`
+    const selector = `a.locale-link[lang="${locale}"]:visible`
+    const headerSwitch = page.locator("header").locator(selector)
+    const footerSwitch = footer.locator(selector)
+    await expect(headerSwitch).toHaveAttribute("href", path)
+    await expect(footerSwitch).toHaveAttribute("href", path)
+    await (locale === "en" ? headerSwitch : footerSwitch).click()
+    await expect(page).toHaveURL(new URL(path, page.url()).href)
+    if (!home) await expect(page).toHaveTitle(new RegExp(titles[locale]))
+    // Client navigation can use a prefetched response. Verify the document too.
+    expect((await page.reload())?.status()).toBe(200)
+    if (!home) await expect(page).toHaveTitle(new RegExp(titles[locale]))
+  }
   const { id } = await payload.create({
     collection: "pages",
     locale: "fr",
-    data: { title, slug: PRIVACY_SLUGS.fr, _status: "draft" },
+    data: { title: titles.fr, slug: PRIVACY_SLUGS.fr, _status: "draft" },
   })
   try {
+    await expectAbsent()
+    await payload.update({ collection: "pages", id, locale: "fr", data: { _status: "published" } })
+    await page.setViewportSize({ width: 1440, height: 850 })
+    await page.goto(`/fr/${PRIVACY_SLUGS.fr}`)
+    await expect(page).toHaveTitle(new RegExp(titles.fr))
+    await switchLanguage("en", true)
+    await expect(footer.getByRole("link", { name: labels.en })).toHaveCount(0)
+
     await payload.update({
       collection: "pages",
       id,
       locale: "en",
-      data: { title, slug: PRIVACY_SLUGS.en, _status: "draft" },
+      data: { title: titles.en, slug: PRIVACY_SLUGS.en, _status: "published" },
     })
-    await expectAbsent()
-    await payload.update({ collection: "pages", id, data: { _status: "published" } })
+    await page.goto(`/fr/${PRIVACY_SLUGS.fr}`)
+    await switchLanguage("en")
+    await switchLanguage("fr")
 
     for (const locale of locales) {
       await page.goto(`/${locale}`)

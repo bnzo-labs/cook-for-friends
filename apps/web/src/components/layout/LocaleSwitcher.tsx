@@ -22,8 +22,14 @@ export function LocaleSwitcher({ className, label }: { className?: string; /** S
   // Pages with a translated slug (course, product) register it; others give null.
   const slugs = useLocaleSlugs()
   // Typed pathnames: dynamic routes need their params (next-intl documented pattern).
-  const hrefFor = (locale: Locale) =>
-    ({ pathname, params: paramsForLocale(params, slugs, locale) }) as ComponentProps<typeof Link>["href"]
+  const hrefFor = (locale: Locale): ComponentProps<typeof Link>["href"] => {
+    const target = paramsForLocale(params, slugs, locale)
+    // CMS pages have a concrete pathname, not a translated route template.
+    if (Array.isArray(target.slug)) {
+      return `/${target.slug.map(encodeURIComponent).join("/")}` as ComponentProps<typeof Link>["href"]
+    }
+    return { pathname, params: target } as ComponentProps<typeof Link>["href"]
+  }
 
   return (
     <nav aria-label={label ?? t("label")} className={className}>
