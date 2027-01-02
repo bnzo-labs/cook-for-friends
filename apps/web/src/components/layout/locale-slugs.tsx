@@ -43,13 +43,19 @@ export function LocaleSlugs({ slugs }: { slugs: LocaleSlugMap }) {
 
 /**
  * Link params for the other locale: swaps `slug` for that locale's slug when the
- * page registered some, otherwise keeps the current params unchanged.
+ * page registered some. A missing catch-all translation points home.
  */
 export function paramsForLocale<P extends Record<string, unknown>>(
   params: P,
   slugs: LocaleSlugMap | null,
   locale: Locale,
 ): P {
-  if (!slugs || !("slug" in params) || !slugs[locale]) return params
+  if (!("slug" in params)) return params
+  if (Array.isArray(params.slug)) {
+    // Stay on a valid destination even before LocaleSlugs mounts.
+    const slug = slugs?.[locale]
+    return { ...params, slug: slug ? slug.split("/") : [] }
+  }
+  if (!slugs?.[locale]) return params
   return { ...params, slug: slugs[locale] }
 }

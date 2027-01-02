@@ -1,3 +1,5 @@
+import { cache } from "react"
+import { LocaleSlugs } from "@/components/layout/locale-slugs"
 import { notFound } from "next/navigation"
 import { getPayload } from "@/lib/payload"
 import { assertLocale } from "@/i18n/locale"
@@ -9,6 +11,8 @@ import type { Metadata } from "next"
 import type { Page } from "@/payload-types"
 
 export const revalidate = 300
+
+const getPageSlugs = cache((id: number) => loadLocalizedSlugs("pages", id))
 
 export async function generateMetadata({
   params,
@@ -37,7 +41,7 @@ export async function generateMetadata({
   const page = res.docs[0] as Page | undefined
   if (!page) return {}
   const [slugs, t] = await Promise.all([
-    loadLocalizedSlugs("pages", page.id),
+    getPageSlugs(page.id),
     getTranslations({ locale, namespace: "common" }),
   ])
   const image = page.seo?.image
@@ -77,10 +81,26 @@ export default async function PayloadPage({
   const page = res.docs[0] as Page | undefined
   if (!page) notFound()
 
+  const slugs = await getPageSlugs(page.id)
+  // SEO falls back to French. Distinguish that fallback from a shared slug.
+  let en = slugs.en
+  if (en === slugs.fr) {
+    const english = await payload.findByID({
+      collection: "pages",
+      id: page.id,
+      locale: "en",
+      fallbackLocale: false,
+      depth: 0,
+      select: { slug: true },
+    })
+    en = english.slug?.trim() || ""
+  }
+
   const blocks = page.layout ?? []
 
   return (
     <article>
+      <LocaleSlugs slugs={{ fr: slugs.fr, en }} />
       <BlockRenderer blocks={blocks} />
     </article>
   )
