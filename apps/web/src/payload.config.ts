@@ -12,6 +12,7 @@ import { locales, defaultLocale } from "./i18n/locales"
 import { env, clientEnv } from "./lib/env"
 import { jobsRunAccess } from "./lib/jobs-access"
 import { buildAllowedOrigins } from "./lib/allowed-origins"
+import { withFormChrome, withHiddenApiTab } from "./admin/forms/withFormChrome"
 
 // Module collections — W1-02 populates these
 import { catalogCollections, catalogGlobals } from "./modules/catalog"
@@ -73,10 +74,10 @@ export default buildConfig({
     ...notificationsCollections,
     ...quotesCollections,
     ...dessertsCollections.map(withOrderAdmin),
-  ],
+  ].map(withFormChrome),
 
   // Globals (catalog owns site-settings + cancellation-policy)
-  globals: [...catalogGlobals, ...quotesGlobals, ...dessertsGlobals],
+  globals: [...catalogGlobals, ...quotesGlobals, ...dessertsGlobals].map(withHiddenApiTab),
 
   // -------------------------------------------------------------------------
   // Jobs Queue — modules export `<module>JobTasks`. No autoRun (serverless):
@@ -103,8 +104,9 @@ export default buildConfig({
     // Override the "Locale:" label shown next to the locale switcher button.
     // The default Payload string is "Locale" — we want "Content language" / "Idioma del contenido".
     translations: {
-      en: { general: { locale: "Content language" } },
-      es: { general: { locale: "Idioma del contenido" } },
+      // creatingNewLabel is the title of a new record ("New class"): what is being created, no gender.
+      en: { general: { locale: "Content language", creatingNewLabel: "New {{label}}" } },
+      es: { general: { locale: "Idioma del contenido", creatingNewLabel: "Crear {{label}}" } },
     },
   },
 

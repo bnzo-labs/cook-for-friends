@@ -80,6 +80,8 @@ async function makeBusyClass() {
   const entry = await payload.create({ collection: "waitlist-entries", data: { session: session.id, email: `w6-wait-${uid()}@example.com`, locale: "en", status: "waiting" }, overrideAccess: true })
   return {
     id: session.id,
+    courseTitle: String(course.title),
+    startsAt: String(session.startsAt),
     async remove() {
       const del = (collection: "enrollments" | "orders" | "customers" | "waitlist-entries" | "sessions", id: number) => payload.delete({ collection, id, overrideAccess: true }).catch(() => undefined)
       await del("enrollments", seat.id)
@@ -250,9 +252,12 @@ test.describe.serial("W6-03 admin lists", () => {
       await page.setViewportSize({ width, height: 900 })
       await page.goto(`/admin/collections/sessions/${busy.id}`)
       await settle(page)
-      await expect(page.getByTestId("session-doc-title")).toBeVisible()
+      await expect(page.locator("h1.doc-header__title")).toBeVisible()
       await expect(page.locator("h1:visible")).toHaveCount(1)
-      await expect(page.locator(".doc-header__title")).toBeHidden()
+      // The course and the date, in the one visible heading.
+      // The admin shows Montréal time, whatever the hour and zone the test runs in. Waits: Payload's own title shows first.
+      const day = new Date(busy.startsAt).toLocaleDateString("en-CA", { weekday: "long", month: "long", day: "numeric", timeZone: "America/Toronto" })
+      await expect(page.locator("h1.doc-header__title"), `course and date at ${width}px`).toContainText(`${busy.courseTitle.trim()}, ${day}`)
       const cut = await page.locator(".doc-controls__meta, .doc-controls__content").evaluateAll((els) => els.filter((el) => el.scrollWidth > el.clientWidth + 1).length)
       expect(cut, `last-modified line cut at ${width}px`).toBe(0)
     }

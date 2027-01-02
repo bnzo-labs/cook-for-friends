@@ -160,6 +160,8 @@ test("field widths: numbers 200, dates 300, selects and relationships 480, text 
   await page.setViewportSize({ width: 1440, height: 900 })
   await page.goto(CREATE)
   await expect(page.locator(".field-type.number").first()).toBeVisible()
+  // The date picker loads after the rest of the form: measure only once it is there.
+  await expect(page.locator(".date-time-field .date-time-picker").first()).toBeVisible()
   const widths = await page.evaluate(() => {
     const w = (sel: string) =>
       [...document.querySelectorAll(sel)]
