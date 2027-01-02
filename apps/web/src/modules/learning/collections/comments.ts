@@ -48,8 +48,9 @@ export const Comments: CollectionConfig = {
     defaultColumns: ["body", "status", "lesson", "customer", "createdAt"],
     listSearchableFields: ["body"],
     description: {
-      fr: "Modération : filtrez sur le statut « En attente », puis passez le statut à Approuvé ou Rejeté. Approuver envoie un courriel à l'auteur·e.",
-      en: "Moderation: filter on status “Pending”, then set status to Approved or Rejected. Approving emails the author.",
+      fr: "Modération : ouvrez l’onglet « En attente », puis passez le statut à Approuvé ou Rejeté. Approuver envoie un courriel à l’auteur·e.",
+      en: "Moderation: open the “Waiting” tab, then set the status to Approved or Rejected. Approving emails the author.",
+      es: "Moderación: abre la pestaña «En espera» y cambia el estado a Aprobado o Rechazado. Al aprobar, se envía un correo a quien lo escribió.",
     },
     group: learningGroup,
   },
@@ -81,21 +82,30 @@ export const Comments: CollectionConfig = {
     ],
   },
   fields: [
-    { name: "lesson", type: "relationship", relationTo: "lessons", required: true, index: true },
+    { name: "lesson", type: "relationship", relationTo: "lessons", required: true, index: true, label: { fr: "Leçon", en: "Lesson", es: "Lección" } },
     // W4-03b (W3-10 L-7): REST `GET /api/comments/:id` is public for approved comments; the
     // author id is staff-or-self only (portal listing never exposes it either).
-    { name: "customer", type: "relationship", relationTo: "customers", required: true, index: true, access: { read: readAuthor } },
-    { name: "body", type: "textarea", required: true, maxLength: COMMENT_MAX_LENGTH },
+    {
+      name: "customer",
+      type: "relationship",
+      relationTo: "customers",
+      required: true,
+      index: true,
+      access: { read: readAuthor },
+      label: { fr: "Client", en: "Customer", es: "Cliente" },
+    },
+    { name: "body", type: "textarea", required: true, maxLength: COMMENT_MAX_LENGTH, label: { fr: "Texte", en: "Text", es: "Texto" } },
     {
       name: "status",
       type: "select",
       required: true,
       defaultValue: "pending",
       index: true,
+      label: { fr: "Statut", en: "Status", es: "Estado" },
       access: { create: isStaffField, update: isStaffField },
       admin: { components: { Cell: "/admin/cells/StatusPillCell#StatusPillCell" } },
       options: [
-        { value: "pending", label: { fr: "En attente", en: "Pending", es: "Pendiente" } },
+        { value: "pending", label: { fr: "En attente", en: "Waiting", es: "En espera" } },
         { value: "approved", label: { fr: "Approuvé", en: "Approved", es: "Aprobado" } },
         { value: "rejected", label: { fr: "Rejeté", en: "Rejected", es: "Rechazado" } },
       ],
@@ -104,13 +114,28 @@ export const Comments: CollectionConfig = {
       name: "moderatedBy",
       type: "relationship",
       relationTo: "users",
+      label: { fr: "Modéré par", en: "Moderated by", es: "Moderado por" },
       access: { read: isStaffField, create: isStaffField, update: isStaffField },
     },
     {
       name: "parent",
       type: "relationship",
       relationTo: "comments",
+      label: { fr: "Réponse à", en: "Reply to", es: "Respuesta a" },
       validate: ((v, { req }) => validateParent(v, { req })) as Validate,
+    },
+    // Declared exactly as Payload adds it on its own (date, indexed, hidden on the form, no bulk edit)
+    // so the database does not change; only the label and the list cell are ours.
+    {
+      name: "createdAt",
+      type: "date",
+      index: true,
+      label: { fr: "Date", en: "Date", es: "Fecha" },
+      admin: {
+        disableBulkEdit: true,
+        hidden: true,
+        components: { Cell: "/admin/cells/ValueCells#CreatedCell" },
+      },
     },
   ],
 }

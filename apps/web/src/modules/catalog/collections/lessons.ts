@@ -20,6 +20,8 @@ export const Lessons: CollectionConfig = {
     defaultColumns: ["title", "course", "order", "isPreview"],
     group: catalogGroup,
   },
+  // Each course's lessons together, in their order.
+  defaultSort: ["course", "order"],
   access: {
     read: isStaffOrAdmin,
     create: isStaffOrAdmin,
@@ -36,21 +38,21 @@ export const Lessons: CollectionConfig = {
       label: { fr: "Cours", en: "Course", es: "Curso" },
       filterOptions: { format: { equals: "online" } },
     },
-    { name: "title", type: "text", required: true, localized: true, label: { fr: "Titre", en: "Title" } },
+    { name: "title", type: "text", required: true, localized: true, label: { fr: "Titre", en: "Title", es: "Título" } },
     {
       name: "order",
       type: "number",
       required: true,
       defaultValue: 0,
       min: 0,
-      label: { fr: "Ordre", en: "Order" },
+      label: { fr: "Ordre", en: "Order", es: "Orden" },
       validate: validateInteger(0),
     },
-    { name: "body", type: "richText", localized: true, label: { fr: "Contenu", en: "Body" } },
+    { name: "body", type: "richText", localized: true, label: { fr: "Contenu", en: "Content", es: "Contenido" } },
     {
       name: "video",
       type: "group",
-      label: { fr: "Vidéo", en: "Video" },
+      label: { fr: "Vidéo", en: "Video", es: "Video" },
       // W3-02: upload / status / preview UI (approved single-line exception).
       admin: { components: { Field: "/modules/video/admin/LessonVideoField#LessonVideoField" } },
       // W4-03b (W3-10 M-1): never written through the admin form or REST (a save with the
@@ -66,22 +68,25 @@ export const Lessons: CollectionConfig = {
             { value: "bunny", label: "Bunny Stream" },
             { value: "fake", label: "Fake (dev/test)" },
           ],
+          // Internal ids of the video module: not for staff to pick as columns or filters.
+          admin: { disableListColumn: true, disableListFilter: true },
         },
-        { name: "assetId", type: "text" },
-        { name: "playbackId", type: "text" },
-        { name: "durationSec", type: "number", min: 0, validate: validateInteger(0) },
+        { name: "assetId", type: "text", admin: { disableListColumn: true, disableListFilter: true } },
+        { name: "playbackId", type: "text", admin: { disableListColumn: true, disableListFilter: true } },
+        { name: "durationSec", type: "number", min: 0, validate: validateInteger(0), admin: { disableListColumn: true, disableListFilter: true } },
         // CCR-W3-1: set by the video module (direct upload + provider webhook).
-        { name: "uploadId", type: "text", admin: { readOnly: true } },
+        { name: "uploadId", type: "text", admin: { readOnly: true, disableListColumn: true, disableListFilter: true } },
         {
           name: "status",
           type: "select",
           defaultValue: "none",
+          label: { fr: "Statut de la vidéo", en: "Video status", es: "Estado del video" },
           admin: { readOnly: true },
           options: [
-            { value: "none", label: { fr: "Aucune", en: "None" } },
-            { value: "preparing", label: { fr: "En préparation", en: "Preparing" } },
-            { value: "ready", label: { fr: "Prête", en: "Ready" } },
-            { value: "errored", label: { fr: "En erreur", en: "Errored" } },
+            { value: "none", label: { fr: "Aucune", en: "None", es: "Ninguno" } },
+            { value: "preparing", label: { fr: "En préparation", en: "Preparing", es: "En preparación" } },
+            { value: "ready", label: { fr: "Prête", en: "Ready", es: "Listo" } },
+            { value: "errored", label: { fr: "En erreur", en: "Errored", es: "Con error" } },
           ],
         },
       ],
@@ -91,7 +96,8 @@ export const Lessons: CollectionConfig = {
       name: "isPreview",
       type: "checkbox",
       defaultValue: false,
-      label: { fr: "Aperçu gratuit", en: "Free preview" },
+      label: { fr: "Aperçu gratuit", en: "Free preview", es: "Vista previa gratuita" },
+      admin: { components: { Cell: "/admin/cells/ValueCells#YesNoCell" } },
     },
   ],
 }

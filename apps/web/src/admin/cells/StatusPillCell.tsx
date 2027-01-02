@@ -1,6 +1,7 @@
 import { getTranslation } from "@payloadcms/translations"
-import Link from "next/link"
 import type { DefaultServerCellComponentProps } from "payload"
+
+import { withRowLink } from "./RowLink"
 
 type Words = { es: string; en: string }
 
@@ -54,20 +55,12 @@ export function statusWord(value: string, language: string | undefined, field?: 
  * (a custom cell replaces the one that holds it).
  * (Kept under its old file name so collections keep pointing at the same component.)
  */
-export function StatusPillCell({ cellData, i18n, field, link, linkURL, collectionSlug, rowData, payload }: DefaultServerCellComponentProps) {
+export function StatusPillCell(props: DefaultServerCellComponentProps) {
+  const { cellData, i18n, field } = props
   const value = typeof cellData === "string" ? cellData : ""
   const word = value ? statusWord(value, i18n.language, field, i18n) : ""
   const text = value ? (
     <span className={NEEDS_ATTENTION.has(value) ? "cff-status cff-status--amber" : "cff-status"}>{word}</span>
   ) : null
-  if (!link) return text
-  const admin = payload?.config?.routes?.admin ?? "/admin"
-  const id = (rowData as { id?: string | number } | undefined)?.id
-  const href = linkURL ?? (id !== undefined ? `${admin}/collections/${collectionSlug}/${encodeURIComponent(String(id))}` : undefined)
-  if (!href) return text
-  return (
-    <Link href={href} prefetch={false}>
-      {text ?? <span className="cff-status">—</span>}
-    </Link>
-  )
+  return <>{withRowLink(props.link ? (text ?? <span className="cff-status">—</span>) : text, props)}</>
 }

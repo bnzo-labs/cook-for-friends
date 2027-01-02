@@ -36,6 +36,7 @@
   color: var(--cf-ink);
 }
 .cff-listhead__filters {
+  position: relative;
   display: flex;
   flex-wrap: wrap;
   gap: 0 20px;
@@ -51,6 +52,10 @@
   font: inherit;
   cursor: pointer;
 }
+.cff-listhead__filters button span {
+  font-weight: 400;
+  color: var(--cf-soft);
+}
 .cff-listhead__filters button:hover {
   color: var(--cf-ink);
 }
@@ -60,8 +65,23 @@
   border-color: var(--cf-brand);
 }
 @media (max-width: 820px) {
+  /* One row at every width: it scrolls inside itself, the page does not. The padding keeps the focus ring whole. */
+  .cff-listhead__filters {
+    flex-wrap: nowrap;
+    gap: 0 12px;
+    overflow-x: auto;
+    overscroll-behavior-x: contain;
+    scrollbar-width: none;
+    padding: 4px;
+    margin: 0 -4px;
+  }
+  .cff-listhead__filters::-webkit-scrollbar {
+    display: none;
+  }
   .cff-listhead__filters button {
+    flex: none;
     height: 44px;
+    white-space: nowrap;
   }
 }
 .cff-listhead a:focus-visible,

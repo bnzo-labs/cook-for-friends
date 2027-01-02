@@ -86,8 +86,9 @@ export const DiscountCodes: CollectionConfig = {
       type: "number",
       required: true,
       min: 0,
-      label: { fr: "Valeur enregistrée (% ou cents)", en: "Stored value (% or cents)", es: "Valor guardado (% o centavos)" },
-      admin: { hidden: true },
+      label: { fr: "Rabais", en: "Discount", es: "Descuento" },
+      // `hidden` keeps it off the form; the list still shows it as "10%" or "$110.00".
+      admin: { hidden: true, components: { Cell: "/admin/cells/ValueCells#DiscountValueCell" } },
       validate: ((v, { siblingData, req }) =>
         validateDiscountValue(v, { required: true, req, siblingData: siblingData as { kind?: unknown } })) as Validate,
     },
@@ -119,7 +120,12 @@ export const DiscountCodes: CollectionConfig = {
       admin: { description: { fr: "Vide = illimité", en: "Empty = unlimited", es: "Vacío = ilimitado" } },
       validate: validateInteger(1),
     },
-    { name: "expiresAt", type: "date", label: { fr: "Expire le", en: "Expires at", es: "Vence el" } },
+    {
+      name: "expiresAt",
+      type: "date",
+      label: { fr: "Expire le", en: "Expires at", es: "Vence el" },
+      admin: { components: { Cell: "/admin/cells/ValueCells#ExpiryCell" } },
+    },
     {
       name: "appliesTo",
       type: "relationship",
@@ -128,7 +134,13 @@ export const DiscountCodes: CollectionConfig = {
       label: { fr: "Cours visés", en: "Applies to courses", es: "Aplica a cursos" },
       admin: { description: { fr: "Vide = tous les cours", en: "Empty = every course", es: "Vacío = todos los cursos" } },
     },
-    { name: "active", type: "checkbox", defaultValue: true, label: { fr: "Actif", en: "Active", es: "Activo" } },
+    {
+      name: "active",
+      type: "checkbox",
+      defaultValue: true,
+      label: { fr: "Actif", en: "Active", es: "Activo" },
+      admin: { components: { Cell: "/admin/cells/ValueCells#YesNoCell" } },
+    },
     {
       name: "stripeCouponId",
       type: "text",
