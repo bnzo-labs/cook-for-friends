@@ -10,6 +10,10 @@ export const labels = {
     missingDate: "Choose a date.", missingStart: "Enter a start time.", missingEnd: "Enter an end time.",
     time: "Enter a valid Montréal time.", future: "Choose a future start time.", later: "End must be after start.",
     seats: "Enter a whole number of at least 1.", url: "Enter a full http or https link.",
+    level: "Level", levelNone: "Same as the course", beginner: "Beginner", intermediate: "Intermediate", advanced: "Advanced",
+    notes: "Notes", notesHint: "Internal notes. Participants don’t see them.", levelBad: "Choose one of the levels.",
+    timeHint: "h:mm p.m.", restored: "We kept what you typed.", startOver: "Start over", keepTitle: "Discard this class?", keepBody: "What you typed has not been saved.",
+    keep: "Keep editing", discard: "Discard",
   },
   es: {
     course: "Curso", choose: "Elige un curso", date: "Fecha", start: "Hora de inicio", end: "Hora de fin", capacity: "Plazas",
@@ -22,5 +26,9 @@ export const labels = {
     missingDate: "Elige una fecha.", missingStart: "Indica una hora de inicio.", missingEnd: "Indica una hora de fin.",
     time: "Indica una hora válida de Montreal.", future: "Elige una hora de inicio futura.", later: "El fin debe ser posterior al inicio.",
     seats: "Indica un número entero de al menos 1.", url: "Indica un enlace completo con http o https.",
+    level: "Nivel", levelNone: "El del curso", beginner: "Principiante", intermediate: "Intermedio", advanced: "Avanzado",
+    notes: "Notas", notesHint: "Notas internas. Los participantes no las ven.", levelBad: "Elige uno de los niveles.",
+    timeHint: "h:mm p.m.", restored: "Guardamos lo que escribiste.", startOver: "Empezar de nuevo", keepTitle: "¿Descartar esta clase?", keepBody: "Lo que escribiste no se ha guardado.",
+    keep: "Seguir editando", discard: "Descartar",
   },
 }

@@ -59,12 +59,13 @@ export async function saveClass(input: Draft, language: Lang): Promise<{ id: num
   }
   const { errors, start, end } = validate(d, lang)
   if (Object.keys(errors).length || !start || !end) return { errors }
-  const { course, capacity, name, address, city, postalCode, mapsUrl } = d
+  const { course, capacity, name, address, city, postalCode, mapsUrl, level, notes } = d
   const location = { name, address, city, postalCode, mapsUrl }
   try {
     const session = await payload.create({
       ...options, collection: "sessions", depth: 0,
-      data: { course: Number(course), capacity: Number(capacity), startsAt: start, endsAt: end, status: "scheduled", location },
+      data: { course: Number(course), capacity: Number(capacity), startsAt: start, endsAt: end, status: "scheduled", location,
+        ...(level ? { level: level as "beginner" | "intermediate" | "advanced" } : {}), ...(notes ? { notes } : {}) },
     })
     return { id: session.id }
   } catch (error) {

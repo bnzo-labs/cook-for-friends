@@ -36,3 +36,68 @@
 .cff-panel .cff-create-more { display: inline-flex; align-items: center; min-height: 44px; text-decoration: underline; text-underline-offset: 3px; }
 .cff-create-more[aria-disabled=true] { opacity: .7; }
 .cff-create :disabled { opacity: .7; }
+.cff-create textarea {
+  box-sizing: border-box;
+  width: 100%;
+  padding: 6px 8px;
+  background: white;
+  color: var(--cf-ink);
+  border: 1px solid var(--cf-edge);
+  border-radius: 5px;
+  font: inherit;
+  resize: vertical;
+}
+.cff-create details + details { margin-top: -4px; }
+/* Pickers: the text keeps room for the clear button and the calendar icon. */
+.cff-picker .date-time-picker { max-width: none; }
+.cff-picker .react-datepicker-wrapper,
+.cff-picker .react-datepicker__input-container { display: block; width: 100%; }
+/* The date box is the same box as Seats: same height, edge, text size, no shadow. */
+.cff-create .cff-picker .react-datepicker__input-container input {
+  box-sizing: border-box;
+  width: 100%;
+  height: auto;
+  min-height: var(--cf-ctl);
+  padding: 6px 60px 6px 8px;
+  background: white;
+  color: var(--cf-ink);
+  border: 1px solid var(--cf-edge);
+  border-radius: 5px;
+  box-shadow: none;
+  font: inherit;
+  cursor: pointer;
+}
+.cff-create .cff-picker .react-datepicker__input-container input[aria-invalid=true] { border-color: var(--cf-red); }
+.cff-picker .date-time-picker__clear-button { top: 10px; right: 30px; }
+.cff-picker .icon--calendar { top: 12px; right: 10px; }
+.react-datepicker-popper { z-index: 30; }
+/* The time list: the box keeps focus, the list follows it. Fixed, so the panel can't cut it off. */
+.cff-create .cff-picker input[role=combobox] { box-shadow: none; }
+.cff-times {
+  position: fixed;
+  z-index: 40;
+  box-sizing: border-box;
+  margin: 0;
+  padding: 4px;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  list-style: none;
+  background: white;
+  color: var(--cf-ink);
+  border: 1px solid var(--cf-edge);
+  border-radius: 6px;
+  box-shadow: 0 6px 18px rgba(34, 29, 39, 0.12);
+}
+.cff-times li { padding: 8px; border-radius: 4px; cursor: pointer; white-space: nowrap; }
+.cff-times li:hover { background: var(--cf-tint); }
+.cff-times li[aria-selected=true] { font-weight: 600; }
+.cff-times li[data-active] { background: var(--cf-tint); box-shadow: inset 0 0 0 2px var(--cf-brand); }
+.cff-keep { max-width: min(360px, calc(100vw - 32px)); padding: 20px; border: 1px solid var(--cf-edge); border-radius: 8px; color: var(--cf-ink); }
+.cff-keep::backdrop { background: rgba(34, 29, 39, 0.4); }
+.cff-keep h3 { margin: 0 0 8px; font-size: 1.1rem; }
+.cff-keep p { margin: 0 0 16px; }
+.cff-keep__actions { display: flex; flex-wrap: wrap; gap: 8px; }
+.cff-keep .cff-keep__main { background: var(--cf-brand); border-color: var(--cf-brand); color: white; font-weight: 600; }
+.cff-keep .cff-keep__main:hover { background: var(--cf-brand-dark); }
+.cff-restored { display: flex; flex-wrap: wrap; align-items: baseline; gap: 0 12px; margin-top: 14px; }
+.cff-create .cff-restored__reset { min-height: 44px; padding: 0; background: none; border: 0; color: var(--cf-brand); font: inherit; text-decoration: underline; text-underline-offset: 3px; cursor: pointer; }
