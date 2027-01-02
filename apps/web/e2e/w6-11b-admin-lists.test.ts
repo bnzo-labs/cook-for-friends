@@ -39,8 +39,15 @@ async function login(page: Page, baseURL: string, lang: Lang = "en") {
   await page.waitForURL(/\/admin(\/)?$/, { timeout: 20_000 })
 }
 
-/** The text of the first cell of every row, in order. */
-const firstCells = (page: Page) => page.locator(".collection-list table tbody tr td:nth-child(2)").allInnerTexts()
+/** The course name (title cell) of every row, in order. Not by position: saved columns can change the order. */
+const firstCells = (page: Page) => page.locator(".collection-list table tbody tr td.cell-title").allInnerTexts()
+
+/** The columns each list shows by default (`admin.defaultColumns`), to put back after a test changes them. */
+const DEFAULT_COLUMNS: Record<string, string[]> = {
+  courses: ["title", "format", "priceDollars", "status"],
+  comments: ["body", "status", "lesson", "customer", "createdAt"],
+  enrollments: ["session", "status", "customer", "attendeeName", "seatAmount", "attendance"],
+}
 
 test.describe("admin lists: one look, one main button", () => {
   test.skip(!E2E_STAFF_EMAIL || !E2E_STAFF_PASSWORD, "needs seeded staff creds")
@@ -129,7 +136,9 @@ test.describe("admin lists: one look, one main button", () => {
     const box = page.locator(".collection-list .checkbox-input:not(.checkbox-input--checked) .checkbox-input__input").first()
     await expect(box).toBeVisible()
     await expect(box).toHaveCSS("border-top-color", "rgb(133, 125, 143)")
-    await expect(box).toHaveCSS("border-top-width", "1.5px")
+    // Chromium rounds 1.5px to 1px at normal pixel density: at least 1px.
+    const width = await box.evaluate((el) => parseFloat(getComputedStyle(el).borderTopWidth))
+    expect(width).toBeGreaterThanOrEqual(1)
   })
 
   test("the language label of edit screens keeps its own look", async ({ page, baseURL }) => {
@@ -158,17 +167,26 @@ test.describe("admin lists: one look, one main button", () => {
       { slug: "enrollments" },
       { slug: "enrollments", columns: ["status", "session"] },
     ]
-    for (const { slug, columns } of lists) {
-      const query = columns ? `?columns=${encodeURIComponent(JSON.stringify(columns))}` : ""
-      await page.goto(`/admin/collections/${slug}${query}`)
-      await expect(page.locator(".cff-listhead h1"), `${slug}: page`).toBeVisible()
-      // Wait until the table or the empty state is there before counting.
-      await expect(page.locator(".collection-list table, .no-results").first()).toBeVisible()
-      const rows = page.locator(".collection-list table tbody tr")
-      const count = await rows.count()
-      if (!count) continue // nothing seeded in this list: nothing to link
-      const linked = rows.filter({ has: page.locator(`a[href*="/admin/collections/${slug}/"]`) })
-      await expect(linked, `${slug} ${columns?.join(",") ?? "default"}: rows with a link`).toHaveCount(count)
+    try {
+      for (const { slug, columns } of lists) {
+        const query = columns ? `?columns=${encodeURIComponent(JSON.stringify(columns))}` : ""
+        await page.goto(`/admin/collections/${slug}${query}`)
+        await expect(page.locator(".cff-listhead h1"), `${slug}: page`).toBeVisible()
+        // Wait until the table or the empty state is there before counting.
+        await expect(page.locator(".collection-list table, .no-results").first()).toBeVisible()
+        const rows = page.locator(".collection-list table tbody tr")
+        const count = await rows.count()
+        if (!count) continue // nothing seeded in this list: nothing to link
+        // The link must be in the first data cell (the one after the row checkbox), not anywhere in the row.
+        const linked = rows.filter({ has: page.locator(`td:nth-child(2) a[href*="/admin/collections/${slug}/"]`) })
+        await expect(linked, `${slug} ${columns?.join(",") ?? "default"}: rows with a link in the first cell`).toHaveCount(count)
+      }
+    } finally {
+      // Payload saves the chosen columns for the user: put the defaults back for the tests after this one.
+      for (const [slug, defaults] of Object.entries(DEFAULT_COLUMNS)) {
+        await page.goto(`/admin/collections/${slug}?columns=${encodeURIComponent(JSON.stringify(defaults))}`)
+        await expect(page.locator(".cff-listhead h1"), `${slug}: columns restored`).toBeVisible()
+      }
     }
   })
 

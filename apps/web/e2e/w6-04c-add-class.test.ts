@@ -108,7 +108,13 @@ for (const lang of ["en", "es"]) {
         startsAt: date + (month === "01" ? "T23:30:00.000Z" : "T22:30:00.000Z"), location: { city: "Québec" },
       })
       await page.goBack()
-      await expect(page).toHaveURL(/\/admin\/revenue$/)
+      // Back on the page the panel was opened from (Home), with no panel in the address.
+      await expect
+        .poll(() => {
+          const u = new URL(page.url())
+          return u.pathname + (u.searchParams.has("add") || u.searchParams.has("class") ? "?panel" : "")
+        })
+        .toBe("/admin")
     } finally {
       await payload.delete({ collection: "sessions", where: { course: { equals: course.id } } })
       await payload.delete({ collection: "courses", id: course.id })
