@@ -1,3 +1,5 @@
+import { AddLink } from "../add-class/AddLink"
+import { canCreate } from "../frame/frame-data"
 import { formatTime, monthDay, weekdayShort } from "../home/format"
 import type { Lang } from "../frame/strings"
 import { CLASS_FILTERS, ticksOf, type ClassRow, type ClassStatus } from "./class-rules"
@@ -75,6 +77,7 @@ export async function ClassesListView(props: ListProps) {
       adding={props.searchParams?.add === "1" ? r : undefined}
       address={hrefWith({ page: loaded?.paging.page ?? r.page })}
       title={r.w.classesTitle}
+      action={canCreate(props.permissions, "sessions") ? <AddLink admin={r.admin}>{r.t.addClass}</AddLink> : undefined}
       filtersLabel={r.w.filtersLabel}
       filters={CLASS_FILTERS.map((key) => ({ key, label: r.w.classFilter[key], count: counts?.[key] ?? 0, href: hrefWith({ filter: key, page: 1, openId: null }) }))}
       current={filter}

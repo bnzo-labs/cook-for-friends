@@ -286,12 +286,14 @@ test('"Create" on a Payload list is the main button, centred with the title', as
   for (const width of [390, 1440]) {
     await page.setViewportSize({ width, height: 900 })
     await page.goto("/admin/collections/pages")
-    const create = page.locator(".list-create-new-doc__create-new-button").first()
+    // W6-11b: Payload's own create button is hidden; our main button sits at the right of our title.
+    const create = page.locator(".cff-listhead .cff-add")
     await expect(create).toBeVisible()
     await expect(create).toHaveCSS("background-color", BRAND)
+    await expect(create).toHaveCSS("color", "rgb(255, 255, 255)")
     const box = await create.boundingBox()
-    expect(Math.round(box!.height), `height at ${width}`).toBe(36)
-    const title = await page.locator(".list-header__title").first().boundingBox()
+    expect(Math.round(box!.height), `height at ${width}`).toBe(width <= 820 ? 44 : 36)
+    const title = await page.locator(".cff-listhead h1").first().boundingBox()
     const gap = Math.abs(box!.y + box!.height / 2 - (title!.y + title!.height / 2))
     expect(gap, `centred with the title at ${width}`).toBeLessThanOrEqual(1.5)
   }

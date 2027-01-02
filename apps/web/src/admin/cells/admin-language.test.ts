@@ -29,6 +29,29 @@ it.each([
   expect(find("status")).toMatchObject({ options: options.map(en => ({ label: { en } })) })
 })
 
+it("uses the field's own option label before the shared words", () => {
+  const field = { options: [{ value: "cancelled", label: { es: "Cancelado", en: "Cancelled (order)" } }] }
+  const cell = (language: string) =>
+    renderToStaticMarkup(StatusPillCell({ cellData: "cancelled", i18n: { language }, field } as unknown as DefaultServerCellComponentProps))
+  expect(cell("es")).toContain(">Cancelado<")
+  expect(cell("en")).toContain(">Cancelled (order)<")
+})
+
+it("keeps the link to the record when the status is the first column", () => {
+  const props = {
+    cellData: "pending",
+    i18n: { language: "en" },
+    link: true,
+    collectionSlug: "comments",
+    rowData: { id: 7 },
+    payload: { config: { routes: { admin: "/admin" } } },
+  } as unknown as DefaultServerCellComponentProps
+  const html = renderToStaticMarkup(StatusPillCell(props))
+  expect(html).toContain('href="/admin/collections/comments/7"')
+  expect(html).toContain(">Pending<")
+  expect(renderToStaticMarkup(StatusPillCell({ ...props, link: false } as DefaultServerCellComponentProps))).not.toContain("<a")
+})
+
 it.each([
   ["en", "en-CA", "Scheduled", "Published", "Paid"],
   ["es", "es-419", "Programada", "Publicado", "Pagado"],

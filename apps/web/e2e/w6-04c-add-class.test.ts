@@ -41,16 +41,19 @@ for (const lang of ["en", "es"]) {
       const form = page.locator(".cff-create")
       const add = page.locator(".cff-add")
       const submit = form.locator("button[type=submit]")
-      for (const slug of ["sessions", "waitlist-entries", "orders", "customers"]) {
-        const path = "/admin/collections/" + slug
+      // "Add class" is the main button of Home and Classes only (W6-11b).
+      for (const path of ["/admin/collections/waitlist-entries", "/admin/collections/orders", "/admin/collections/customers", "/admin/revenue"]) {
         await page.goto(path)
-        await add.press("Enter")
-        await expect(form).toBeVisible()
-        expect(new URL(page.url()).pathname).toBe(path)
-        await page.goBack()
-        await expect(form).toHaveCount(0)
+        await expect(page.locator(".cff-top"), path + ": page").toBeVisible()
+        await expect(add, path + ": no Add class").toHaveCount(0)
       }
-      await page.goto("/admin/revenue")
+      await page.goto("/admin/collections/sessions")
+      await add.press("Enter")
+      await expect(form).toBeVisible()
+      expect(new URL(page.url()).pathname).toBe("/admin/collections/sessions")
+      await page.goBack()
+      await expect(form).toHaveCount(0)
+      await page.goto("/admin")
       await add.press("Enter")
       await expect(form).toBeVisible()
       expect(new URL(page.url()).pathname).toBe("/admin")
@@ -105,7 +108,13 @@ for (const lang of ["en", "es"]) {
         startsAt: date + (month === "01" ? "T23:30:00.000Z" : "T22:30:00.000Z"), location: { city: "Québec" },
       })
       await page.goBack()
-      await expect(page).toHaveURL(/\/admin\/revenue$/)
+      // Back on the page the panel was opened from (Home), with no panel in the address.
+      await expect
+        .poll(() => {
+          const u = new URL(page.url())
+          return u.pathname + (u.searchParams.has("add") || u.searchParams.has("class") ? "?panel" : "")
+        })
+        .toBe("/admin")
     } finally {
       await payload.delete({ collection: "sessions", where: { course: { equals: course.id } } })
       await payload.delete({ collection: "courses", id: course.id })

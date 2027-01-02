@@ -74,6 +74,8 @@ async function makeClass(offsetDays: number, opts: { status?: "scheduled" | "can
 /** An upcoming class with one confirmed seat of eight (so it is "filling slowly") and one person waiting. Fictional data. */
 async function makeBusyClass() {
   const { payload, course, session } = await makeClass(2)
+  // The admin (logged in as "en") titles the class with the English course title, French when there is none.
+  const courseEn = await payload.findByID({ collection: "courses", id: course.id, locale: "en", fallbackLocale: "fr", depth: 0 })
   const customer = await payload.create({ collection: "customers", data: { email: `w6-${uid()}@example.com`, preferredLocale: "en", firstName: "Camille", lastName: "Fontaine" }, overrideAccess: true })
   const order = await makePaidOrder(payload, customer.id, course as never, { sessionId: session.id })
   const seat = await makeSeat(payload, { sessionId: session.id, customerId: customer.id, orderId: order.id, index: 0, attendeeName: "Camille Fontaine" })
@@ -81,6 +83,7 @@ async function makeBusyClass() {
   return {
     id: session.id,
     courseTitle: String(course.title),
+    courseTitleEn: String(courseEn.title),
     startsAt: String(session.startsAt),
     async remove() {
       const del = (collection: "enrollments" | "orders" | "customers" | "waitlist-entries" | "sessions", id: number) => payload.delete({ collection, id, overrideAccess: true }).catch(() => undefined)
@@ -257,7 +260,7 @@ test.describe.serial("W6-03 admin lists", () => {
       // The course and the date, in the one visible heading.
       // The admin shows Montréal time, whatever the hour and zone the test runs in. Waits: Payload's own title shows first.
       const day = new Date(busy.startsAt).toLocaleDateString("en-CA", { weekday: "long", month: "long", day: "numeric", timeZone: "America/Toronto" })
-      await expect(page.locator("h1.doc-header__title"), `course and date at ${width}px`).toContainText(`${busy.courseTitle.trim()}, ${day}`)
+      await expect(page.locator("h1.doc-header__title"), `course and date at ${width}px`).toContainText(`${busy.courseTitleEn.trim()}, ${day}`)
       const cut = await page.locator(".doc-controls__meta, .doc-controls__content").evaluateAll((els) => els.filter((el) => el.scrollWidth > el.clientWidth + 1).length)
       expect(cut, `last-modified line cut at ${width}px`).toBe(0)
     }
@@ -304,7 +307,7 @@ test.describe("W6-03 pictures", () => {
           ["class-edit", `/admin/collections/sessions/${busy.id}`],
         ] as const) {
           await page.goto(path)
-          await expect(page.locator(".cff-add")).toBeVisible()
+          await expect(page.locator(".cff-top")).toBeVisible() // the menu is hidden on a phone on purpose
           await settle(page)
           await shot(name)
         }

@@ -23,7 +23,7 @@ test.describe("W4-17 owner dashboard", () => {
     // Wait for the admin dashboard to fully load (URL + RSC stream may take a moment in CI).
     await page.waitForURL(/\/admin(\/)?$/, { timeout: 20000 })
 
-    // W6-02: the quick-action tiles are gone. "Add class" sits in the top bar on every screen,
+    // W6-02: the quick-action tiles are gone. "Add class" is the main button of Home and Classes,
     // and courses are reached from the Teaching group of the menu. Allow 20s for RSC streaming in CI.
     await expect(page.getByRole("link", { name: /^(Add class|Añadir clase)$/ })).toBeVisible({ timeout: 20000 })
     await expect(page.locator("a[href='/admin?add=1']").first()).toBeVisible()

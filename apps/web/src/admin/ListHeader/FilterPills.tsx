@@ -9,9 +9,12 @@ type Props = {
   pills: FilterPill[]
   field: string
   allLabel: string
+  /** Accessible name of the group. */
+  label: string
 }
 
-export function FilterPills({ pills, field, allLabel }: Props) {
+/** Status filters of a native list, drawn like the filters of Classes and Orders (plain words, underline on the current one). */
+export function FilterPills({ pills, field, allLabel, label }: Props) {
   const router = useRouter()
   const pathname = usePathname()
   const searchParams = useSearchParams()
@@ -32,22 +35,15 @@ export function FilterPills({ pills, field, allLabel }: Props) {
     [router, pathname, searchParams, field],
   )
 
+  const all = [{ value: "", label: allLabel }, ...pills]
   return (
-    <div className="cff-filter-pills" role="group" aria-label="Filtrar por estado">
-      <button
-        type="button"
-        onClick={() => setFilter("")}
-        className={`cff-filter-pill${currentValue === "" ? " cff-filter-pill--active" : ""}`}
-        aria-pressed={currentValue === ""}
-      >
-        {allLabel}
-      </button>
-      {pills.map((p) => (
+    <div className="cff-listhead__filters" role="group" aria-label={label}>
+      {all.map((p) => (
         <button
-          key={p.value}
+          key={p.value || "all"}
           type="button"
           onClick={() => setFilter(p.value)}
-          className={`cff-filter-pill${currentValue === p.value ? " cff-filter-pill--active" : ""}`}
+          className={currentValue === p.value ? "is-current" : undefined}
           aria-pressed={currentValue === p.value}
         >
           {p.label}

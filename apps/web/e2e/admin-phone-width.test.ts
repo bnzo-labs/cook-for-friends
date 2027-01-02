@@ -28,17 +28,17 @@ test.describe("admin on a phone", () => {
     const sessionId = (await res.json()).docs[0]?.id
     expect(sessionId, "seeded session").toBeTruthy()
 
-    const pages: { path: string; switcher: boolean }[] = [
-      { path: "/admin", switcher: false },
-      { path: "/admin/revenue", switcher: false },
-      { path: "/admin/more", switcher: false },
-      { path: "/admin/collections/courses", switcher: true },
-      { path: `/admin/collections/sessions/${sessionId}`, switcher: true },
-      { path: "/admin/globals/site-settings", switcher: true },
+    const pages: { path: string; switcher: boolean; main: boolean }[] = [
+      { path: "/admin", switcher: false, main: true },
+      { path: "/admin/revenue", switcher: false, main: false },
+      { path: "/admin/more", switcher: false, main: false },
+      { path: "/admin/collections/courses", switcher: true, main: true },
+      { path: `/admin/collections/sessions/${sessionId}`, switcher: true, main: false },
+      { path: "/admin/globals/site-settings", switcher: true, main: false },
     ]
-    for (const { path, switcher } of pages) {
+    for (const { path, switcher, main } of pages) {
       await page.goto(path)
-      await expect(page.locator(".cff-add")).toBeVisible()
+      await expect(page.locator(".cff-add")).toHaveCount(main ? 1 : 0)
       for (const width of [320, 390]) {
         await page.setViewportSize({ width, height: 844 })
         const where = `${path} at ${width}px`
@@ -47,7 +47,7 @@ test.describe("admin on a phone", () => {
             message: `${where}: sideways scroll`,
           })
           .toBeLessThanOrEqual(0)
-        await insideScreen(page, ".cff-add", width, `${where}: Add class`)
+        if (main) await insideScreen(page, ".cff-add", width, `${where}: main button`)
         await expect(page.locator(".cff-tabs"), `${where}: bottom bar`).toBeVisible()
         await insideScreen(page, ".cff-tabs", width, `${where}: bottom bar`)
         if (switcher) await insideScreen(page, ".app-header__localizer", width, `${where}: content language switch`)

@@ -49,7 +49,7 @@ export const Products: CollectionConfig = {
         { value: "published", label: { fr: "Publié", en: "Published", es: "Publicado" } },
         { value: "archived", label: { fr: "Archivé", en: "Archived", es: "Archivado" } },
       ],
-      admin: { position: "sidebar" },
+      admin: { position: "sidebar", components: { Cell: "/admin/cells/StatusPillCell#StatusPillCell" } },
     },
   ],
 }

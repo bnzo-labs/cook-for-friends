@@ -14,6 +14,8 @@ type Props = {
   /** The address of exactly what is shown: filter, page and open class. */
   address: string
   title: string
+  /** The one main button of the screen, at the right of the title. */
+  action?: ReactNode
   filtersLabel: string
   filters: FilterLink[]
   current: string
@@ -44,7 +46,14 @@ export function ListScreen(p: Props) {
     <main className={`cff-view cff-home cff-list${open ? " has-panel" : ""}`}>
       <ListAddress href={address} />
       <div className="cff-home__main cff-list__main">
-        <h1>{p.title}</h1>
+        {p.action ? (
+          <div className="cff-titlebar">
+            <h1>{p.title}</h1>
+            {p.action}
+          </div>
+        ) : (
+          <h1>{p.title}</h1>
+        )}
         {p.error ? (
           <p role="alert" className="cff-error">{p.error}</p>
         ) : (

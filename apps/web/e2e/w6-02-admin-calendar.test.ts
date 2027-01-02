@@ -249,7 +249,9 @@ test.describe.serial("W6-02 admin calendar", () => {
       await page.setViewportSize({ width: 1440, height: 900 })
       await page.goto(path)
       await expect(page.locator("nav.cff-nav"), `${path}: menu on a laptop`).toBeVisible()
-      await expect(page.locator(".cff-add"), `${path}: Add class`).toBeVisible()
+      // "Add class" is the main button of Home and Classes only, not of every screen.
+      const main = path === "/admin" || path === "/admin/collections/sessions"
+      await expect(page.locator(".cff-add"), `${path}: Add class`).toHaveCount(main ? 1 : 0)
       await expect(page.locator("nav.cff-tabs"), `${path}: no bottom bar on a laptop`).toBeHidden()
       expect(await visibleLogos(), `${path}: logos on a laptop`).toBe(1)
 
@@ -327,7 +329,7 @@ test.describe("W6-02 pictures", () => {
           ["class-edit", `/admin/collections/sessions/${editId}`],
         ] as const) {
           await page.goto(path)
-          await expect(page.locator(".cff-add")).toBeVisible()
+          await expect(page.locator(".cff-top")).toBeVisible() // the menu is hidden on a phone on purpose
           await settle()
           await shot(name)
         }

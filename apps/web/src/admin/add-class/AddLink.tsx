@@ -4,10 +4,11 @@ import Link from "next/link"
 import { usePathname, useSearchParams } from "next/navigation"
 import type { ReactNode } from "react"
 
+/** "Add class": the main button of Home and Classes. It opens the add panel in the page you are on. */
 export function AddLink({ admin, children }: { admin: string; children: ReactNode }) {
   const path = usePathname()
   const search = useSearchParams()
-  const list = ["sessions", "orders", "customers", "waitlist-entries"].some(slug => path === `${admin}/collections/${slug}`)
+  const list = path === `${admin}/collections/sessions`
   const query = new URLSearchParams({ add: "1" })
   for (const key of list ? ["filter", "page"] : path === admin ? ["week"] : []) {
     const value = search.get(key)

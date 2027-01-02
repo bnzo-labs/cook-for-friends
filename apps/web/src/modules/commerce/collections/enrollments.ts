@@ -153,7 +153,7 @@ export const Enrollments: CollectionConfig = {
     plural: { fr: "Inscriptions", en: "Enrollments", es: "Inscripciones" },
   },
   admin: {
-    defaultColumns: ["session", "customer", "attendeeName", "seatAmount", "status", "attendance"],
+    defaultColumns: ["session", "status", "customer", "attendeeName", "seatAmount", "attendance"],
     group: salesGroup,
   },
   access: {

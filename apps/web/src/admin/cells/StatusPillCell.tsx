@@ -1,53 +1,73 @@
+import { getTranslation } from "@payloadcms/translations"
+import Link from "next/link"
 import type { DefaultServerCellComponentProps } from "payload"
 
-type StatusConfig = { bg: string; fg: string; es: string; en: string }
+type Words = { es: string; en: string }
 
-/** All known status values across courses / sessions / orders */
-const STATUS_MAP: Record<string, StatusConfig> = {
-  /* courses */
-  draft:      { bg: "#f2e8f7", fg: "#7a1b8e", es: "Borrador",    en: "Draft"      },
-  published:  { bg: "#d4edda", fg: "#155724", es: "Publicado",   en: "Published"  },
-  archived:   { bg: "#e8e8e8", fg: "#555555", es: "Archivado",   en: "Archived"   },
+/** The words for every status the admin knows. Anything else falls back to the field's own option label. */
+const STATUS_WORDS: Record<string, Words> = {
+  /* courses, products */
+  draft: { es: "Borrador", en: "Draft" },
+  published: { es: "Publicado", en: "Published" },
+  archived: { es: "Archivado", en: "Archived" },
   /* sessions */
-  scheduled:  { bg: "#dbeafe", fg: "#1e40af", es: "Programada",  en: "Scheduled"  },
-  cancelled:  { bg: "#fce8e8", fg: "#721c24", es: "Cancelada",   en: "Cancelled"  },
-  completed:  { bg: "#d4edda", fg: "#155724", es: "Completada",  en: "Completed"  },
-  /* orders */
-  pending:    { bg: "#fff3cd", fg: "#7a4800", es: "Pendiente",   en: "Pending"    },
-  paid:       { bg: "#d4edda", fg: "#155724", es: "Pagado",      en: "Paid"       },
-  refunded:   { bg: "#f2d6f8", fg: "#7a1b8e", es: "Reembolsado", en: "Refunded"   },
-  partially_refunded: {
-    bg: "#fff3cd", fg: "#7a4800",
-    es: "Remb. parcial", en: "Part. refunded",
-  },
+  scheduled: { es: "Programada", en: "Scheduled" },
+  cancelled: { es: "Cancelada", en: "Cancelled" },
+  completed: { es: "Completada", en: "Completed" },
+  /* orders, comments */
+  pending: { es: "Pendiente", en: "Pending" },
+  paid: { es: "Pagado", en: "Paid" },
+  refunded: { es: "Reembolsado", en: "Refunded" },
+  partially_refunded: { es: "Remb. parcial", en: "Part. refunded" },
+}
+
+/** Statuses that wait for her to act. Only these are drawn in amber; every other status is a plain word. */
+export const NEEDS_ATTENTION = new Set(["pending", "new", "failed"])
+
+type I18n = DefaultServerCellComponentProps["i18n"]
+type OptionLike = { value?: unknown; label?: unknown }
+
+function optionLabel(field: unknown, value: string, i18n: I18n): string | null {
+  const options = (field as { options?: unknown[] } | undefined)?.options
+  const hit = options?.find((o): o is OptionLike => typeof o === "object" && o !== null && (o as OptionLike).value === value)
+  if (!hit?.label) return null
+  try {
+    const text = getTranslation(hit.label as Parameters<typeof getTranslation>[0], i18n)
+    return typeof text === "string" ? text : null
+  } catch {
+    return null
+  }
+}
+
+/** The field's own translated option first (a cancelled order is "Cancelado"), the shared words as fallback. */
+export function statusWord(value: string, language: string | undefined, field?: unknown, i18n?: I18n): string {
+  const own = i18n ? optionLabel(field, value, i18n) : null
+  if (own) return own
+  const known = STATUS_WORDS[value]
+  if (known) return language === "en" ? known.en : known.es
+  return value
 }
 
 /**
- * StatusPillCell — colored pill for status columns in list views.
- * Shared across courses, sessions, and orders collections.
+ * The status column in every list: a plain word, amber only when it needs her.
+ * When it is the first column, Payload hands us `link` and we must keep the link to the record
+ * (a custom cell replaces the one that holds it).
+ * (Kept under its old file name so collections keep pointing at the same component.)
  */
-export function StatusPillCell({ cellData, i18n }: DefaultServerCellComponentProps) {
+export function StatusPillCell({ cellData, i18n, field, link, linkURL, collectionSlug, rowData, payload }: DefaultServerCellComponentProps) {
   const value = typeof cellData === "string" ? cellData : ""
-  const cfg: StatusConfig = STATUS_MAP[value] ?? {
-    bg: "#e8e8e8", fg: "#555555", es: value, en: value,
-  }
-
+  const word = value ? statusWord(value, i18n.language, field, i18n) : ""
+  const text = value ? (
+    <span className={NEEDS_ATTENTION.has(value) ? "cff-status cff-status--amber" : "cff-status"}>{word}</span>
+  ) : null
+  if (!link) return text
+  const admin = payload?.config?.routes?.admin ?? "/admin"
+  const id = (rowData as { id?: string | number } | undefined)?.id
+  const href = linkURL ?? (id !== undefined ? `${admin}/collections/${collectionSlug}/${encodeURIComponent(String(id))}` : undefined)
+  if (!href) return text
   return (
-    <span
-      style={{
-        display: "inline-block",
-        background: cfg.bg,
-        color: cfg.fg,
-        borderRadius: "9999px",
-        padding: "3px 10px",
-        fontSize: "11px",
-        fontWeight: 700,
-        fontFamily: '"Nunito", system-ui, sans-serif',
-        whiteSpace: "nowrap",
-        letterSpacing: "0.01em",
-      }}
-    >
-      {i18n.language === "en" ? cfg.en : cfg.es}
-    </span>
+    <Link href={href} prefetch={false}>
+      {text ?? <span className="cff-status">—</span>}
+    </Link>
   )
 }

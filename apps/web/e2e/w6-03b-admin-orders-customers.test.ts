@@ -477,7 +477,7 @@ test.describe("W6-03b pictures", () => {
           ["customers-nameless-panel", `/admin/collections/customers?customer=${world.ids.nameless}`],
         ] as const) {
           await page.goto(path)
-          await expect(page.locator(".cff-add")).toBeVisible()
+          await expect(page.locator(".cff-top")).toBeVisible() // the menu is hidden on a phone on purpose
           await settle(page)
           await shot(name)
         }
