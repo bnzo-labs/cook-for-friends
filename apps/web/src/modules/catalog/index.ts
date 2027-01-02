@@ -52,3 +52,4 @@ export type {
   SessionView,
   SiteSettings,
 } from "./types"
+export { getPrivacyPageHref, PRIVACY_SLUGS } from "./server/privacy-page"

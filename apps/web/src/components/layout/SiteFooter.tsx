@@ -1,3 +1,4 @@
+import { getPrivacyPageHref } from "@/modules/catalog"
 import { isShopEnabled } from "@/lib/shop"
 import { connection } from "next/server"
 import { getTranslations } from "next-intl/server"
@@ -11,10 +12,12 @@ import "./footer.css"
 export async function SiteFooter({ locale }: { locale: string }) {
   await connection()
   const shop = isShopEnabled()
-  const [t, tNav, online] = await Promise.all([
+  const language = assertLocale(locale)
+  const [t, tNav, online, privacyHref] = await Promise.all([
     getTranslations({ locale, namespace: "layout" }),
     getTranslations({ locale, namespace: "layout.nav" }),
-    hasPublishedOnlineCourse(assertLocale(locale)),
+    hasPublishedOnlineCourse(language),
+    getPrivacyPageHref(language),
   ])
   const email = t("footer.email")
 
@@ -40,6 +43,7 @@ export async function SiteFooter({ locale }: { locale: string }) {
               <Link href="/cakes/quote">{t("footer.cake_quote")}</Link>
             </>
           ) : null}
+          {privacyHref ? <a href={privacyHref}>{t("footer.privacy")}</a> : null}
         </nav>
         <LocaleSwitcher label={t("footer.locale_label")} />
       </div>
