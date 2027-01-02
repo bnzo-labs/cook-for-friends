@@ -18,6 +18,8 @@ it("reads the status filter from the address", () => {
   expect(statusChoice({})).toEqual({ kind: "none" })
   expect(statusChoice({ "where[status][equals]": "pending" })).toEqual({ kind: "value", value: "pending" })
   expect(statusChoice({ "where[status][exists]": "true" })).toEqual({ kind: "all" })
+  expect(statusChoice({ "where[status][exists]": "false" })).toEqual({ kind: "none" })
+  expect(statusChoice({ where: { status: { exists: false } } })).toEqual({ kind: "none" })
   expect(statusChoice({ where: { status: { equals: "draft" } } })).toEqual({ kind: "value", value: "draft" })
   // Payload's own Filters menu nests the condition.
   expect(statusChoice({ "where[or][0][and][0][status][equals]": "approved" })).toEqual({ kind: "value", value: "approved" })

@@ -31,10 +31,22 @@ const DEFAULT_COLUMNS = JSON.stringify(["code", "kind", "value", "active", "expi
 
 /** A day as the admin writes it for another year: "Jun 15, 2099" / "15 jun 2099", computed in Montréal time. */
 function dayInToronto(iso: string, lang: Lang): string {
-  const parts = new Intl.DateTimeFormat("en-CA", { timeZone: "America/Toronto", year: "numeric", month: "2-digit", day: "2-digit" }).format(new Date(iso))
-  return new Intl.DateTimeFormat(lang === "en" ? "en-CA" : "es-419", { timeZone: "UTC", month: "short", day: "numeric", year: "numeric" })
-    .format(new Date(`${parts}T12:00:00Z`))
+  const toronto = (d: Date) => new Intl.DateTimeFormat("en-CA", { timeZone: "America/Toronto", year: "numeric", month: "2-digit", day: "2-digit" }).format(d)
+  const key = toronto(new Date(iso))
+  const thisYear = key.slice(0, 4) === toronto(new Date()).slice(0, 4)
+  return new Intl.DateTimeFormat(lang === "en" ? "en-CA" : "es-419", {
+    timeZone: "UTC",
+    month: "short",
+    day: "numeric",
+    ...(thisYear ? {} : { year: "numeric" as const }),
+  })
+    .format(new Date(`${key}T12:00:00Z`))
     .replace(".", "")
+}
+
+/** Payload saves the page size for the user: open each list once with `?limit=10` to put it back. */
+async function resetLimit(page: Page, ...slugs: string[]) {
+  for (const slug of slugs) await page.goto(`/admin/collections/${slug}?limit=10`)
 }
 
 /** Two discount codes made through the API and removed afterwards. */
@@ -155,9 +167,7 @@ test.describe("admin lists: filters with counts, values a person can read", () =
         await expect(page.locator(".collection-list table tbody").getByText(/E2E counts/)).toHaveCount(1)
       } finally {
         if (courseId !== undefined) await page.request.delete(`/api/courses/${courseId}`, { headers })
-        // Payload saves the page size for the user: put it back.
-        await page.goto("/admin/collections/courses?limit=10")
-        await page.goto("/admin/collections/comments?limit=10")
+        await resetLimit(page, "courses", "comments")
       }
     })
   }
@@ -165,6 +175,16 @@ test.describe("admin lists: filters with counts, values a person can read", () =
   test("Discount codes: amounts, percents, Yes / No and the expiry day, never raw values", async ({ page, baseURL }) => {
     await login(page, baseURL!)
     await withCodes(page, baseURL!, async ({ percent, amount, expires }) => {
+      try {
+        await checkEnglishCodes(page, percent, amount, expires)
+      } finally {
+        await resetLimit(page, "discount-codes")
+      }
+    })
+  })
+
+  async function checkEnglishCodes(page: Page, percent: string, amount: string, expires: string) {
+    {
       await page.goto("/admin/collections/discount-codes?limit=100")
       const pct = rows(page).filter({ hasText: percent })
       const amt = rows(page).filter({ hasText: amount })
@@ -178,34 +198,54 @@ test.describe("admin lists: filters with counts, values a person can read", () =
       // Same text size as the other columns, and never broken across lines.
       const size = (loc: ReturnType<Page["locator"]>) => loc.evaluate((el) => getComputedStyle(el).fontSize)
       expect(await size(amt.locator("td.cell-expiresAt span"))).toBe(await size(amt.locator("td.cell-kind")))
-    })
-  })
+    }
+  }
 
   test("Discount codes in Spanish: the expiry day in Spanish, Yes / No as Sí / No", async ({ page, baseURL }) => {
     await login(page, baseURL!, "es")
     await withCodes(page, baseURL!, async ({ percent, amount, expires }) => {
-      await page.goto("/admin/collections/discount-codes?limit=100")
-      await expect(rows(page).filter({ hasText: percent }).locator("td.cell-active")).toHaveText("Sí")
-      await expect(rows(page).filter({ hasText: amount }).locator("td.cell-expiresAt")).toHaveText(dayInToronto(expires, "es"))
+      try {
+        await page.goto("/admin/collections/discount-codes?limit=100")
+        await expect(rows(page).filter({ hasText: percent }).locator("td.cell-active")).toHaveText("Sí")
+        await expect(rows(page).filter({ hasText: amount }).locator("td.cell-expiresAt")).toHaveText(dayInToronto(expires, "es"))
+      } finally {
+        await resetLimit(page, "discount-codes")
+      }
     })
   })
 
   test("a column moved to the front still opens the record", async ({ page, baseURL }) => {
     await login(page, baseURL!)
     await withCodes(page, baseURL!, async ({ percent }) => {
+      // The first cell is the row's checkbox: the moved column is the second one.
+      const linkOf = (row: ReturnType<Page["locator"]>, name: string) => {
+        const moved = row.locator("td").nth(1)
+        return { moved, cell: row.locator(`td.cell-${name}`), link: moved.locator("a") }
+      }
       try {
         for (const first of ["value", "active", "expiresAt"]) {
           const columns = JSON.stringify([first, "code"])
           await page.goto(`/admin/collections/discount-codes?limit=100&columns=${encodeURIComponent(columns)}`)
           const row = rows(page).filter({ hasText: percent })
           await expect(row).toHaveCount(1)
-          await expect(row.locator("td").first().locator("a")).toHaveAttribute("href", /\/admin\/collections\/discount-codes\/\d+/)
+          const { moved, link } = linkOf(row, first)
+          await expect(moved).toHaveClass(new RegExp(`cell-${first}\\b`))
+          await expect(link).toHaveAttribute("href", /\/admin\/collections\/discount-codes\/\d+/)
         }
-        await page.goto(`/admin/collections/courses?columns=${encodeURIComponent(JSON.stringify(["priceDollars", "title"]))}`)
-        await expect(rows(page).first().locator("td").first().locator("a")).toHaveAttribute("href", /\/admin\/collections\/courses\/\d+/)
-        await page.goto(`/admin/collections/lessons?columns=${encodeURIComponent(JSON.stringify(["isPreview", "title"]))}`)
-        await expect(rows(page).first().locator("td").first().locator("a")).toHaveAttribute("href", /\/admin\/collections\/lessons\/\d+/)
+        await page.goto(`/admin/collections/courses?limit=100&columns=${encodeURIComponent(JSON.stringify(["priceDollars", "title"]))}`)
+        {
+          const { moved, link } = linkOf(rows(page).first(), "priceDollars")
+          await expect(moved).toHaveClass(/cell-priceDollars\b/)
+          await expect(link).toHaveAttribute("href", /\/admin\/collections\/courses\/\d+/)
+        }
+        await page.goto(`/admin/collections/lessons?limit=100&columns=${encodeURIComponent(JSON.stringify(["isPreview", "title"]))}`)
+        {
+          const { moved, link } = linkOf(rows(page).first(), "isPreview")
+          await expect(moved).toHaveClass(/cell-isPreview\b/)
+          await expect(link).toHaveAttribute("href", /\/admin\/collections\/lessons\/\d+/)
+        }
       } finally {
+        await resetLimit(page, "discount-codes", "courses", "lessons")
         await page.goto(`/admin/collections/discount-codes?columns=${encodeURIComponent(DEFAULT_COLUMNS)}`)
         await page.goto(`/admin/collections/courses?columns=${encodeURIComponent(JSON.stringify(["title", "format", "priceDollars", "status"]))}`)
         await page.goto(`/admin/collections/lessons?columns=${encodeURIComponent(JSON.stringify(["title", "course", "order", "isPreview"]))}`)
@@ -213,19 +253,23 @@ test.describe("admin lists: filters with counts, values a person can read", () =
     })
   })
 
-  test("Courses show exact prices in Spanish and English, and never split one", async ({ page, baseURL }) => {
-    for (const [lang, width] of [["es", 320], ["en", 390]] as const) {
+  for (const [lang, width] of [["es", 320], ["en", 390]] as const) {
+    test(`Courses show exact prices and never split one (${lang})`, async ({ page, baseURL }) => {
       await login(page, baseURL!, lang)
       await page.setViewportSize({ width, height: 900 })
-      await page.goto("/admin/collections/courses?limit=100")
-      const sourdough = rows(page).filter({ hasText: /Sourdough bread|Pain au levain/ })
-      await expect(sourdough.locator("td.cell-priceDollars")).toHaveText("$110.00")
-      // One line: the price is no taller than a line of text.
-      const box = await sourdough.locator("td.cell-priceDollars span").boundingBox()
-      const line = await sourdough.locator("td.cell-priceDollars span").evaluate((el) => parseFloat(getComputedStyle(el).lineHeight) || 24)
-      expect(box!.height).toBeLessThanOrEqual(line + 2)
-    }
-  })
+      try {
+        await page.goto("/admin/collections/courses?limit=100")
+        const sourdough = rows(page).filter({ hasText: /Sourdough bread|Pain au levain/ })
+        await expect(sourdough.locator("td.cell-priceDollars")).toHaveText("$110.00")
+        // One line: the price is no taller than a line of text.
+        const box = await sourdough.locator("td.cell-priceDollars span").boundingBox()
+        const line = await sourdough.locator("td.cell-priceDollars span").evaluate((el) => parseFloat(getComputedStyle(el).lineHeight) || 24)
+        expect(box!.height).toBeLessThanOrEqual(line + 2)
+      } finally {
+        await resetLimit(page, "courses")
+      }
+    })
+  }
 
   test("Lessons: labels in Spanish, each course one block, order going up inside it", async ({ page, baseURL }) => {
     await login(page, baseURL!, "es")
@@ -255,21 +299,32 @@ test.describe("admin lists: filters with counts, values a person can read", () =
         })
       })
       .toBe(true)
+    await resetLimit(page, "lessons")
   })
 
-  test("Comments show the date like Orders, in both languages", async ({ page, baseURL }) => {
-    for (const lang of ["en", "es"] as const) {
+  for (const lang of ["en", "es"] as const) {
+    test(`Comments show the date like Orders (${lang})`, async ({ page, baseURL }) => {
       await login(page, baseURL!, lang)
-      await page.goto("/admin/collections/comments?where[status][exists]=true&limit=100")
-      await expect(page.locator(".collection-list th").filter({ hasText: lang === "en" ? /^Date$/ : /^Fecha$/ })).toHaveCount(1)
-      const first = cells(page, "createdAt").first()
-      if ((await rows(page).count()) > 0) await expect(first).not.toHaveText(/\d{1,2}(st|nd|rd|th|º)|\d:\d{2}/)
-    }
-  })
+      try {
+        // The seeded comment: its own createdAt, as staff read it from the API.
+        const res = await page.request.get("/api/comments?where[body][equals]=CI pending comment&limit=1&depth=0")
+        expect(res.ok(), "read seeded comment").toBe(true)
+        const doc = ((await res.json()) as { docs: { createdAt: string }[] }).docs[0]
+        expect(doc, "seeded comment exists").toBeTruthy()
+        await page.goto("/admin/collections/comments?where[status][exists]=true&limit=100")
+        await expect(page.locator(".collection-list th").filter({ hasText: lang === "en" ? /^Date$/ : /^Fecha$/ })).toHaveCount(1)
+        const row = rows(page).filter({ hasText: "CI pending comment" })
+        await expect(row.locator("td.cell-createdAt")).toHaveText(dayInToronto(doc!.createdAt, lang))
+      } finally {
+        await resetLimit(page, "comments")
+      }
+    })
+  }
 
-  test("the status tabs stay on one line at every width, in Spanish and English", async ({ page, baseURL }) => {
-    test.setTimeout(240_000)
-    for (const lang of ["es", "en"] as const) {
+  for (const lang of ["es", "en"] as const) {
+    test(`the status tabs stay on one line at every width (${lang})`, async ({ page, baseURL }) => {
+    test.setTimeout(120_000)
+    {
       await login(page, baseURL!, lang)
       for (const width of [320, 390, 768, 1024, 1440]) {
         await page.setViewportSize({ width, height: 900 })
@@ -284,7 +339,8 @@ test.describe("admin lists: filters with counts, values a person can read", () =
         }
       }
     }
-  })
+    })
+  }
 
   test("no sideways scroll on the four lists at every width", async ({ page, baseURL }) => {
     test.setTimeout(180_000)

@@ -66,7 +66,7 @@ export function statusChoice(params: Params, field = "status"): StatusChoice {
   const only = all.length === 1 ? all[0]! : null
   if (!only || only.field !== field) return { kind: "none" }
   if (only.op === "equals" && typeof only.value === "string" && only.value) return { kind: "value", value: only.value }
-  if (only.op === "exists") return { kind: "all" }
+  if (only.op === "exists" && (only.value === true || only.value === "true")) return { kind: "all" }
   return { kind: "none" }
 }
 
